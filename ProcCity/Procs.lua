@@ -18,6 +18,7 @@
 --   poll    starts when the game says it has become castable (Victory Rush after a kill)
 --   glow    light this ability's buttons on your action bars while it's up
 --   note    shown in the settings list
+--   vs      (Target.lua) shows while your target is one of these creature types (English names)
 --   signal  (Signals.lua) test = "free" | "instant" | "faster" | "cheaper"
 --           spells = the spells it changes (English names), control = spells it doesn't
 --           change: if those change too, it's haste from something else
@@ -28,6 +29,7 @@ ns.CATEGORIES = {
     { key = "reactive", label = "Abilities after a dodge, parry, block or kill" },
     { key = "proc", label = "Procs that change your spells (Clearcasting, Shadow Trance...)" },
     { key = "glow", label = "Any other spell the game lights up on your bars" },
+    { key = "target", label = "Abilities your target is weak to (Spearing Strike on Giants, Exorcism on Undead...)" },
 }
 
 ns.PROCS = {
@@ -90,4 +92,27 @@ ns.PROCS = {
     { key = "maelstrom", name = "Maelstrom Weapon", ids = {}, cat = "proc",
       class = { SHAMAN = true }, note = "Lightning Bolt casts faster",
       signal = { test = "faster", spells = { "Lightning Bolt", "Chain Lightning" }, control = { "Healing Wave" } }, glow = { name = "Lightning Bolt" } },
+
+    -- Abilities your target is weak to (Target.lua): shown while you're targeting an enemy of
+    -- that creature type and know the ability. The game still tells addons a target's type in combat.
+    { key = "spearingstrike", name = "Spearing Strike", ids = {}, cat = "target", glow = true,
+      class = { WARRIOR = true }, vs = { "Giant", "Dragonkin" }, note = "extra damage to Giants and Dragonkin" },
+    { key = "exorcism", name = "Exorcism", ids = { 879, 5614, 5615, 10312, 10313, 10314 }, cat = "target", glow = true,
+      class = { PALADIN = true }, vs = { "Undead", "Demon" }, note = "only hits Undead and Demons" },
+    { key = "holywrath", name = "Holy Wrath", ids = { 2812, 10318 }, cat = "target", glow = true,
+      class = { PALADIN = true }, vs = { "Undead", "Demon" }, note = "only hits Undead and Demons" },
+    { key = "turnundead", name = "Turn Undead", ids = { 2878, 5627, 10326 }, cat = "target", glow = true,
+      class = { PALADIN = true }, vs = { "Undead" }, note = "only works on Undead" },
+    { key = "shackle", name = "Shackle Undead", ids = { 9484, 9485, 10955 }, cat = "target", glow = true,
+      class = { PRIEST = true }, vs = { "Undead" }, note = "only works on Undead" },
+    { key = "banish", name = "Banish", ids = { 710, 18647 }, cat = "target", glow = true,
+      class = { WARLOCK = true }, vs = { "Demon", "Elemental" }, note = "only works on Demons and Elementals" },
+    { key = "enslave", name = "Enslave Demon", ids = { 1098, 11725, 11726 }, cat = "target", glow = true,
+      class = { WARLOCK = true }, vs = { "Demon" }, note = "only works on Demons" },
+    { key = "hibernate", name = "Hibernate", ids = { 2637, 18657, 18658 }, cat = "target", glow = true,
+      class = { DRUID = true }, vs = { "Beast", "Dragonkin" }, note = "only works on Beasts and Dragonkin" },
+    { key = "soothe", name = "Soothe Animal", ids = { 2908, 8955, 9901 }, cat = "target", glow = true,
+      class = { DRUID = true }, vs = { "Beast" }, note = "only works on Beasts" },
+    { key = "scarebeast", name = "Scare Beast", ids = { 1513, 14326, 14327 }, cat = "target", glow = true,
+      class = { HUNTER = true }, vs = { "Beast" }, note = "only works on Beasts" },
 }

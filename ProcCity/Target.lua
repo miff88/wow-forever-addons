@@ -1,0 +1,93 @@
+-- Proc City: abilities your target is weak to.
+-- Shows an ability (and lights its buttons) while you're targeting an enemy of the creature
+-- type it's for: Spearing Strike on Giants and Dragonkin, Exorcism on Undead and Demons,
+-- Hibernate on Beasts and Dragonkin, and so on (see "vs" in Procs.lua). WoW Forever still
+-- tells addons a target's creature type in combat. Types are the English names.
+
+local _, ns = ...
+
+local function IsSecret(v)
+    return issecretvalue and issecretvalue(v) or false
+end
+
+local mine = {}
+
+-- you know the ability (by any of its IDs, or by name for ones new in Forever)
+local function Known(p)
+    if IsPlayerSpell then
+        for _, id in ipairs(p.ids or {}) do
+            local ok, k = pcall(IsPlayerSpell, id)
+            if ok and not IsSecret(k) and k then return true end
+        end
+    end
+    if C_Spell and C_Spell.GetSpellInfo then
+        local ok, info = pcall(C_Spell.GetSpellInfo, p.name)
+        if ok and type(info) == "table" and not IsSecret(info.spellID) and info.spellID then
+            if not IsPlayerSpell then return true end
+            local okK, k = pcall(IsPlayerSpell, info.spellID)
+            return okK and not IsSecret(k) and k and true or false
+        end
+    end
+    return false
+end
+
+-- the target's creature type, if it's an enemy and the game will say
+local function TargetType()
+    if not UnitExists("target") then return nil end
+    local okA, enemy = pcall(UnitCanAttack, "player", "target")
+    if not okA or IsSecret(enemy) or not enemy then return nil end
+    local okD, dead = pcall(UnitIsDead, "target")
+    if okD and not IsSecret(dead) and dead then return nil end
+    local ok, t = pcall(UnitCreatureType, "target")
+    if not ok or t == nil or IsSecret(t) then return nil end
+    return t
+end
+ns.TargetType = TargetType
+
+local function Update()
+    if not ns.db or (ns.IsTest and ns.IsTest()) then return end
+    local t = TargetType()
+    local active = ns.Active()
+    local changed = false
+    for _, p in ipairs(mine) do
+        local hit = false
+        if t and ns.Wanted(p) and p.known then
+            for _, v in ipairs(p.vs) do if v == t then hit = true break end end
+        end
+        local a = active[p.key]
+        if hit and not a then
+            ns.Start(p, "target", {})
+        elseif not hit and a and a.source == "target" then
+            ns.Remove(p.key)
+            changed = true
+        end
+    end
+    if changed then ns.Layout() end
+end
+ns.UpdateTarget = Update
+
+local function Learn()
+    local _, class = UnitClass("player")
+    wipe(mine)
+    for _, p in ipairs(ns.PROCS) do
+        if p.vs and (not p.class or p.class[class]) then
+            p.known = Known(p)
+            mine[#mine + 1] = p
+        end
+    end
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("PLAYER_LOGIN")
+f:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_LOGIN" then
+        for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "SPELLS_CHANGED", "UNIT_FLAGS", "PLAYER_REGEN_DISABLED",
+                             "PLAYER_REGEN_ENABLED", "UNIT_HEALTH" }) do
+            pcall(f.RegisterEvent, f, e)
+        end
+        Learn()
+    elseif event == "SPELLS_CHANGED" then
+        Learn()
+    end
+    Update()
+end)

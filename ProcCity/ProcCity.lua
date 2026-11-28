@@ -21,7 +21,7 @@ local defaults = {
     timer   = true,     -- seconds left on the icon
     swipe   = true,     -- clock-style sweep as it runs out
     sound   = false,
-    cats    = { reactive = true, proc = true, glow = true },
+    cats    = { reactive = true, proc = true, glow = true, target = true },
     off     = {},       -- [key] = true for abilities you've turned off
     pins    = {},       -- keys always shown, greyed out while they're down, in this order
     pinsInCombat = true,-- ...only greyed out in combat (out of combat they hide)
@@ -82,7 +82,7 @@ local function BuildIcons()
         if not icon and p.ids[1] then icon = SpellIcon(p.ids[1]) end
         if not icon then
             -- new in Forever, no ID of its own: show the spell it changes
-            local spell = (type(p.glow) == "table" and p.glow.name) or (p.signal and p.signal.spells[1])
+            local spell = (type(p.glow) == "table" and p.glow.name) or (p.signal and p.signal.spells[1]) or p.name
             if spell and C_Spell and C_Spell.GetSpellInfo then
                 local ok, info = pcall(C_Spell.GetSpellInfo, spell)
                 if ok and type(info) == "table" and not IsSecret(info.iconID) then icon = info.iconID end
@@ -602,6 +602,8 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.2.0", "Abilities your target is weak to: Spearing Strike on Giants and Dragonkin, Exorcism and Holy Wrath on Undead and Demons, Hibernate on Beasts and Dragonkin, and more",
+                       "They show while you're targeting that type of enemy, with their buttons lit" },
             { "2.1.0", "Back for every class: Clearcasting, Inner Focus, Presence of Mind, Nature's Swiftness, Shadow Trance, Nature's Grace, Heating Up, Eclipse, Infusion of Light, Decimation, Missile Barrage and Maelstrom Weapon",
                        "These work in combat: Proc City sees them through your spells (a spell costing nothing, turning instant or casting faster), which Forever doesn't hide",
                        "Any other spell the game lights up on your bars shows too" },
@@ -749,6 +751,7 @@ SlashCmdList.PROCCITY = function(msg)
             end
             if ns.ReactiveDebug then for _, line in ipairs(ns.ReactiveDebug()) do Print(line) end end
             if ns.SignalDebug then for _, line in ipairs(ns.SignalDebug()) do Print(line) end end
+            if ns.TargetType then Print("your target is: " .. tostring(ns.TargetType() or "not an enemy, or no type")) end
             if ns.GlowDebug then
                 for _, p in ipairs(Mine()) do Print(ns.GlowDebug(p.name, p.ids)) end
             end

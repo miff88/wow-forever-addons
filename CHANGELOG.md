@@ -2,6 +2,9 @@
 
 ## 2026-11-29
 
+Proc City 2.2.0
+- Abilities your target is weak to: Spearing Strike on Giants and Dragonkin, Exorcism and Holy Wrath on Undead and Demons, Turn Undead (Undead), Shackle Undead, Banish (Demons and Elementals), Enslave Demon, Hibernate (Beasts and Dragonkin), Soothe Animal and Scare Beast (Beasts). Each shows in the row, with its buttons lit, while you're targeting a living enemy of that type and know the ability. Forever still tells addons a target's creature type in combat. Turn them off as a group or one by one on the settings page.
+
 Proc City 2.1.0
 - Procs are back for every class, and they work in combat. Forever hides your buffs from addons in combat but not your spells, so Proc City now sees each proc through what it does to them: Clearcasting and Inner Focus (a spell costs nothing), Presence of Mind, Nature's Swiftness and Shadow Trance (a spell turns instant), Nature's Grace, Heating Up, Eclipse, Infusion of Light, Decimation and Maelstrom Weapon (a spell casts faster), and Missile Barrage (Arcane Missiles costs less).
 - It learns each spell's normal cost and cast time per character, and relearns them when your talents change. A "faster" proc only counts when the class's other spells aren't faster too, so haste from Berserking or a potion isn't mistaken for it.
