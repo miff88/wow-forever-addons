@@ -6,7 +6,7 @@ Made for **World of Warcraft: Forever**. Every class.
 
 ## Features
 
-- **Warriors:** Overpower after a mob dodges you, Revenge after you block, dodge or parry, and Victory Rush after a kill.
+- **Warriors:** Overpower after a mob dodges you (every charge, Bloodthrill procs included), Revenge after you block, dodge or parry, and Victory Rush after a kill.
 - **Rogues:** Riposte. **Hunters:** Counterattack and Mongoose Bite.
 - **Mages:** Clearcasting, Presence of Mind, and Forever's Heating Up and Missile Barrage.
 - **Druids:** Clearcasting (Omen of Clarity), Nature's Swiftness, Nature's Grace and Forever's Eclipse.
@@ -33,6 +33,8 @@ Procs with no effect on a spell (Flurry, Crusader, Enrage) can't be seen this wa
 | `/proc test` | Show test icons |
 | `/proc move` / `/proc lock` | Move the icons |
 | `/proc grow left` or `right` | Which way the icons grow |
+| `/proc size <n>` | Icon size |
+| `/proc reset` | Put the row back in its default spot |
 | `/proc list` | What's shown for your class |
 | `/proc off <name>` / `/proc on <name>` | Hide or show one |
 | `/proc pin <name>` / `/proc unpin <name>` | Keep it on screen, greyed out while it's down |
@@ -42,10 +44,11 @@ Procs with no effect on a spell (Flurry, Crusader, Enrage) can't be seen this wa
 
 ## More WoW Forever addons
 - **[Mage Services](https://www.curseforge.com/wow/addons/mage-services)**: catches portal, food and water requests in chat, with one-click invite, whisper and portal.
+- **[Craft Services](https://www.curseforge.com/wow/addons/craft-services)**: catches enchant, craft and lockbox requests in chat, checks your recipes and mats, and follows each customer to payment.
 - **[Buff Notice](https://www.curseforge.com/wow/addons/battle-shout-notice)**: an icon when a buff your class keeps up is missing or about to run out.
 - **[Kick Tally](https://www.curseforge.com/wow/addons/kick-tally)**: announces your successful interrupts and counts your group's kicks.
 - **[Kill Clock](https://www.curseforge.com/wow/addons/kill-clock)**: how long until your target dies, and until it reaches execute range.
-- **[Plate Threat](https://www.curseforge.com/wow/addons/plate-threat)**: your threat on every enemy nameplate, with a warning before you pull aggro.
+- **[Plate Threat](https://www.curseforge.com/wow/addons/plate-threat)**: your threat on every enemy nameplate, and a group warning that marks the mob you're losing or about to pull.
 - **[Target Arrow](https://www.curseforge.com/wow/addons/target-arrow)**: an arrow over your target so you can find it in any crowd.
 
 Created by Miff, supported by Claude. Source and changelog: [github.com/miff88/wow-forever-addons](https://github.com/miff88/wow-forever-addons)
