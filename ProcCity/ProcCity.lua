@@ -100,6 +100,54 @@ local function Wanted(p)
 end
 
 ---------------------------------------------------------------------------
+-- Cooldowns: an ability you press (Overpower, Spearing Strike...) only lights up while it's
+-- off cooldown. Forever hides cooldown timers in combat but not whether one is running
+-- (isActive) or whether that's just the global cooldown (isOnGCD), so this works mid-fight.
+---------------------------------------------------------------------------
+local PRESSED = { reactive = true, target = true, glow = true } -- categories that are abilities, not buffs
+local cdState = {}  -- [spell] = true while on a real cooldown (not just the global one)
+
+local function CooldownSpell(p)
+    if p.cat == "glow" then return p.ids[1] end
+    return p.name
+end
+
+local function ReadCooldown(spell, trustGCD)
+    if not (C_Spell and C_Spell.GetSpellCooldown) then return false end
+    local ok, info = pcall(C_Spell.GetSpellCooldown, spell)
+    if not ok or type(info) ~= "table" or IsSecret(info) then return false end
+    local active, gcd = info.isActive, info.isOnGCD
+    if IsSecret(active) or not active then return false end
+    if not IsSecret(gcd) and gcd then return false end -- just the global cooldown
+    if gcd == nil and not trustGCD then
+        -- can't tell it apart from the global cooldown here: keep what the last update said
+        local last = cdState[spell]
+        if last ~= nil then return last end
+    end
+    return true
+end
+
+-- can you press it right now (as far as cooldowns go)
+local function Ready(p)
+    if not p or not PRESSED[p.cat] then return true end
+    local spell = CooldownSpell(p)
+    if not spell then return true end
+    if cdState[spell] == nil then cdState[spell] = ReadCooldown(spell, false) end
+    return not cdState[spell]
+end
+ns.Ready = Ready
+
+-- SPELL_UPDATE_COOLDOWN: the one moment isOnGCD can be trusted
+local function RefreshCooldowns()
+    local changed = false
+    for spell, was in pairs(cdState) do
+        local now = ReadCooldown(spell, true)
+        if now ~= was then cdState[spell] = now; changed = true end
+    end
+    return changed
+end
+
+---------------------------------------------------------------------------
 -- What's up right now
 ---------------------------------------------------------------------------
 -- active[key] = { proc, icon, started, expires, duration, count, stacks, source }
@@ -278,15 +326,18 @@ Layout = function()
     local list, seen = {}, {}
     for _, key in ipairs(db.pins) do
         local p = byKey[key]
-        if active[key] then
+        if active[key] and (testMode or Ready(p)) then
             list[#list + 1] = { key = key, a = active[key] }
             seen[key] = true
         elseif ShowPinned(p) then
             list[#list + 1] = { key = key, p = p }
+            seen[key] = true
         end
     end
     for _, key in ipairs(order) do
-        if not seen[key] then list[#list + 1] = { key = key, a = active[key] } end
+        local a = active[key]
+        -- on cooldown: it stays tracked but out of sight until you can press it again
+        if not seen[key] and (testMode or Ready(a.proc)) then list[#list + 1] = { key = key, a = a } end
     end
 
     local shown = 0
@@ -338,7 +389,7 @@ ns.Layout = function() Layout() end
 
 -- seconds left on each icon, and dropping finished ones
 local ticker = CreateFrame("Frame")
-local since = 0
+local since, cdSince = 0, 0
 ticker:SetScript("OnUpdate", function(_, elapsed)
     since = since + elapsed
     if since < 0.1 or not db then return end
@@ -352,6 +403,18 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
             Remove(key)
             removed = true
         end
+    end
+    -- something waiting out a cooldown: look again twice a second in case the event is missed
+    cdSince = cdSince + 0.1
+    if cdSince >= 0.5 then
+        cdSince = 0
+        for spell, on in pairs(cdState) do
+            if on and not ReadCooldown(spell, false) then
+                cdState[spell] = false
+                removed = true
+            end
+        end
+        if removed and ns.UpdateGlows then ns.UpdateGlows(true) end
     end
     if removed then Layout() end
     for _, f in ipairs(icons) do
@@ -471,6 +534,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         SafeRegister("PLAYER_REGEN_DISABLED")
         SafeRegister("PLAYER_REGEN_ENABLED")
         SafeRegister("SPELLS_CHANGED")
+        SafeRegister("SPELL_UPDATE_COOLDOWN")
         Layout()
         return
     end
@@ -490,6 +554,11 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "SPELLS_CHANGED" then
         BuildIcons()
         Layout()
+    elseif event == "SPELL_UPDATE_COOLDOWN" then
+        if RefreshCooldowns() then
+            Layout()
+            if ns.UpdateGlows then ns.UpdateGlows(true) end
+        end
     else
         Layout() -- in or out of combat: pinned icons appear or hide
     end
@@ -602,6 +671,8 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.2.1", "Abilities with a cooldown only light up when you can press them: while one is cooling down it's hidden from the row and its button glow is off, then it comes back the moment it's ready",
+                       "Works in combat: Forever hides cooldown timers but still says whether one is running. The global cooldown doesn't count" },
             { "2.2.0", "Abilities your target is weak to: Spearing Strike on Giants and Dragonkin, Exorcism and Holy Wrath on Undead and Demons, Hibernate on Beasts and Dragonkin, and more",
                        "They show while you're targeting that type of enemy, with their buttons lit" },
             { "2.1.0", "Back for every class: Clearcasting, Inner Focus, Presence of Mind, Nature's Swiftness, Shadow Trance, Nature's Grace, Heating Up, Eclipse, Infusion of Light, Decimation, Missile Barrage and Maelstrom Weapon",

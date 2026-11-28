@@ -180,7 +180,7 @@ local function UpdateGlows(force)
     if db and db.glowButtons and ns.Active then
         for key, a in pairs(ns.Active()) do
             local p = a.proc
-            if p and p.glow and (not a.expires or a.expires > GetTime()) then
+            if p and p.glow and (not a.expires or a.expires > GetTime()) and (not ns.Ready or ns.Ready(p)) then
                 local g = p.glow == true and { name = p.name, ids = p.ids } or p.glow
                 specs[#specs + 1] = { name = g.name, ranks = g.ids }
                 sig[#sig + 1] = key

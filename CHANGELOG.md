@@ -2,6 +2,9 @@
 
 ## 2026-11-29
 
+Proc City 2.2.1
+- Abilities with a cooldown (Overpower, Revenge, Victory Rush, Riposte, Counterattack, Mongoose Bite, Spearing Strike, Exorcism, Holy Wrath, Turn Undead and the rest) only light up when you can actually press them. While one is cooling down it leaves the row and its button stops glowing, and it comes back as soon as it's ready if the reason it showed is still true. This works in combat: Forever hides cooldown timers from addons but still says whether a cooldown is running and whether it's just the global cooldown, which is ignored. Test mode still shows everything.
+
 Proc City 2.2.0
 - Abilities your target is weak to: Spearing Strike on Giants and Dragonkin, Exorcism and Holy Wrath on Undead and Demons, Turn Undead (Undead), Shackle Undead, Banish (Demons and Elementals), Enslave Demon, Hibernate (Beasts and Dragonkin), Soothe Animal and Scare Beast (Beasts). Each shows in the row, with its buttons lit, while you're targeting a living enemy of that type and know the ability. Forever still tells addons a target's creature type in combat. Turn them off as a group or one by one on the settings page.
 
