@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+Plate Threat 1.6.0
+- The mob you're losing as a tank (or pulling as DPS) is marked on its nameplate: a pulsing border round its health bar and a warning sign next to the threat number. Orange while it's slipping, red once it's gone. Turn it off on the settings page.
+- With one mob, the warning names it: "Lost aggro: Defias Thug!". If the game won't give the name it says "Lost aggro!" as before, and several mobs still read "Lost aggro on 2!".
+
 Plate Threat 1.5.1
 - Tanks are spotted properly, so "You have aggro!" stops flashing while you're tanking. Defensive Stance, Bear Form and Dire Bear Form now count even when your group role says damage (that role used to win), the stance is also read from the stance bar, and a paladin with Righteous Fury counts as the tank. Forever hides buffs in combat, so Righteous Fury is checked before the pull and remembered through the fight. `/pth tank` still forces it.
 

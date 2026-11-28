@@ -27,6 +27,7 @@ local defaults = {
     role = "auto",     -- "auto", "tank" or "dps" (anyone who isn't tanking)
     warnClose = true,  -- also warn before it happens (about to pull / someone close)
     warnSound = true,
+    warnPlates = true, -- mark the mob in question on its nameplate
     warnSize = 26,
     warnPoint = { "CENTER", "CENTER", 0, 240 },
 }
@@ -410,6 +411,88 @@ local function ShowWarning(level, msg)
     warnLevel = level
 end
 
+-- The mob in question, marked on its nameplate: a pulsing border round the health bar and a
+-- warning sign beside it (orange = about to go, red = gone).
+local markers = {} -- [nameplate] = marker frame
+
+local function GetMarker(plate)
+    local m = markers[plate]
+    if not m then
+        m = CreateFrame("Frame", nil, plate)
+        m:SetFrameStrata("HIGH")
+        m.edges = {}
+        for i = 1, 4 do
+            local t = m:CreateTexture(nil, "OVERLAY")
+            t:SetColorTexture(1, 1, 1, 1)
+            m.edges[i] = t
+        end
+        m.icon = m:CreateTexture(nil, "OVERLAY")
+        m.icon:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
+        m.icon:SetSize(22, 22)
+        m.pulse = m:CreateAnimationGroup()
+        m.pulse:SetLooping("BOUNCE")
+        local a = m.pulse:CreateAnimation("Alpha")
+        a:SetFromAlpha(1)
+        a:SetToAlpha(0.35)
+        a:SetDuration(0.3)
+        m:Hide()
+        markers[plate] = m
+    end
+    local bar = PlateAnchor(plate)
+    local e, pad, th = m.edges, 3, 3
+    m:ClearAllPoints()
+    m:SetPoint("TOPLEFT", bar, "TOPLEFT", -pad, pad)
+    m:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", pad, -pad)
+    e[1]:ClearAllPoints(); e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT"); e[1]:SetHeight(th)
+    e[2]:ClearAllPoints(); e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(th)
+    e[3]:ClearAllPoints(); e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT"); e[3]:SetWidth(th)
+    e[4]:ClearAllPoints(); e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(th)
+    -- the sign goes past the threat number, on the same side, so it never covers the level box
+    m.icon:ClearAllPoints()
+    local gap = db.offsetX + 32 -- room for "100%"
+    if db.side == "left" then
+        m.icon:SetPoint("RIGHT", bar, "LEFT", -gap, 0)
+    else
+        m.icon:SetPoint("LEFT", bar, "RIGHT", gap, 0)
+    end
+    return m
+end
+
+-- flagged: [unit] = 1 (about to go) or 2 (gone); nil clears every marker
+local function MarkPlates(flagged)
+    local want = {}
+    if flagged and db.warnPlates then
+        for _, plate in ipairs(GetNamePlates()) do
+            local u = PlateUnit(plate)
+            local level = u and flagged[u]
+            if level then want[plate] = level end
+        end
+    end
+    for plate, level in pairs(want) do
+        local m = GetMarker(plate)
+        local r, g, b = 1, 0.6, 0.1
+        if level >= 2 then r, g, b = 1, 0.1, 0.1 end
+        for _, t in ipairs(m.edges) do t:SetVertexColor(r, g, b) end
+        m.icon:SetVertexColor(1, level >= 2 and 0.35 or 0.85, level >= 2 and 0.35 or 0.4)
+        m:Show()
+        if not m.pulse:IsPlaying() then m.pulse:Play() end
+    end
+    for plate, m in pairs(markers) do
+        if not want[plate] and m:IsShown() then
+            m.pulse:Stop()
+            m:Hide()
+        end
+    end
+end
+ns.MarkPlates = MarkPlates
+ns.Marker = function(plate) return markers[plate] end
+
+-- the mob's name, when the game lets the addon read it
+local function MobName(unit)
+    local ok, name = pcall(UnitName, unit)
+    if ok and name and not IsSecret(name) and name ~= "" then return name end
+end
+
 local function CheckAggro()
     if warnUnlocked then
         warnFrame.bg:Show()
@@ -417,8 +500,18 @@ local function CheckAggro()
         return
     end
     warnFrame.bg:Hide()
-    if testMode then ShowWarning(2, "Lost aggro on 2!") return end
+    if testMode then
+        local all = {}
+        for _, plate in ipairs(GetNamePlates()) do
+            local u = PlateUnit(plate)
+            if u then all[u] = 2 end
+        end
+        MarkPlates(all)
+        ShowWarning(2, "Lost aggro on 2!")
+        return
+    end
     if not db.warn or not UnitAffectingCombat("player") or not (IsInGroup and IsInGroup()) then
+        MarkPlates(nil)
         ShowWarning(0)
         return
     end
@@ -432,6 +525,7 @@ local function CheckAggro()
 
     local tank = IsTank()
     local pulled, close = 0, 0
+    local flagged, pulledUnit, closeUnit = {}, nil, nil
     for _, u in ipairs(units) do
         local okA, attackable = pcall(UnitCanAttack, "player", u)
         local s = (okA and not IsSecret(attackable) and attackable) and Status(u) or nil
@@ -439,22 +533,38 @@ local function CheckAggro()
         warnState[u] = st
         if s then
             if s >= 2 then st.had = true end
+            local level
             if tank then
-                if st.had and s <= 1 then pulled = pulled + 1
-                elseif s == 2 then close = close + 1 end
+                if st.had and s <= 1 then level = 2
+                elseif s == 2 then level = 1 end
             else
-                if s >= 2 then pulled = pulled + 1
-                elseif s == 1 then close = close + 1 end
+                if s >= 2 then level = 2
+                elseif s == 1 then level = 1 end
+            end
+            if level == 2 then
+                pulled = pulled + 1; pulledUnit = pulledUnit or u; flagged[u] = 2
+            elseif level == 1 then
+                close = close + 1; closeUnit = closeUnit or u
+                if db.warnClose then flagged[u] = 1 end
             end
         end
         st.status = s
     end
 
-    local function On(what, n, bang) return what .. (n > 1 and (" on " .. n) or "") .. (bang and "!" or "") end
+    -- one mob: name it ("Lost aggro: Defias Thug!"); several: say how many
+    local function On(what, n, unit, bang)
+        local name = n == 1 and unit and MobName(unit)
+        local where = ""
+        if n > 1 then where = " on " .. n
+        elseif name then where = ": " .. name
+        elseif unit == "target" then where = " on your target" end
+        return what .. where .. (bang and "!" or "")
+    end
+    MarkPlates(flagged)
     if pulled > 0 then
-        ShowWarning(2, On(tank and "Lost aggro" or "You have aggro", pulled, true))
+        ShowWarning(2, On(tank and "Lost aggro" or "You have aggro", pulled, pulledUnit, true))
     elseif close > 0 and db.warnClose then
-        ShowWarning(1, On(tank and "Losing aggro" or "About to pull aggro", close))
+        ShowWarning(1, On(tank and "Losing aggro" or "About to pull aggro", close, closeUnit))
     else
         ShowWarning(0)
     end
@@ -463,6 +573,7 @@ ns.CheckAggro = CheckAggro
 
 local function ClearAggro()
     wipe(warnState)
+    MarkPlates(nil)
     ShowWarning(0)
 end
 
@@ -516,6 +627,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
         local plate = GetNamePlateForUnit(arg1)
         if plate and labels[plate] then labels[plate]:Hide() end
+        if plate and markers[plate] then markers[plate].pulse:Stop(); markers[plate]:Hide() end
         warnState[arg1] = nil
 
     elseif event == "UNIT_AURA" then
@@ -552,6 +664,8 @@ function ns.BuildOptions()
         title = "Plate Threat",
         updateNotice = true,
         changes = {
+            { "1.6.0", "The mob you're losing (or pulling) is marked on its nameplate: a pulsing border round its health bar and a warning sign, orange while it's slipping, red once it's gone",
+                       "With one mob, the warning names it: \"Lost aggro: Defias Thug!\"" },
             { "1.5.1", "Tanks are spotted properly: Defensive Stance, Bear Form, Dire Bear Form or Righteous Fury now count as tanking even if your group role says damage, so the \"You have aggro\" warning stops flashing while you tank" },
             { "1.5.0", "Aggro warning in a group: about to pull or pulled as DPS, losing or lost aggro as a tank" },
             { "1.4.1", "This What's new list" },
@@ -589,6 +703,7 @@ function ns.BuildOptions()
                     .. (IsTank() and "tank" or "not the tank") .. ".|r" end },
             { type = "check", key = "warnClose", label = "Warn before it happens (about to pull, or someone close to taking it)" },
             { type = "check", key = "warnSound", label = "Play a sound" },
+            { type = "check", key = "warnPlates", label = "Mark the mob on its nameplate (pulsing border and a warning sign)" },
             { type = "range", key = "warnSize", label = "Warning text size", min = 14, max = 48, step = 2 },
             { type = "button", dynamicLabel = function() return warnUnlocked and "Lock the warning" or "Move the warning" end,
               label = "Move the warning", func = function() warnUnlocked = not warnUnlocked; CheckAggro() end },
