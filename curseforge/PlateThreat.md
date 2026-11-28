@@ -20,7 +20,7 @@ Made for **World of Warcraft: Forever**. Works on every class: damage dealers wa
 - In a party or raid, a big flashing message and a sound when aggro is about to change hands.
 - Not tanking: "About to pull aggro" when you're above the tank, and "You have aggro!" when a mob turns to you.
 - Tanking: "Losing aggro" when someone is close to taking a mob, and "Lost aggro!" once they have. Counts how many mobs, e.g. "Lost aggro on 2!".
-- Works out whether you're the tank from your group role, or Defensive Stance and Bear Form. You can also set it yourself.
+- Treats you as the tank in Defensive Stance, Bear Form or Dire Bear Form, with Righteous Fury on, or with a tank role. You can also set it yourself.
 - The early warnings and the sound can each be turned off, and the message can be moved and resized.
 
 ### Easy to set up

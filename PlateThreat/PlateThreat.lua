@@ -269,6 +269,11 @@ UpdateTargetBoxRef = UpdateTargetBox
 -- hidden: 0 = low, 1 = above the tank but not pulled yet, 2 = tanking but someone is
 -- about to take it, 3 = securely tanking.
 local TANK_FORMS = { [5] = true, [8] = true, [18] = true } -- Bear, Dire Bear, Defensive Stance
+-- the same stances by spell, for the stance bar (what Blizzard's own bar reads in combat)
+local TANK_STANCES = { [71] = true, [5487] = true, [9634] = true }
+local TANK_STANCE_NAMES = { ["Defensive Stance"] = true, ["Bear Form"] = true, ["Dire Bear Form"] = true }
+local RIGHTEOUS_FURY = 25780
+local furyUp = false        -- Righteous Fury, read out of combat (Forever hides buffs in combat)
 local warnState = {}        -- [unit] = { status, had = true once you tanked it }
 local warnLevel, lastSoundAt = 0, -10
 local warnUnlocked = false
@@ -308,17 +313,66 @@ local function LayoutWarning()
     pcall(warnFrame.text.SetFont, warnFrame.text, STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", db.warnSize, "OUTLINE")
 end
 
-local function IsTank()
-    if db.role == "tank" then return true end
-    if db.role == "dps" then return false end
-    if UnitGroupRolesAssigned then
-        local ok, role = pcall(UnitGroupRolesAssigned, "player")
-        if ok and not IsSecret(role) and role == "TANK" then return true end
-        if ok and not IsSecret(role) and (role == "DAMAGER" or role == "HEALER") then return false end
-    end
+-- in Defensive Stance, Bear Form or Dire Bear Form right now
+local function InTankStance()
     if GetShapeshiftFormID then
         local ok, id = pcall(GetShapeshiftFormID)
         if ok and not IsSecret(id) and id and TANK_FORMS[id] then return true end
+    end
+    if GetNumShapeshiftForms and GetShapeshiftFormInfo then
+        local okN, n = pcall(GetNumShapeshiftForms)
+        if okN and not IsSecret(n) and type(n) == "number" then
+            for i = 1, n do
+                local ok, _, active, _, spellID = pcall(GetShapeshiftFormInfo, i)
+                if ok and not IsSecret(active) and active then
+                    if not IsSecret(spellID) and spellID then
+                        if TANK_STANCES[spellID] then return true end
+                        local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
+                        if name and not IsSecret(name) and TANK_STANCE_NAMES[name] then return true end
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- Righteous Fury: buffs are hidden in combat, so this is read before the pull and kept
+local function ReadFury()
+    if UnitAffectingCombat("player") then return end
+    local up = false
+    if C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID then
+        local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, RIGHTEOUS_FURY)
+        if ok and aura and not IsSecret(aura) then up = true end
+    end
+    if not up and C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, "player", "Righteous Fury", "HELPFUL")
+        if ok and aura and not IsSecret(aura) then up = true end
+    end
+    furyUp = up
+end
+ns.ReadFury = ReadFury
+
+-- your spec's role, where Forever has one
+local function SpecIsTank()
+    if not (GetSpecialization and GetSpecializationInfo) then return false end
+    local ok, idx = pcall(GetSpecialization)
+    if not ok or IsSecret(idx) or not idx then return false end
+    local ok2, _, _, _, _, role = pcall(GetSpecializationInfo, idx)
+    return ok2 and not IsSecret(role) and role == "TANK"
+end
+
+-- A tank stance, Righteous Fury or a tank spec or role all count. The stance comes first, so
+-- queueing as damage doesn't stop a warrior in Defensive Stance being treated as the tank.
+local function IsTank()
+    if db.role == "tank" then return true end
+    if db.role == "dps" then return false end
+    if InTankStance() then return true end
+    if furyUp then return true end
+    if SpecIsTank() then return true end
+    if UnitGroupRolesAssigned then
+        local ok, role = pcall(UnitGroupRolesAssigned, "player")
+        if ok and not IsSecret(role) and role == "TANK" then return true end
     end
     return false
 end
@@ -451,6 +505,9 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         SafeRegister("UNIT_THREAT_LIST_UPDATE")
         SafeRegister("UNIT_THREAT_SITUATION_UPDATE")
         SafeRegister("PLAYER_TARGET_CHANGED")
+        SafeRegister("UNIT_AURA")
+        SafeRegister("UPDATE_SHAPESHIFT_FORM")
+        ReadFury()
         C_Timer.NewTicker(0.25, RefreshAll) -- threat changes constantly, keep it fresh
 
     elseif event == "NAME_PLATE_UNIT_ADDED" then
@@ -461,7 +518,11 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         if plate and labels[plate] then labels[plate]:Hide() end
         warnState[arg1] = nil
 
+    elseif event == "UNIT_AURA" then
+        if arg1 == "player" then ReadFury() end
+
     elseif event == "PLAYER_REGEN_ENABLED" then
+        ReadFury()
         ClearAggro()
         if testMode then RefreshAll() else HideAll() end
 
@@ -491,6 +552,7 @@ function ns.BuildOptions()
         title = "Plate Threat",
         updateNotice = true,
         changes = {
+            { "1.5.1", "Tanks are spotted properly: Defensive Stance, Bear Form, Dire Bear Form or Righteous Fury now count as tanking even if your group role says damage, so the \"You have aggro\" warning stops flashing while you tank" },
             { "1.5.0", "Aggro warning in a group: about to pull or pulled as DPS, losing or lost aggro as a tank" },
             { "1.4.1", "This What's new list" },
             { "1.4.0", "Tells you when a newer version is out" },
@@ -523,7 +585,7 @@ function ns.BuildOptions()
                   { value = "dps", label = "Not the tank" },
               } end },
             { type = "info", height = 30, lines = function()
-                return "|cff999999Work it out: your group role if you have one, otherwise tank in Defensive Stance or Bear Form. Now: "
+                return "|cff999999Work it out: tank in Defensive Stance, Bear Form or with Righteous Fury on, or with a tank role. Now: "
                     .. (IsTank() and "tank" or "not the tank") .. ".|r" end },
             { type = "check", key = "warnClose", label = "Warn before it happens (about to pull, or someone close to taking it)" },
             { type = "check", key = "warnSound", label = "Play a sound" },

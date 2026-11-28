@@ -2,6 +2,9 @@
 
 ## 2026-11-29
 
+Plate Threat 1.5.1
+- Tanks are spotted properly, so "You have aggro!" stops flashing while you're tanking. Defensive Stance, Bear Form and Dire Bear Form now count even when your group role says damage (that role used to win), the stance is also read from the stance bar, and a paladin with Righteous Fury counts as the tank. Forever hides buffs in combat, so Righteous Fury is checked before the pull and remembered through the fight. `/pth tank` still forces it.
+
 Proc City 2.2.1
 - Abilities with a cooldown (Overpower, Revenge, Victory Rush, Riposte, Counterattack, Mongoose Bite, Spearing Strike, Exorcism, Holy Wrath, Turn Undead and the rest) only light up when you can actually press them. While one is cooling down it leaves the row and its button stops glowing, and it comes back as soon as it's ready if the reason it showed is still true. This works in combat: Forever hides cooldown timers from addons but still says whether a cooldown is running and whether it's just the global cooldown, which is ignored. Test mode still shows everything.
 
