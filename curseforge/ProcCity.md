@@ -1,19 +1,27 @@
 # Proc City
 
-**Never miss the moment.** Proc City shows the abilities that light up for a few seconds in a fight, as a movable row of icons with the time left on each, and lights their buttons on your action bars. Overpower also marks the mob that dodged you.
+**See your procs the moment they happen, even in combat.** Proc City shows your procs as a movable row of icons and lights their buttons on your action bars. Overpower also marks the mob that dodged you.
 
-Made for **World of Warcraft: Forever**. For warriors, rogues and hunters.
+Made for **World of Warcraft: Forever**. Every class.
 
 ## Features
 
 - **Warriors:** Overpower after a mob dodges you, Revenge after you block, dodge or parry, and Victory Rush after a kill.
-- **Rogues:** Riposte after you parry. **Hunters:** Counterattack after you parry, and Mongoose Bite after your target dodges.
-- **Overpower on the right mob:** an Overpower icon sits above the nameplate of the mob that dodged you, including Whirlwind and Cleave dodges on mobs you aren't targeting. Dodges against other players are ignored. A charge with no dodge to match (Bloodthrill, or a mob without a nameplate) still shows in the row.
-- **Button glow:** their buttons light up while they're usable, on Blizzard bars, Bartender4, ElvUI and Dominos.
-- They only show while the game says you can cast them, and go away once you use them.
-- **Pinned:** pin the ones you build around and they keep their place, shown as a faint grey icon while they're down. Warriors get Overpower pinned the first time they log in.
-- Icons grow to the right or left, with the seconds left, an optional clock sweep and an optional sound. Drag it anywhere; test mode shows sample icons.
-- Coming from Proc Plates or Overpower Plates? Proc City brings your settings over, and Proc Plates steps aside once Proc City is installed.
+- **Rogues:** Riposte. **Hunters:** Counterattack and Mongoose Bite.
+- **Mages:** Clearcasting, Presence of Mind, and Forever's Heating Up and Missile Barrage.
+- **Druids:** Clearcasting (Omen of Clarity), Nature's Swiftness, Nature's Grace and Forever's Eclipse.
+- **Shamans:** Clearcasting, Nature's Swiftness and Forever's Maelstrom Weapon.
+- **Warlocks:** Shadow Trance (Nightfall) and Forever's Decimation. **Priests:** Inner Focus. **Paladins:** Forever's Infusion of Light.
+- **Anything else the game lights up** on your action bars shows too, with its own icon.
+- **Overpower on the right mob:** an Overpower icon sits above the nameplate of the mob that dodged you, including Whirlwind and Cleave dodges on mobs you aren't targeting. Dodges against other players are ignored.
+- **Button glow:** the spell to press lights up (Overpower, Shadow Bolt during Shadow Trance, Pyroblast with Heating Up...), on Blizzard bars, Bartender4, ElvUI and Dominos.
+- **Pinned:** pin the ones you build around and they keep their place, greyed out while they're down.
+- Icons grow to the right or left, with an optional clock sweep and sound. Drag it anywhere; test mode shows sample icons.
+
+## How it works in combat
+WoW Forever hides your buffs from addons in combat. Proc City doesn't need them: it sees each proc through what it does to your spells, which Forever doesn't hide. Clearcasting makes your next spell cost nothing, Shadow Trance makes Shadow Bolt instant, Heating Up makes Pyroblast cast faster. It learns each spell's normal cost and cast time for your character, so it works with your ranks and talents.
+
+Procs with no effect on a spell (Flurry, Crusader, Enrage) can't be seen this way. For those, use the game's own **Cooldown Manager**: Options > Gameplay > Advanced, then add them to its Tracked Buffs.
 
 ## Commands
 
@@ -29,9 +37,6 @@ Made for **World of Warcraft: Forever**. For warriors, rogues and hunters.
 | `/proc glow` | Turn the action button glow on or off |
 | `/proc plates` | Turn the Overpower nameplate icon on or off (warriors) |
 | `/proc debug` | What Proc City sees |
-
-## Buff procs (Flurry, Crusader, Clearcasting...)
-WoW Forever hides your buffs from addons in combat, so no addon can show buff procs mid-fight. Proc City 1.x tried, and could only catch up once combat ended. For those, use the game's own **Cooldown Manager**: turn it on under Options > Gameplay > Advanced, then add the buffs you want to its Tracked Buffs.
 
 ## More WoW Forever addons
 - **[Mage Services](https://www.curseforge.com/wow/addons/mage-services)**: catches portal, food and water requests in chat, with one-click invite, whisper and portal.

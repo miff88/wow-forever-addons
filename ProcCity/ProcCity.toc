@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: |cffff8000Proc|r City
-## Notes: Overpower (on the mob that dodged you), Revenge, Victory Rush, Riposte, Counterattack and Mongoose Bite as a movable row of icons, with their action buttons lit.
+## Notes: Procs for every class, even in combat: Overpower on the mob that dodged you, Revenge, Victory Rush, Riposte, Clearcasting, Shadow Trance, Presence of Mind, Nature's Swiftness, Heating Up and more, as a row of icons.
 ## Author: Mitch Brindle
-## Version: 2.0.0
+## Version: 2.1.0
 ## IconTexture: Interface\Icons\Spell_Holy_BlessingOfStrength
 ## Category: Combat
 ## X-Website: https://github.com/miff88/wow-forever-addons
@@ -16,4 +16,5 @@ Procs.lua
 ProcCity.lua
 Glow.lua
 Reactive.lua
+Signals.lua
 Overpower.lua

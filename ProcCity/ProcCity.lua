@@ -21,7 +21,7 @@ local defaults = {
     timer   = true,     -- seconds left on the icon
     swipe   = true,     -- clock-style sweep as it runs out
     sound   = false,
-    cats    = { reactive = true },
+    cats    = { reactive = true, proc = true, glow = true },
     off     = {},       -- [key] = true for abilities you've turned off
     pins    = {},       -- keys always shown, greyed out while they're down, in this order
     pinsInCombat = true,-- ...only greyed out in combat (out of combat they hide)
@@ -79,7 +79,16 @@ local function BuildIcons()
         for _, id in ipairs(p.ids) do
             if KnowsAny({ id }) then icon = SpellIcon(id) break end
         end
-        p.icon = icon or SpellIcon(p.ids[1]) or p.icon or 134400
+        if not icon and p.ids[1] then icon = SpellIcon(p.ids[1]) end
+        if not icon then
+            -- new in Forever, no ID of its own: show the spell it changes
+            local spell = (type(p.glow) == "table" and p.glow.name) or (p.signal and p.signal.spells[1])
+            if spell and C_Spell and C_Spell.GetSpellInfo then
+                local ok, info = pcall(C_Spell.GetSpellInfo, spell)
+                if ok and type(info) == "table" and not IsSecret(info.iconID) then icon = info.iconID end
+            end
+        end
+        p.icon = icon or p.icon or 134400
     end
 end
 
@@ -440,7 +449,9 @@ ev:SetScript("OnEvent", function(_, event, arg1)
             end
         end
         if type(ProcCityDB.cats) ~= "table" then ProcCityDB.cats = {} end
-        if ProcCityDB.cats.reactive == nil then ProcCityDB.cats.reactive = true end
+        for k, v in pairs(defaults.cats) do
+            if ProcCityDB.cats[k] == nil then ProcCityDB.cats[k] = v end
+        end
         db = ProcCityDB
         ns.db = db
         for _, k in ipairs(RETIRED) do db[k] = nil end
@@ -464,15 +475,16 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         return
     end
     if event == "PLAYER_ENTERING_WORLD" then
+        local _, class = UnitClass("player")
+        playerClass = class or playerClass
         BuildIcons()
         Layout()
         C_Timer.After(4, ns.SeedPins)
         if not db.toldAboutCooldownManager then
             db.toldAboutCooldownManager = true
             C_Timer.After(6, function()
-                Print("2.0: Proc City now shows Overpower, Revenge, Victory Rush, Riposte, Counterattack and Mongoose Bite. "
-                    .. "For buff procs like Flurry or Crusader, use the game's Cooldown Manager (Options > Gameplay > Advanced): "
-                    .. "Forever hides your buffs from addons in combat.")
+                Print("Proc City shows the procs it can see in combat (Overpower, Clearcasting, Shadow Trance and more). "
+                    .. "Forever hides your buffs from addons in combat, so for ones like Flurry or Crusader use the game's Cooldown Manager (Options > Gameplay > Advanced).")
             end)
         end
     elseif event == "SPELLS_CHANGED" then
@@ -520,6 +532,7 @@ function ns.BuildOptions()
     for _, p in ipairs(mine) do
         controls[#controls + 1] = { type = "check", key = "on_" .. p.key, label = p.name .. " |cff999999(" .. p.note .. ")|r" }
     end
+    controls[#controls + 1] = { type = "check", key = "cat_glow", label = "Also show any other spell the game lights up on your bars" }
     controls[#controls + 1] = { type = "check", key = "glowButtons", label = "Light their buttons on your action bars" }
     if playerClass == "WARRIOR" then
         controls[#controls + 1] = { type = "header", label = "Overpower on the mob that dodged you" }
@@ -550,21 +563,33 @@ function ns.BuildOptions()
     controls[#controls + 1] = { type = "check", key = "pinsInCombat", label = "Only show pinned ones that are down while I'm in combat" }
     controls[#controls + 1] = { type = "range", key = "pinAlpha", label = "How faint a pinned one is while down", min = 20, max = 100, step = 10, suffix = "%" }
     controls[#controls + 1] = { type = "button", label = "Unpin all", func = function() wipe(db.pins); Layout() end }
-    controls[#controls + 1] = { type = "header", label = "Buff procs (Flurry, Crusader, Clearcasting...)" }
-    controls[#controls + 1] = { type = "info", height = 58, lines = function()
-        return "|cff999999WoW Forever hides your buffs from addons in combat, so no addon can show buff procs mid-fight. "
-            .. "The game's own Cooldown Manager can: turn it on under Options > Gameplay > Advanced, then add the buffs you want to its Tracked Buffs.|r" end }
+    controls[#controls + 1] = { type = "header", label = "Procs it can't see (Flurry, Crusader, Enrage...)" }
+    controls[#controls + 1] = { type = "info", height = 72, lines = function()
+        return "|cff999999WoW Forever hides your buffs from addons in combat, so Proc City only shows procs it can see some other way: "
+            .. "an ability becoming castable, or a spell costing nothing, turning instant or casting faster. "
+            .. "For the rest, use the game's Cooldown Manager: Options > Gameplay > Advanced, then add them to its Tracked Buffs.|r" end }
 
     -- per-ability checkboxes are stored as db.off; categories as db.cats
     local proxy = setmetatable({}, {
         __index = function(_, k)
             local key = type(k) == "string" and k:match("^on_(.+)$")
             if key then return not db.off[key] end
+            local cat = type(k) == "string" and k:match("^cat_(.+)$")
+            if cat then return db.cats[cat] end
             return db[k]
         end,
         __newindex = function(_, k, v)
             local key = type(k) == "string" and k:match("^on_(.+)$")
-            if key then
+            local cat = type(k) == "string" and k:match("^cat_(.+)$")
+            if cat then
+                db.cats[cat] = v
+                if not v then
+                    for i = #order, 1, -1 do
+                        local a = active[order[i]]
+                        if a and a.proc.cat == cat then Remove(order[i]) end
+                    end
+                end
+            elseif key then
                 db.off[key] = (not v) or nil
                 if not v then Remove(key) end
             else
@@ -577,6 +602,9 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.1.0", "Back for every class: Clearcasting, Inner Focus, Presence of Mind, Nature's Swiftness, Shadow Trance, Nature's Grace, Heating Up, Eclipse, Infusion of Light, Decimation, Missile Barrage and Maelstrom Weapon",
+                       "These work in combat: Proc City sees them through your spells (a spell costing nothing, turning instant or casting faster), which Forever doesn't hide",
+                       "Any other spell the game lights up on your bars shows too" },
             { "2.0.0", "Proc City is now about the abilities that light up in a fight: Overpower (on the mob's nameplate too), Revenge, Victory Rush, Riposte, Counterattack and Mongoose Bite",
                        "Victory Rush is new: it lights up after a kill",
                        "Buff procs are gone: Forever hides your buffs from addons in combat, so they could only ever show out of combat. Use the game's Cooldown Manager for those" },
@@ -604,7 +632,7 @@ function ns.BuildOptions()
                        "Pick them on this page or with /proc pin <name>" },
         },
         icon = "Interface\\Icons\\Ability_MeleeDamage",
-        about = "Overpower, Revenge, Victory Rush, Riposte, Counterattack and Mongoose Bite as a row of icons",
+        about = "Procs for every class as a row of icons, even in combat",
         credit = "Created by Miff, supported by Claude",
         slash = "/proc",
         db = proxy,
@@ -720,6 +748,7 @@ SlashCmdList.PROCCITY = function(msg)
                 Print("Overpower charges: " .. tostring(ns.ReadOverpowerCharges()))
             end
             if ns.ReactiveDebug then for _, line in ipairs(ns.ReactiveDebug()) do Print(line) end end
+            if ns.SignalDebug then for _, line in ipairs(ns.SignalDebug()) do Print(line) end end
             if ns.GlowDebug then
                 for _, p in ipairs(Mine()) do Print(ns.GlowDebug(p.name, p.ids)) end
             end

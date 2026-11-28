@@ -40,23 +40,24 @@ Also adds a retail-style threat box on top of the target frame, coloured by your
 ### Proc City (`/proc`)
 <img src="logos/ProcCity.png" alt="ProcCity logo" width="96">
 
-The abilities that light up for a few seconds in a fight, as a movable row of icons with the time left on each, and their buttons glow on your action bars (Blizzard bars, Bartender4, ElvUI and Dominos):
+Your procs as a movable row of icons, for every class and in combat, with the button to press lit on your action bars (Blizzard bars, Bartender4, ElvUI and Dominos):
 
-- **Warriors:** Overpower after a mob dodges you, Revenge after you block, dodge or parry, and Victory Rush after a kill.
-- **Rogues:** Riposte after you parry. **Hunters:** Counterattack after you parry, and Mongoose Bite after your target dodges.
+- **Warriors:** Overpower after a mob dodges you (also marked on that mob's nameplate), Revenge after you block, dodge or parry, and Victory Rush after a kill. **Rogues:** Riposte. **Hunters:** Counterattack and Mongoose Bite.
+- **Mages:** Clearcasting, Presence of Mind, Heating Up, Missile Barrage. **Druids:** Clearcasting, Nature's Swiftness, Nature's Grace, Eclipse. **Shamans:** Clearcasting, Nature's Swiftness, Maelstrom Weapon. **Warlocks:** Shadow Trance, Decimation. **Priests:** Inner Focus. **Paladins:** Infusion of Light.
+- Anything else the game lights up on your action bars shows too.
 
-**Overpower on the right mob.** Overpower also puts an icon on the nameplate of the mob that dodged you, including off-target dodges from Whirlwind and Cleave. A nameplate dodge only counts when your Overpower charge goes up at the same moment, so dodges against other players are ignored. A charge with no dodge to match (Bloodthrill, or a mob without a nameplate) still shows in the row. The others only show while the game says you can cast them, and go away once you use them.
+**How it works in combat.** WoW Forever hides your buffs from addons in combat, so Proc City doesn't read them. It sees each proc through what it does to your spells, which stay readable: Clearcasting makes your next spell cost nothing, Shadow Trance makes Shadow Bolt instant, Heating Up makes Pyroblast cast faster. It learns each spell's normal cost and cast time per character (and relearns when your talents change), and a "faster" proc only counts if your other spells aren't faster too, so haste doesn't fool it. The abilities after a dodge, parry, block or kill come from the game saying they can be cast. Overpower's nameplate icon only counts a dodge when your Overpower charge goes up at the same moment, so dodges against other players are ignored.
 
-**Pinned.** Pin the ones you build around on the settings page or with `/proc pin <name>`. They keep their place and stay as a faint grey icon while they're down (by default only in combat). Warriors get Overpower pinned the first time they log in.
+**Pinned.** Pin the ones you build around on the settings page or with `/proc pin <name>`. They keep their place, greyed out while they're down (by default only in combat).
 
-**Buff procs (Flurry, Crusader, Clearcasting...).** WoW Forever hides your buffs from addons in combat, open world included, so no addon can show buff procs mid-fight. Proc City 1.x tried and could only catch up when combat ended, so 2.0 leaves them to the game's own Cooldown Manager: turn it on under Options > Gameplay > Advanced and add the buffs you want to its Tracked Buffs.
+**Not covered:** procs that don't change a spell (Flurry, Crusader, Enrage, trinkets). Use the game's Cooldown Manager for those: Options > Gameplay > Advanced, then Tracked Buffs.
 
 - `/proc test` show test icons, `/proc move` move them (`/proc lock` when done), `/proc reset`
 - `/proc grow left|right`, `/proc size <n>`
 - `/proc list` what's shown for your class, `/proc off <name>` / `/proc on <name>`
 - `/proc pin <name>` / `/proc unpin <name>` keep it on screen, greyed out while it's down
 - `/proc glow` the action button glow, `/proc plates` the Overpower nameplate icon
-- `/proc debug` what Proc City sees: Overpower charges, dodges and parries, and your action buttons
+- `/proc debug` what Proc City sees: each spell's cost and cast time now and normally, what the game has lit up, Overpower charges and your action buttons
 
 ### Kick Tally (`/ktally`, also `/kicks`)
 <img src="logos/KickTally.png" alt="KickTally logo" width="96">

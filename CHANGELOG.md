@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-29
+
+Proc City 2.1.0
+- Procs are back for every class, and they work in combat. Forever hides your buffs from addons in combat but not your spells, so Proc City now sees each proc through what it does to them: Clearcasting and Inner Focus (a spell costs nothing), Presence of Mind, Nature's Swiftness and Shadow Trance (a spell turns instant), Nature's Grace, Heating Up, Eclipse, Infusion of Light, Decimation and Maelstrom Weapon (a spell casts faster), and Missile Barrage (Arcane Missiles costs less).
+- It learns each spell's normal cost and cast time per character, and relearns them when your talents change. A "faster" proc only counts when the class's other spells aren't faster too, so haste from Berserking or a potion isn't mistaken for it.
+- Any other spell the game lights up on your action bars shows in the row with its own icon (turn this off on the settings page).
+- The spell to press lights up on your bars: Shadow Bolt during Shadow Trance, Pyroblast with Heating Up, and so on.
+- Procs that don't change a spell (Flurry, Crusader, Enrage, trinkets) still can't be seen in combat; the settings page points to the game's Cooldown Manager for those.
+
 ## 2026-11-28
 
 Proc City 2.0.0
