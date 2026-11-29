@@ -79,15 +79,25 @@ end
 
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
-f:SetScript("OnEvent", function(_, event)
+-- only your target's health and flags matter (it dying, turning friendly), not everyone's
+local function RegisterTargetEvent(e)
+    if f.RegisterUnitEvent and pcall(f.RegisterUnitEvent, f, e, "target") then return end
+    pcall(f.RegisterEvent, f, e)
+end
+
+f:SetScript("OnEvent", function(_, event, unit)
     if event == "PLAYER_LOGIN" then
-        for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "SPELLS_CHANGED", "UNIT_FLAGS", "PLAYER_REGEN_DISABLED",
-                             "PLAYER_REGEN_ENABLED", "UNIT_HEALTH" }) do
+        Learn()
+        if #mine == 0 then return end -- nothing for this class
+        for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "SPELLS_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
             pcall(f.RegisterEvent, f, e)
         end
-        Learn()
+        RegisterTargetEvent("UNIT_FLAGS")
+        RegisterTargetEvent("UNIT_HEALTH")
     elseif event == "SPELLS_CHANGED" then
         Learn()
+    elseif (event == "UNIT_HEALTH" or event == "UNIT_FLAGS") and unit ~= "target" then
+        return
     end
     Update()
 end)

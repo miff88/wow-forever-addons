@@ -20,17 +20,33 @@ local signals = {}     -- procs with a signal, for your class
 local glowProcs = {}   -- [spellID] = the dynamic proc for a spell the game lit up
 local litByGame = {}   -- [spellID] = true while the game has it lit
 
+-- [name] = spell ID you know, or false if you don't: worked out once, again when your spells change
+local idByName = {}
+local function KnownID(name)
+    local id = idByName[name]
+    if id ~= nil then return id end
+    id = false
+    local ok, info = pcall(C_Spell.GetSpellInfo, name)
+    if ok and type(info) == "table" and not IsSecret(info) and not IsSecret(info.spellID) and info.spellID then
+        id = info.spellID
+        if IsPlayerSpell then
+            local okK, known = pcall(IsPlayerSpell, id)
+            if okK and not IsSecret(known) and not known then id = false end
+        end
+    end
+    idByName[name] = id
+    return id
+end
+
 -- what a spell is right now: its ID, cast time (ms) and total cost, or nil if you don't know it
 local function Spell(name)
     if not (C_Spell and C_Spell.GetSpellInfo) then return nil end
-    local ok, info = pcall(C_Spell.GetSpellInfo, name)
+    local id = KnownID(name)
+    if not id then return nil end
+    local ok, info = pcall(C_Spell.GetSpellInfo, id)
     if not ok or type(info) ~= "table" or IsSecret(info) then return nil end
-    local id, cast = info.spellID, info.castTime
-    if IsSecret(id) or IsSecret(cast) or not id then return nil end
-    if IsPlayerSpell then
-        local okK, known = pcall(IsPlayerSpell, id)
-        if okK and not IsSecret(known) and not known then return nil end
-    end
+    local cast = info.castTime
+    if IsSecret(cast) then return nil end
     local cost
     if C_Spell.GetSpellPowerCost then
         local okC, costs = pcall(C_Spell.GetSpellPowerCost, id)
@@ -59,16 +75,25 @@ local function ForgetNormal()
     if ns.db and type(ns.db.normal) == "table" and charKey then ns.db.normal[charKey] = nil end
 end
 
--- read a spell and remember its normal (highest) cast time and cost
-local function Read(name)
-    local id, cast, cost = Spell(name)
-    if not id then return nil end
+local function Read2(id, cast, cost)
     local n = Normal()
     local rec = n[id]
     if type(rec) ~= "table" then rec = {}; n[id] = rec end
     if not rec.cast or cast > rec.cast then rec.cast = cast end
     if cost and (not rec.cost or cost > rec.cost) then rec.cost = cost end
     return { cast = cast, cost = cost, normalCast = rec.cast, normalCost = rec.cost }
+end
+
+-- read a spell and remember its normal (highest) cast time and cost; each spell is read once per update
+local readNow = {}
+local function Read(name)
+    local r = readNow[name]
+    if r ~= nil then return r or nil end
+    r = false
+    local id, cast, cost = Spell(name)
+    if id then r = Read2(id, cast, cost) end
+    readNow[name] = r
+    return r or nil
 end
 
 -- how much faster than normal a set of spells is right now (1 = normal); nil if none are known
@@ -122,6 +147,8 @@ end
 local function Update()
     local db = ns.db
     if not db or (ns.IsTest and ns.IsTest()) then return end
+    if #signals == 0 then return end
+    wipe(readNow)
     local active = ns.Active()
     for _, p in ipairs(signals) do
         local on = ns.Wanted(p) and IsOn(p)
@@ -184,6 +211,7 @@ local function GlowHide(id)
 end
 
 function ns.SignalDebug()
+    wipe(readNow)
     local lines = {}
     for _, p in ipairs(signals) do
         local parts = {}
@@ -204,7 +232,7 @@ end
 
 ---------------------------------------------------------------------------
 local f = CreateFrame("Frame")
-local since = 0
+local since, dirty = 0, false
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_LOGIN" then
@@ -213,15 +241,26 @@ f:SetScript("OnEvent", function(_, event, arg1)
         for _, p in ipairs(ns.PROCS) do
             if p.signal and (not p.class or p.class[class]) then signals[#signals + 1] = p end
         end
-        for _, e in ipairs({ "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", "SPELL_ACTIVATION_OVERLAY_GLOW_HIDE",
-                             "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UNIT_SPELLCAST_SUCCEEDED",
-                             "UPDATE_SHAPESHIFT_FORM", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED",
-                             "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
+        -- the lit-up spells matter for every class; the rest only if your class has signal procs
+        pcall(f.RegisterEvent, f, "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW")
+        pcall(f.RegisterEvent, f, "SPELL_ACTIVATION_OVERLAY_GLOW_HIDE")
+        pcall(f.RegisterEvent, f, "SPELLS_CHANGED")
+        if #signals == 0 then return end
+        for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_USABLE", "UPDATE_SHAPESHIFT_FORM",
+                             "PLAYER_REGEN_ENABLED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE",
+                             "TRAIT_CONFIG_UPDATED" }) do
             pcall(f.RegisterEvent, f, e)
         end
+        -- your own casts only, not the whole raid's
+        if not (f.RegisterUnitEvent and pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SUCCEEDED", "player")) then
+            pcall(f.RegisterEvent, f, "UNIT_SPELLCAST_SUCCEEDED")
+        end
+        -- events only flag a change; the check runs at most 10 times a second, and on its own
+        -- 4 times a second in combat (once a second out of it) in case an event is missed
         f:SetScript("OnUpdate", function(_, elapsed)
             since = since + elapsed
-            if since >= 0.2 then since = 0; Update() end
+            local every = dirty and 0.1 or (UnitAffectingCombat("player") and 0.25 or 1)
+            if since >= every then since = 0; dirty = false; Update() end
         end)
         Update()
     elseif event == "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW" then
@@ -230,8 +269,14 @@ f:SetScript("OnEvent", function(_, event, arg1)
         GlowHide(arg1)
     elseif event == "CHARACTER_POINTS_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "TRAIT_CONFIG_UPDATED" then
         ForgetNormal() -- a talent can change a spell's normal cost or cast time: relearn it
-        Update()
+        wipe(idByName)
+        dirty = true
+    elseif event == "SPELLS_CHANGED" then
+        wipe(idByName)
+        dirty = true
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" and arg1 ~= "player" then
+        return
     else
-        Update()
+        dirty = true
     end
 end)

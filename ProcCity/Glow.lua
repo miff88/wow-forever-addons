@@ -176,6 +176,8 @@ end
 local litFor = ""
 local function UpdateGlows(force)
     local db = ns.db
+    -- nothing up and nothing lit: nothing to do (the usual case, checked 5 times a second)
+    if not force and litFor == "" and not (ns.Active and next(ns.Active())) then return end
     local specs, sig = {}, {}
     if db and db.glowButtons and ns.Active then
         for key, a in pairs(ns.Active()) do

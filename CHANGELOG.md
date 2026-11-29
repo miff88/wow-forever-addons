@@ -2,6 +2,11 @@
 
 ## 2026-11-29
 
+Proc City 2.2.2
+- Much lighter on CPU, especially in groups. Proc City used to recheck your spells every time anyone in your party or raid finished a cast, reading the same spells several times per check. Now only your own casts count, each spell is read once per check, and checks run at most 10 times a second. In a simulated 25-player fight as a mage, it uses about a sixth of the CPU it did.
+- The "abilities your target is weak to" check now only listens to your target, not every unit's health, and is switched off entirely for classes that have none.
+- Nothing runs on a timer when there's nothing to show.
+
 Plate Threat 1.6.0
 - The mob you're losing as a tank (or pulling as DPS) is marked on its nameplate: a pulsing border round its health bar and a warning sign next to the threat number. Orange while it's slipping, red once it's gone. Turn it off on the settings page.
 - With one mob, the warning names it: "Lost aggro: Defias Thug!". If the game won't give the name it says "Lost aggro!" as before, and several mobs still read "Lost aggro on 2!".

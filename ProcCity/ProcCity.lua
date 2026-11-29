@@ -671,6 +671,7 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.2.2", "Much lighter on CPU, mostly in groups: it no longer rechecks your spells every time anyone in the raid casts something, and checks each spell once per update instead of several times" },
             { "2.2.1", "Abilities with a cooldown only light up when you can press them: while one is cooling down it's hidden from the row and its button glow is off, then it comes back the moment it's ready",
                        "Works in combat: Forever hides cooldown timers but still says whether one is running. The global cooldown doesn't count" },
             { "2.2.0", "Abilities your target is weak to: Spearing Strike on Giants and Dragonkin, Exorcism and Holy Wrath on Undead and Demons, Hibernate on Beasts and Dragonkin, and more",

@@ -155,7 +155,18 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
         end
         SafeRegister("COMBAT_TEXT_UPDATE")
         SafeRegister("SPELL_UPDATE_USABLE")
-        C_Timer.NewTicker(0.1, function() if next(pending) or #mine > 0 then Tick() end end)
+        -- 10 times a second in combat or while something's waiting; twice a second otherwise
+        -- (Victory Rush can come up just after the last kill, out of combat)
+        local quiet = 0
+        C_Timer.NewTicker(0.1, function()
+            if #mine == 0 and not next(pending) then return end
+            if not next(pending) and not UnitAffectingCombat("player") then
+                quiet = quiet + 1
+                if quiet < 5 then return end
+            end
+            quiet = 0
+            Tick()
+        end)
     elseif event == "SPELLS_CHANGED" then
         Rebuild()
     elseif event == "UNIT_COMBAT" then
