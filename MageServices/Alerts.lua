@@ -36,8 +36,14 @@ end
 ---------------------------------------------------------------------------
 -- Action buttons: Blizzard bars, plus Bartender4 and ElvUI (both use LibActionButton)
 ---------------------------------------------------------------------------
+local buttonList, buttonsAt = nil, -100
 local function AllButtons()
+    -- the bars don't change often: look them up again every 10 seconds at most
+    local now = GetTime()
+    if buttonList and now - buttonsAt < 10 then return buttonList end
+    buttonsAt = now
     local list = {}
+    buttonList = list
     local function add(name)
         local b = _G[name]
         if b then list[#list + 1] = b end

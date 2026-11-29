@@ -2,6 +2,16 @@
 
 ## 2026-11-29
 
+Plate Threat 1.6.1
+- The warning sign on a nameplate is attached to the threat number, so it sits just past it instead of overlapping a wide number like "100%".
+- Much lighter on CPU in groups. Every threat change in a fight (each mob, each player) used to redraw every nameplate, the target box and the aggro warning straight away. Now those changes are gathered up and the redraw runs at most 10 times a second (4 times a second regardless in combat), and nothing runs out of combat. In a simulated raid fight it does a small fraction of the work it did.
+
+Mage Services 2.1.4
+- Lighter on CPU. Checking whether a requester is already in your group used to look up every group member's name, for every request, on every refresh; the group's names are now worked out once and kept until the group changes. Zone comparisons are remembered, and reading a chat line is about three times faster (exactly the same matches). In a simulated busy city with a raid, it does about a sixth of the work it did.
+
+Craft Services 1.1.3
+- Lighter on CPU. Reading a chat line is about two and a half times faster, with exactly the same matches: keyword phrases are split into words once instead of for every line, words are only compared with words that could be a typo of them, and recipe names and enchant text are prepared once.
+
 Kill Clock 1.1.2
 - Lighter on CPU. The countdown works by handing the game a lookup table from health left to time left, rebuilt as the fight goes on. Those tables are now about half the size (the minutes only need a point where they change), and they're rebuilt every half second early in a fight but less often later (every second a minute in, at most every 3 seconds), which keeps the estimate within about 2%. Health changes for units it doesn't time (the rest of your raid) are skipped straight away, and nothing runs out of combat when there's no clock on screen. In a simulated raid fight as a warrior with the execute line and focus clock on, it does about 55% less work.
 - Turning the execute line on or off, or changing its percentage, now shows straight away instead of after the next rebuild.

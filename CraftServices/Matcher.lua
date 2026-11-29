@@ -34,6 +34,24 @@ local function EditDistance(a, b)
 end
 ns.EditDistance = EditDistance
 
+-- At most one edit apart (a letter added, dropped, changed, or two neighbours swapped):
+-- the same answer as EditDistance(a, b) <= 1, but walking the words once.
+local function OneEdit(a, b)
+    local la, lb = #a, #b
+    if la > lb then a, b, la, lb = b, a, lb, la end -- a is the shorter
+    if lb - la > 1 then return false end
+    local i = 1
+    while i <= la and a:byte(i) == b:byte(i) do i = i + 1 end
+    if i > la then return true end
+    if la == lb then
+        if a:sub(i + 1) == b:sub(i + 1) then return true end -- one letter changed
+        -- two neighbours swapped
+        return i < la and a:byte(i) == b:byte(i + 1) and a:byte(i + 1) == b:byte(i) and a:sub(i + 2) == b:sub(i + 2)
+    end
+    return a:sub(i) == b:sub(i + 1) -- one letter added in b
+end
+ns.OneEdit = OneEdit
+
 -- Same word, or a typo of it: both 5+ letters, same first letter, one edit apart
 -- ("enchnter", "leatherworkr", "firey"). The first letter has to match because a
 -- different word that happens to be close ("looking"/"cooking", "telling"/"selling") is
@@ -42,7 +60,7 @@ local function Close(a, b)
     if a == b then return true end
     if #a < 5 or #b < 5 or math.abs(#a - #b) > 1 then return false end
     if a:byte(1) ~= b:byte(1) then return false end
-    return EditDistance(a, b) <= 1
+    return OneEdit(a, b)
 end
 ns.Close = Close
 
@@ -57,16 +75,59 @@ function ns.Tokens(msg)
     return tokens
 end
 
-local function FindWord(tokens, word)
+-- A chat line's words are indexed once (where each word first appears, and the longer
+-- words by length), so looking for a word only compares it with words that could be one
+-- letter off. Same first match as checking each word in order.
+local function Index(tokens)
+    local idx = rawget(tokens, "_idx")
+    if idx then return idx end
+    idx = { first = {}, byLen = {} }
     for i, t in ipairs(tokens) do
-        if Close(t, word) then return i end
+        if not idx.first[t] then idx.first[t] = i end
+        local n = #t
+        if n >= 5 then
+            local l = idx.byLen[n]
+            if not l then l = {}; idx.byLen[n] = l end
+            l[#l + 1] = i
+        end
     end
+    tokens._idx = idx
+    return idx
+end
+
+local NONE = {}
+local function FindWord(tokens, word)
+    local idx = Index(tokens)
+    local best = idx.first[word]
+    local n = #word
+    if n >= 5 then
+        local c = word:byte(1)
+        for len = n - 1, n + 1 do
+            for _, i in ipairs(idx.byLen[len] or NONE) do
+                if best and i >= best then break end
+                local t = tokens[i]
+                if t:byte(1) == c and OneEdit(t, word) then best = i break end
+            end
+        end
+    end
+    return best
+end
+
+-- a phrase split into its words, worked out once per phrase (the lists are checked for
+-- every chat line)
+local phraseWords = {}
+local function Words(phrase)
+    local words = phraseWords[phrase]
+    if words then return words end
+    words = {}
+    for w in phrase:lower():gsub("'", ""):gsub("[^%w]", " "):gmatch("%S+") do words[#words + 1] = w end
+    phraseWords[phrase] = words
+    return words
 end
 
 -- Every word of the phrase appears in order, next to each other ("lock box", "your mats").
 local function HasPhrase(tokens, phrase)
-    local words = {}
-    for w in phrase:lower():gsub("'", ""):gsub("[^%w]", " "):gmatch("%S+") do words[#words + 1] = w end
+    local words = Words(phrase)
     if #words == 0 then return false end
     if #words == 1 then return FindWord(tokens, words[1]) ~= nil end
     for i = 1, #tokens - #words + 1 do
@@ -82,8 +143,7 @@ end
 -- A phrase from the list typed exactly (no typo allowance).
 local function HasExact(tokens, list)
     for _, phrase in ipairs(list) do
-        local words = {}
-        for w in phrase:lower():gsub("'", ""):gsub("[^%w]", " "):gmatch("%S+") do words[#words + 1] = w end
+        local words = Words(phrase)
         for i = 1, #tokens - #words + 1 do
             local ok = #words > 0
             for j, w in ipairs(words) do
@@ -104,13 +164,18 @@ end
 ns.HasAny = HasAny
 
 -- Every word of the phrase appears somewhere in the message (order doesn't matter).
+local looseWords = {}
 local function PhraseMatch(tokens, phrase)
-    local any = false
-    for w in phrase:lower():gsub("[^%w]", " "):gmatch("%S+") do
-        any = true
+    local words = looseWords[phrase]
+    if not words then
+        words = {}
+        for w in phrase:lower():gsub("[^%w]", " "):gmatch("%S+") do words[#words + 1] = w end
+        looseWords[phrase] = words
+    end
+    for _, w in ipairs(words) do
         if not FindWord(tokens, w) then return false end
     end
-    return any
+    return #words > 0
 end
 
 function ns.TextMatches(text, phrase)

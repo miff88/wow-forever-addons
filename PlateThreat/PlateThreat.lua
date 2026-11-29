@@ -447,20 +447,29 @@ local function GetMarker(plate)
     e[2]:ClearAllPoints(); e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(th)
     e[3]:ClearAllPoints(); e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT"); e[3]:SetWidth(th)
     e[4]:ClearAllPoints(); e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(th)
-    -- the sign goes past the threat number, on the same side, so it never covers the level box
+    -- the sign goes just past the threat number (attached to the text itself, so a wide
+    -- "100%" pushes it out instead of running into it), on the same side as the number
     m.icon:ClearAllPoints()
-    local gap = db.offsetX + 32 -- room for "100%"
-    if db.side == "left" then
-        m.icon:SetPoint("RIGHT", bar, "LEFT", -gap, 0)
+    local label = labels[plate]
+    if label and label:IsShown() then
+        if db.side == "left" then
+            m.icon:SetPoint("RIGHT", label.text, "LEFT", -3, 0)
+        else
+            m.icon:SetPoint("LEFT", label.text, "RIGHT", 3, 0)
+        end
+    elseif db.side == "left" then
+        m.icon:SetPoint("RIGHT", bar, "LEFT", -db.offsetX, 0)
     else
-        m.icon:SetPoint("LEFT", bar, "RIGHT", gap, 0)
+        m.icon:SetPoint("LEFT", bar, "RIGHT", db.offsetX, 0)
     end
     return m
 end
 
 -- flagged: [unit] = 1 (about to go) or 2 (gone); nil clears every marker
+local want, anyMarked = {}, false -- reused every call
 local function MarkPlates(flagged)
-    local want = {}
+    if not flagged and not anyMarked then return end
+    wipe(want)
     if flagged and db.warnPlates then
         for _, plate in ipairs(GetNamePlates()) do
             local u = PlateUnit(plate)
@@ -483,6 +492,7 @@ local function MarkPlates(flagged)
             m:Hide()
         end
     end
+    anyMarked = next(want) ~= nil
 end
 ns.MarkPlates = MarkPlates
 ns.Marker = function(plate) return markers[plate] end
@@ -493,6 +503,7 @@ local function MobName(unit)
     if ok and name and not IsSecret(name) and name ~= "" then return name end
 end
 
+local aggroUnits, aggroFlagged = {}, {} -- reused every check
 local function CheckAggro()
     if warnUnlocked then
         warnFrame.bg:Show()
@@ -516,7 +527,7 @@ local function CheckAggro()
         return
     end
 
-    local units = {}
+    local units = wipe(aggroUnits)
     for _, plate in ipairs(GetNamePlates()) do
         local u = PlateUnit(plate)
         if u then units[#units + 1] = u end
@@ -525,7 +536,7 @@ local function CheckAggro()
 
     local tank = IsTank()
     local pulled, close = 0, 0
-    local flagged, pulledUnit, closeUnit = {}, nil, nil
+    local flagged, pulledUnit, closeUnit = wipe(aggroFlagged), nil, nil
     for _, u in ipairs(units) do
         local okA, attackable = pcall(UnitCanAttack, "player", u)
         local s = (okA and not IsSecret(attackable) and attackable) and Status(u) or nil
@@ -582,6 +593,7 @@ end
 -- Events
 ---------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
+local dirty, inFight = false, false
 
 local function SafeRegister(event)
     return pcall(ev.RegisterEvent, ev, event)
@@ -616,10 +628,24 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         SafeRegister("UNIT_THREAT_LIST_UPDATE")
         SafeRegister("UNIT_THREAT_SITUATION_UPDATE")
         SafeRegister("PLAYER_TARGET_CHANGED")
-        SafeRegister("UNIT_AURA")
+        if not (ev.RegisterUnitEvent and pcall(ev.RegisterUnitEvent, ev, "UNIT_AURA", "player")) then
+            SafeRegister("UNIT_AURA")
+        end
         SafeRegister("UPDATE_SHAPESHIFT_FORM")
         ReadFury()
-        C_Timer.NewTicker(0.25, RefreshAll) -- threat changes constantly, keep it fresh
+        inFight = UnitAffectingCombat("player") and true or false
+        -- Threat events fire for every mob and player in a fight. They only flag a change: the
+        -- redraw runs at most 10 times a second, and 4 times a second regardless in combat.
+        -- Out of combat nothing runs (unless test mode or the warning is being moved).
+        local since = 0
+        ev:SetScript("OnUpdate", function(_, elapsed)
+            since = since + elapsed
+            if not (inFight or testMode or warnUnlocked) then return end
+            if since >= 0.25 or (dirty and since >= 0.1) then
+                since, dirty = 0, false
+                RefreshAll()
+            end
+        end)
 
     elseif event == "NAME_PLATE_UNIT_ADDED" then
         UpdatePlate(GetNamePlateForUnit(arg1), arg1)
@@ -633,7 +659,12 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "UNIT_AURA" then
         if arg1 == "player" then ReadFury() end
 
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        inFight = true
+        RefreshAll()
+
     elseif event == "PLAYER_REGEN_ENABLED" then
+        inFight = false
         ReadFury()
         ClearAggro()
         if testMode then RefreshAll() else HideAll() end
@@ -643,7 +674,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         RefreshAll()
 
     else
-        RefreshAll()
+        dirty = true
     end
 end)
 
@@ -664,6 +695,8 @@ function ns.BuildOptions()
         title = "Plate Threat",
         updateNotice = true,
         changes = {
+            { "1.6.1", "The warning sign on a nameplate sits just past the threat number instead of on top of it",
+                       "Much lighter on CPU in groups: threat changes are gathered up and redrawn at most 10 times a second, and nothing runs out of combat" },
             { "1.6.0", "The mob you're losing (or pulling) is marked on its nameplate: a pulsing border round its health bar and a warning sign, orange while it's slipping, red once it's gone",
                        "With one mob, the warning names it: \"Lost aggro: Defias Thug!\"" },
             { "1.5.1", "Tanks are spotted properly: Defensive Stance, Bear Form, Dire Bear Form or Righteous Fury now count as tanking even if your group role says damage, so the \"You have aggro\" warning stops flashing while you tank" },

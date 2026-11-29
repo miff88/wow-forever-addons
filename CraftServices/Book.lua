@@ -72,9 +72,18 @@ Book.ItemIDFromLink = ItemIDFromLink
 ---------------------------------------------------------------------------
 local byItem, bySpell, byName, lists = {}, {}, {}, {}
 
+-- a name split into lower-case words, worked out once per name (recipe names are checked
+-- against every chat line). Callers only read the result.
+local wordsMemo, wordsCount = {}, 0
 local function Words(s)
-    local out = {}
-    for w in tostring(s or ""):lower():gsub("[^%w]", " "):gmatch("%S+") do out[#out + 1] = w end
+    s = tostring(s or "")
+    local out = wordsMemo[s]
+    if out then return out end
+    out = {}
+    for w in s:lower():gsub("[^%w]", " "):gmatch("%S+") do out[#out + 1] = w end
+    if wordsCount > 5000 then wipe(wordsMemo); wordsCount = 0 end
+    wordsMemo[s] = out
+    wordsCount = wordsCount + 1
     return out
 end
 
@@ -325,23 +334,37 @@ local function TokenSet(tokens)
 end
 
 -- every word of the name is in the message (long words may be one letter off)
-local function NameIn(nameWords, tokens, close)
+-- (short words can only match exactly, so they're looked up in the message's word set; only
+-- longer ones are compared word by word for a typo)
+local function NameIn(nameWords, tokens, close, set)
     if #nameWords == 0 then return false end
     for _, w in ipairs(nameWords) do
-        local found = false
-        for _, t in ipairs(tokens) do
-            if close(t, w) then found = true break end
+        local found = set and set[w] or false
+        if not found and (#w >= 5 or not set) then
+            for _, t in ipairs(tokens) do
+                if close(t, w) then found = true break end
+            end
         end
         if not found then return false end
     end
     return true
 end
 
+-- an enchant's effect and description in lower case, kept per recipe
+local enchantText = setmetatable({}, { __mode = "k" })
+local function EnchantText(e)
+    local c = enchantText[e]
+    if c and c.effect == e.effect and c.desc == e.desc then return c.text end
+    c = { effect = e.effect, desc = e.desc, text = ((e.effect or "") .. " " .. (e.desc or "")):lower() }
+    enchantText[e] = c
+    return c.text
+end
+
 -- Enchants by nickname: "crusader", "+15 agi 2h", "minor speed", "+7 agi gloves".
 local function EnchantScore(e, tokens, set, msgSlot, msgStats, numbers, close)
     local score = 0
     local effectWords = Words(e.effect)
-    local text = ((e.effect or "") .. " " .. (e.desc or "")):lower()
+    local text = EnchantText(e)
     for _, w in ipairs(effectWords) do
         -- a distinctive name can have a typo in it ("firey"); short and common words can't
         local hit = set[w]
@@ -392,7 +415,7 @@ function Book.FindByText(tokens, prof, close)
                 -- the item or recipe name typed out ("arcanite reaper", "major healing potion")
                 local nw = Words(e.enchant and e.effect or e.callName)
                 local long = #nw >= 2 or (nw[1] and #nw[1] >= 6)
-                if long and not e.enchant and NameIn(nw, tokens, close) then
+                if long and not e.enchant and NameIn(nw, tokens, close, set) then
                     score = 8 + #nw
                 end
                 if e.enchant then

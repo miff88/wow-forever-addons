@@ -48,27 +48,26 @@ ns.ICONS = {
 ---------------------------------------------------------------------------
 -- Text helpers
 ---------------------------------------------------------------------------
-local function Levenshtein(a, b)
+-- At most one letter added, dropped or changed between a and b. Same answer as a full edit
+-- distance <= 1, but walks the words once instead of building a table for every pair.
+local function OneEdit(a, b)
     local la, lb = #a, #b
-    local prev, cur = {}, {}
-    for j = 0, lb do prev[j] = j end
-    for i = 1, la do
-        cur[0] = i
-        local ca = a:byte(i)
-        for j = 1, lb do
-            local cost = (ca == b:byte(j)) and 0 or 1
-            cur[j] = math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
-        end
-        prev, cur = cur, prev
+    if la > lb then a, b, la, lb = b, a, lb, la end -- a is the shorter
+    if lb - la > 1 then return false end
+    local i = 1
+    while i <= la and a:byte(i) == b:byte(i) do i = i + 1 end
+    if i > la then return true end -- a is b with (at most) one letter added at the end
+    if la == lb then
+        return a:sub(i + 1) == b:sub(i + 1) -- one letter changed
     end
-    return prev[lb]
+    return a:sub(i) == b:sub(i + 1) -- one letter added in b
 end
 
 -- Same word, or one letter off when both are 5+ letters (so "port" won't match "post").
 local function Close(a, b)
     if a == b then return true end
     if #a < 5 or #b < 5 or math.abs(#a - #b) > 1 then return false end
-    return Levenshtein(a, b) <= 1
+    return OneEdit(a, b)
 end
 
 function ns.Tokens(msg)
@@ -81,10 +80,43 @@ function ns.Tokens(msg)
     return tokens
 end
 
-local function FindWord(tokens, word)
+-- A chat line's words are indexed once (where each word first appears, and which words
+-- have which length), so looking for a word doesn't compare it against every word in the
+-- line: only same-length-ish words can be one letter off. Gives the same first match as
+-- checking each word in order.
+local function Index(tokens)
+    local idx = rawget(tokens, "_idx")
+    if idx then return idx end
+    idx = { first = {}, byLen = {} }
     for i, t in ipairs(tokens) do
-        if Close(t, word) then return i end
+        if not idx.first[t] then idx.first[t] = i end
+        local n = #t
+        if n >= 4 then
+            local l = idx.byLen[n]
+            if not l then l = {}; idx.byLen[n] = l end
+            l[#l + 1] = i
+        end
     end
+    tokens._idx = idx
+    return idx
+end
+
+local NONE = {}
+local function FindWord(tokens, word)
+    local idx = Index(tokens)
+    local best = idx.first[word]
+    local n = #word
+    if n >= 5 then
+        for len = n - 1, n + 1 do
+            if len >= 5 then
+                for _, i in ipairs(idx.byLen[len] or NONE) do
+                    if best and i >= best then break end
+                    if OneEdit(tokens[i], word) then best = i break end
+                end
+            end
+        end
+    end
+    return best
 end
 
 local function HasAny(tokens, list)
