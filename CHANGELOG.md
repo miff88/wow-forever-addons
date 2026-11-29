@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+Kill Clock 1.1.2
+- Lighter on CPU. The countdown works by handing the game a lookup table from health left to time left, rebuilt as the fight goes on. Those tables are now about half the size (the minutes only need a point where they change), and they're rebuilt every half second early in a fight but less often later (every second a minute in, at most every 3 seconds), which keeps the estimate within about 2%. Health changes for units it doesn't time (the rest of your raid) are skipped straight away, and nothing runs out of combat when there's no clock on screen. In a simulated raid fight as a warrior with the execute line and focus clock on, it does about 55% less work.
+- Turning the execute line on or off, or changing its percentage, now shows straight away instead of after the next rebuild.
+
 Proc City 2.2.2
 - Much lighter on CPU, especially in groups. Proc City used to recheck your spells every time anyone in your party or raid finished a cast, reading the same spells several times per check. Now only your own casts count, each spell is read once per check, and checks run at most 10 times a second. In a simulated 25-player fight as a mage, it uses about a sixth of the CPU it did.
 - The "abilities your target is weak to" check now only listens to your target, not every unit's health, and is switched off entirely for classes that have none.

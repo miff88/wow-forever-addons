@@ -162,6 +162,11 @@ ns.text = targetClock.text
 ns.execText = targetClock.exec
 ns.focusText = focusClock.text
 
+-- the execute settings a set of curves was built for (changing them means a rebuild)
+local function ExecKey()
+    return db.execute and (db.executeAt or 20) or false
+end
+
 -- e = seconds since the unit started losing health, f0 = its health share then
 local function BuildCurves(c, e, f0)
     c.minC = c.minC or NewCurve()
@@ -171,8 +176,10 @@ local function BuildCurves(c, e, f0)
     for _, T in ipairs(SAMPLES) do
         -- the health share at which T seconds would be left: f = f0 * T / (e + T)
         local x = f0 * T / (e + T)
-        c.minC:AddPoint(x, math.floor(T / 60))
-        c.secC:AddPoint(x, T % 60)
+        -- step curves hold each value until the next point, so the minutes only need a point
+        -- where they change, and the seconds stay at 0 past 10 minutes
+        if T % 60 == 0 then c.minC:AddPoint(x, T / 60) end
+        if T <= 600 then c.secC:AddPoint(x, T % 60) end
     end
 
     -- time until it reaches the execute line k: f = (T * f0 + k * e) / (e + T)
@@ -187,8 +194,8 @@ local function BuildCurves(c, e, f0)
             c.exSec:AddPoint(0, 0)
             for _, T in ipairs(SAMPLES) do
                 local x = (T * f0 + k * e) / (e + T)
-                c.exMin:AddPoint(x, math.floor(T / 60))
-                c.exSec:AddPoint(x, T % 60)
+                if T % 60 == 0 then c.exMin:AddPoint(x, T / 60) end
+                if T <= 600 then c.exSec:AddPoint(x, T % 60) end
             end
             c.execOK = true
             -- red once it's in execute range, where the game lets addons colour by hidden health
@@ -201,7 +208,7 @@ local function BuildCurves(c, e, f0)
             end
         end
     end
-    c.builtFor, c.builtF0 = e, f0
+    c.builtFor, c.builtF0, c.builtExec = e, f0, ExecKey()
     return true
 end
 ns.BuildCurves = function(e, f0) return BuildCurves(targetClock, e, f0) end
@@ -309,6 +316,10 @@ end
 
 local combatStarts = {}  -- [unit] = start at the pull, if you had it targeted / focused before
 
+-- the units whose health is timed: target, focus and every nameplate
+local WATCHED = { target = true, focus = true }
+for i = 1, 40 do WATCHED["nameplate" .. i] = true end
+
 local function StartFor(unit)
     -- its nameplate has been watched since it appeared, so that start is the best one
     local token = PlateToken(unit)
@@ -346,7 +357,11 @@ local function UpdateClock(c)
     local e = GetTime() - st.t
     if e < db.minTime then Hide(c) return end
 
-    if not c.builtFor or math.abs(e - c.builtFor) >= 0.5 or c.builtF0 ~= st.f0 then
+    -- Rebuilding the curves is the expensive part. A curve built e seconds into the fight is
+    -- off by about (time since) / e, so early on it's rebuilt every half second and in a long
+    -- fight less often (every 1 s at 1 minute in, at most every 3 s), keeping it within ~2%.
+    local every = math.min(3, math.max(0.5, e / 60))
+    if not c.builtFor or math.abs(e - c.builtFor) >= every or c.builtF0 ~= st.f0 or c.builtExec ~= ExecKey() then
         if not BuildCurves(c, e, st.f0) then
             -- no curves on this client: work it out directly if the health can be read
             local f = ReadShare(unit)
@@ -401,6 +416,9 @@ end
 
 local function Update()
     if not db then return end
+    -- out of combat with nothing on screen: nothing to do
+    if not inCombat and not testMode and not unlocked
+        and not targetClock.frame:IsShown() and not focusClock.frame:IsShown() then return end
     for _, c in ipairs(clocks) do UpdateClock(c) end
 end
 ns.Update = Update
@@ -467,8 +485,9 @@ ev:SetScript("OnEvent", function(_, event, unit)
     end
 
     if event == "UNIT_HEALTH" then
-        if not inCombat or type(unit) ~= "string" or IsSecret(unit) then return end
-        if unit == "target" or unit == "focus" or unit:match("^nameplate%d+$") then Begin(unit) end
+        -- fires for every unit in the raid: get out fast unless it's one we time
+        if not inCombat or IsSecret(unit) or not WATCHED[unit] or starts[unit] then return end
+        Begin(unit)
     elseif event == "PLAYER_TARGET_CHANGED" then
         starts.target = nil
         targetClock.builtFor = nil
@@ -553,6 +572,8 @@ function ns.BuildOptions()
         title = "Kill Clock",
         updateNotice = true,
         changes = {
+            { "1.1.2", "Lighter on CPU: the countdown's lookup tables are half the size and rebuilt less often in long fights, and other players' health changes are skipped straight away",
+                       "Turning the execute line on or off shows straight away" },
             { "1.1.1", "Settings page: long labels no longer run into their buttons" },
             { "1.1.0", "A second line: how long until the target reaches execute range (20%, or your own)",
                        "Optional second clock beside the focus frame" },
