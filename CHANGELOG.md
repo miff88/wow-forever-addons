@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-02
+
+Kick Tally 1.4.2
+- Fixed a load error on a fresh install: "KickTally.lua:747: attempt to index upvalue 'db' (a nil value)". The game builds the Current fight / Overall menu as soon as the window is made and asks which option is ticked, which on some clients happens before your saved settings have loaded. It now reads "Current fight" until they have. Reported on GitHub (issue #1).
+
 ## 2026-11-29
 
 Plate Threat 1.6.1

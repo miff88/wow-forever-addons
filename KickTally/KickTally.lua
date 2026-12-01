@@ -741,17 +741,20 @@ win:SetScript("OnMouseWheel", function(_, delta)
     Layout()
 end)
 
-local function SetMode(mode) db.mode = mode; Layout() end
+-- (the game asks which option is ticked as soon as the menu is set up, which is before your
+-- saved settings have loaded, so these read "fight" until then)
+local function Mode() return db and db.mode or "fight" end
+local function SetMode(mode) if not db then return end db.mode = mode; Layout() end
 if session.SetupMenu then
     session:SetupMenu(function(_, root)
-        root:CreateRadio("Current fight", function() return db.mode ~= "total" end, function() SetMode("fight") end)
-        root:CreateRadio("Overall", function() return db.mode == "total" end, function() SetMode("total") end)
+        root:CreateRadio("Current fight", function() return Mode() ~= "total" end, function() SetMode("fight") end)
+        root:CreateRadio("Overall", function() return Mode() == "total" end, function() SetMode("total") end)
         if root.CreateDivider then root:CreateDivider() end
         root:CreateButton("Reset all data", AskReset)
     end)
     if session.SetSelectionText then pcall(session.SetSelectionText, session, function() return "" end) end
 else
-    session:SetScript("OnClick", function() SetMode(db.mode == "total" and "fight" or "total") end)
+    session:SetScript("OnClick", function() SetMode(Mode() == "total" and "fight" or "total") end)
 end
 
 gear:SetScript("OnClick", function(self)
@@ -1204,6 +1207,7 @@ function ns.BuildOptions()
         title = "Kick Tally",
         updateNotice = true,
         changes = {
+            { "1.4.2", "Fixed an error when the addon loads (\"attempt to index upvalue 'db'\") on clients that check the Current fight / Overall menu before your settings have loaded" },
             { "1.4.1", "Kicks are also recognised by name, so a rank or reworked spell with a new Forever ID still counts",
                        "Settings page: long labels no longer run into their buttons" },
             { "1.4.0", "Group members who run Kick Tally send you their kicks, so their counts are exact",
