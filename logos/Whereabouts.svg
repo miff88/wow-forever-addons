@@ -1,24 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
-      <stop offset="0" stop-color="#10301f"/>
-      <stop offset="1" stop-color="#050f09"/>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0" stop-color="#173a26"/>
+      <stop offset="1" stop-color="#06120b"/>
     </radialGradient>
-    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#5fd38d" stop-opacity="0.45"/>
+    <radialGradient id="glow" cx="50%" cy="45%" r="50%">
+      <stop offset="0" stop-color="#5fd38d" stop-opacity="0.5"/>
       <stop offset="1" stop-color="#5fd38d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paperL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9d3a2"/>
+      <stop offset="1" stop-color="#cdb07a"/>
+    </linearGradient>
+    <linearGradient id="paperM" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b8975f"/>
+      <stop offset="1" stop-color="#dcc08a"/>
+    </linearGradient>
+    <linearGradient id="paperR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ecd7a8"/>
+      <stop offset="1" stop-color="#c9a970"/>
+    </linearGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ff0b4"/>
+      <stop offset="0.55" stop-color="#3fbf70"/>
+      <stop offset="1" stop-color="#1f7a45"/>
+    </linearGradient>
+    <radialGradient id="pinGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#8ff0b4" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#8ff0b4" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect x="8" y="8" width="384" height="384" rx="76" fill="url(#bg)"/>
-  <circle cx="200" cy="200" r="170" fill="url(#glow)"/>
-  <!-- folded map -->
-  <path d="M 70 150 L 150 120 L 250 150 L 330 120 L 330 300 L 250 330 L 150 300 L 70 330 Z" fill="#2a5a40" stroke="#e8fff0" stroke-width="8" stroke-linejoin="round"/>
-  <path d="M 150 120 L 150 300 M 250 150 L 250 330" stroke="#e8fff0" stroke-opacity="0.55" stroke-width="6"/>
-  <path d="M 92 268 Q 140 230 180 258 T 262 238 T 312 200" fill="none" stroke="#5fd38d" stroke-width="7" stroke-dasharray="14 12" stroke-linecap="round"/>
-  <!-- pin -->
-  <path d="M 200 236 C 176 196 148 172 148 132 A 52 52 0 0 1 252 132 C 252 172 224 196 200 236 Z" fill="#5fd38d" stroke="#e8fff0" stroke-width="9" stroke-linejoin="round"/>
-  <circle cx="200" cy="132" r="20" fill="#e8fff0"/>
-  <ellipse cx="200" cy="246" rx="30" ry="8" fill="#000" opacity="0.35"/>
+  <circle cx="200" cy="200" r="175" fill="url(#glow)"/>
+
+  <!-- shadow under the map -->
+  <ellipse cx="200" cy="338" rx="140" ry="16" fill="#000" opacity="0.45"/>
+  <!-- folded parchment map: three panels -->
+  <path d="M 62 160 L 148 132 L 148 312 L 62 340 Z" fill="url(#paperL)"/>
+  <path d="M 148 132 L 252 160 L 252 340 L 148 312 Z" fill="url(#paperM)"/>
+  <path d="M 252 160 L 338 132 L 338 312 L 252 340 Z" fill="url(#paperR)"/>
+  <path d="M 62 160 L 148 132 L 252 160 L 338 132 L 338 312 L 252 340 L 148 312 L 62 340 Z" fill="none" stroke="#5a4020" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M 148 132 L 148 312 M 252 160 L 252 340" stroke="#5a4020" stroke-opacity="0.55" stroke-width="4"/>
+  <!-- land and water marks -->
+  <path d="M 78 210 Q 104 192 126 206 Q 140 218 128 236 Q 104 246 84 232 Z" fill="#8a9a58" opacity="0.55"/>
+  <path d="M 270 250 Q 300 234 322 252 Q 326 276 300 282 Q 276 280 270 250 Z" fill="#6f9fb0" opacity="0.55"/>
+  <!-- the route, with a red, a yellow and a green stop -->
+  <path d="M 86 296 Q 128 262 170 282 T 246 262 T 314 216" fill="none" stroke="#5a4020" stroke-width="6" stroke-dasharray="12 10" stroke-linecap="round" opacity="0.85"/>
+  <circle cx="86" cy="296" r="11" fill="#ff5b5b" stroke="#3a1010" stroke-width="4"/>
+  <circle cx="206" cy="274" r="11" fill="#ffd21f" stroke="#3a2e08" stroke-width="4"/>
+  <circle cx="314" cy="216" r="11" fill="#5fe08d" stroke="#0e3a20" stroke-width="4"/>
+
+  <!-- the pin -->
+  <circle cx="200" cy="118" r="78" fill="url(#pinGlow)"/>
+  <ellipse cx="200" cy="246" rx="24" ry="7" fill="#000" opacity="0.4"/>
+  <path d="M 200 240 C 176 200 146 172 146 128 A 54 54 0 0 1 254 128 C 254 172 224 200 200 240 Z" fill="url(#pin)" stroke="#e8fff0" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M 166 112 A 36 36 0 0 1 196 84" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="200" cy="128" r="21" fill="#f4fff8" stroke="#1f7a45" stroke-width="5"/>
+
   <rect x="8" y="8" width="384" height="384" rx="76" fill="none" stroke="#5fd38d" stroke-width="10"/>
   <rect x="22" y="22" width="356" height="356" rx="64" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="3"/>
 </svg>
