@@ -4,7 +4,7 @@
 
 Made for **World of Warcraft: Forever**. Works on every class.
 
-![Loot the Real in Stratholme: the reminder over a boss that's just died](SCREENSHOT_URL)
+![Loot the Real in Stratholme: the reminder over a boss that's just died](https://media.forgecdn.net/attachments/2317/958/lootthereal-jpg.jpg)
 
 ## Features
 - **The moment a boss dies**, a banner and a sound: "Loot the Undermine Real from Baron Rivendare!" It goes away as soon as you loot it.
