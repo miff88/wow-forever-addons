@@ -25,10 +25,10 @@ An optional second, smaller arrow marks your focus or a raid marker (skull by de
 - `/tarrow size <n>`, `/tarrow offset <n>`, `/tarrow bob`, `/tarrow enemies`
 - `/tarrow focus`, `/tarrow marker <skull|cross|square|moon|triangle|diamond|circle|star>`, `/tarrow second <colour|off>`
 
-### Whereabouts (`/where`)
-<img src="logos/Whereabouts.png" alt="Whereabouts logo" width="96">
+### LFG Whereabouts (`/where`, also `/lfgw`)
+<img src="logos/LFGWhereabouts.png" alt="LFG Whereabouts logo" width="96">
 
-Shows where each player in the group finder is right now, in the top right of their listing. The line under a player's name is what they're queued for (a dungeon, or "5 activities"), not where they are. The game sends each player's current zone along with their listing but doesn't show it; Whereabouts does. No /who needed.
+Shows where each player in the group finder is right now, in the top right of their listing. The line under a player's name is what they're queued for (a dungeon, or "5 activities"), not where they are. The game sends each player's current zone along with their listing but doesn't show it; LFG Whereabouts does. No /who needed.
 
 The zone is coloured by how far they are from the dungeon they're queued for: green close by (in its zone, or about the next zone over), yellow further away on the same continent, red on another continent. For several dungeons, the closest one counts. It uses the game's own map data, so Forever's new zones (the Riverglades, Shen'dralas, Mount Hyjal, Zephras Isle) and dungeons are included, with a built-in list of which zone every dungeon and raid is in as a fallback. For a group, it shows where the leader is.
 

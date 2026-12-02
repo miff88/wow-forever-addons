@@ -1,11 +1,13 @@
-# Whereabouts
+# LFG Whereabouts
 
-**See where everyone in the group finder is right now, and how far they are from the dungeon.** Whereabouts puts each player's current zone in the top right of their group finder listing, coloured by how far they are from the dungeon they're queued for, so you can tell at a glance who's around the corner and who's on the other side of the world.
+**See where everyone in the group finder is right now, and how far they are from the dungeon.** LFG Whereabouts puts each player's current zone in the top right of their group finder listing, coloured by how far they are from the dungeon they're queued for, so you can tell at a glance who's around the corner and who's on the other side of the world.
 
 Made for **World of Warcraft: Forever**. Works on every class.
 
+![LFG Whereabouts in the group finder: zones in green, yellow and red](https://media.forgecdn.net/attachments/2317/561/lfgwhereabouts-jpg.jpg)
+
 ## Why
-The line under a player's name in the group finder is what they're queued for, like a dungeon or "5 activities", not where they are. The game does send each player's current zone along with their listing, it just doesn't show it. Whereabouts shows it. No /who needed.
+The line under a player's name in the group finder is what they're queued for, like a dungeon or "5 activities", not where they are. The game does send each player's current zone along with their listing, it just doesn't show it. LFG Whereabouts shows it. No /who needed.
 
 ## Features
 - Each player's current zone in the top right of their listing.
@@ -24,7 +26,7 @@ The line under a player's name in the group finder is what they're queued for, l
 
 | Command | What it does |
 |---|---|
-| `/where` | Open settings |
+| `/where` (or `/lfgw`) | Open settings |
 | `/where on` / `/where off` | Show zones in the group finder, or not |
 | `/where groups` | Show where a group's leader is, or not |
 | `/where dungeon` | Colour by distance to their dungeon (the default) |

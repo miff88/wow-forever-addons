@@ -2,6 +2,10 @@
 
 ## 2026-12-02
 
+LFG Whereabouts 1.2.0
+- Renamed from Whereabouts to LFG Whereabouts (CurseForge already had a project called Whereabouts). Same addon: `/where` still works, and `/lfgw` too. If you had the test version called Whereabouts, delete its folder (Interface\AddOns\Whereabouts); LFG Whereabouts tells you if it's still there, since with both installed every zone shows twice.
+- Now on CurseForge: https://www.curseforge.com/wow/addons/lfg-whereabouts
+
 Whereabouts 1.1.2
 - In battlegrounds and arenas the game hides group finder details like where players are from addons (it still displays them), so zones show white there. They now recolour as soon as you leave. `/where debug` says whether the game is hiding them.
 

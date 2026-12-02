@@ -1,4 +1,4 @@
--- Where things are, for Whereabouts' distance colours.
+-- Where things are, for LFG Whereabouts' distance colours.
 -- The game's own map data comes first: every zone the world map knows (Forever's new
 -- ones included) placed on its continent, and every dungeon entrance it shows. The
 -- list below is only a fallback for working out which zone a dungeon is in, if the

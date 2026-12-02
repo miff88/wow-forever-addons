@@ -1,4 +1,4 @@
--- Whereabouts (WoW Forever)
+-- LFG Whereabouts (WoW Forever)
 -- Shows where each player in the group finder is right now, in the top right of their
 -- listing. The line under a player's name is what they're queued for (a dungeon, or
 -- "5 activities"), not where they are; the game does send their current zone with each
@@ -31,7 +31,7 @@ local function IsSecret(v)
 end
 
 local function Print(msg)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Whereabouts:|r " .. msg)
+    DEFAULT_CHAT_FRAME:AddMessage("|cffffd100LFG Whereabouts:|r " .. msg)
 end
 
 ---------------------------------------------------------------------------
@@ -171,15 +171,23 @@ ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:SetScript("OnEvent", function(_, event, arg1)
     if arg1 == ADDON_NAME then
-        WhereaboutsDB = WhereaboutsDB or {}
+        LFGWhereaboutsDB = LFGWhereaboutsDB or {}
         for k, v in pairs(defaults) do
-            if WhereaboutsDB[k] == nil then WhereaboutsDB[k] = v end
+            if LFGWhereaboutsDB[k] == nil then LFGWhereaboutsDB[k] = v end
         end
-        db = WhereaboutsDB
+        db = LFGWhereaboutsDB
         ns.db = db
-        if ns.StartVersionCheck then ns.StartVersionCheck(db, "Whereabouts") end
+        if ns.StartVersionCheck then ns.StartVersionCheck(db, "LFG Whereabouts") end
         ns.BuildOptions()
         if FinderLoaded() then Hook() end
+        -- the test versions were called "Whereabouts": with both installed, every zone shows twice
+        if C_AddOns and C_AddOns.IsAddOnLoaded then
+            local okOld, old = pcall(C_AddOns.IsAddOnLoaded, "Whereabouts")
+            if okOld and old then
+                Print("you still have the old |cffffd100Whereabouts|r folder installed, so zones show twice. "
+                    .. "Delete Interface\\AddOns\\Whereabouts (LFG Whereabouts replaces it).")
+            end
+        end
     elseif event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
         if ns.World and not ns.World().ready then ns.ForgetWorld() end -- try again with your new map
         -- leaving a battleground: the game stops hiding where players are, so recolour
@@ -194,9 +202,11 @@ end)
 ---------------------------------------------------------------------------
 function ns.BuildOptions()
     ns.CreateOptions({
-        title = "Whereabouts",
+        title = "LFG Whereabouts",
         updateNotice = true,
         changes = {
+            { "1.2.0", "Now called LFG Whereabouts (the same addon, new name). /where still works, and /lfgw too",
+                       "If you had the test version called Whereabouts, delete its folder" },
             { "1.1.2", "Zones recolour as soon as you leave a battleground or arena (the game hides where players are from addons while you're in one, so they show white there)",
                        "/where debug says whether the game is hiding them" },
             { "1.1.1", "Fixed: the distance colours didn't show when you were somewhere that's its own map (like Darkspear Islands), because only that map was searched for zones",
@@ -232,13 +242,14 @@ function ns.BuildOptions()
     })
 end
 
-function Whereabouts_OnAddonCompartmentClick()
+function LFGWhereabouts_OnAddonCompartmentClick()
     if ns.OpenOptions then ns.OpenOptions() end
 end
 
-SLASH_WHEREABOUTS1 = "/where"
-SLASH_WHEREABOUTS2 = "/whereabouts"
-SlashCmdList.WHEREABOUTS = function(msg)
+SLASH_LFGWHEREABOUTS1 = "/where"
+SLASH_LFGWHEREABOUTS2 = "/lfgw"
+SLASH_LFGWHEREABOUTS3 = "/whereabouts"
+SlashCmdList.LFGWHEREABOUTS = function(msg)
     local cmd = (msg or ""):lower():match("^(%S*)")
     if cmd == "" then
         ns.OpenOptions()

@@ -1542,8 +1542,8 @@ if addonName == "ProcCity" then
     C_Spell.GetSpellInfo, IsPlayerSpell, UnitCreatureType, UnitCanAttack, UnitExists, UnitIsDead = old[1], old[2], old[3], old[4], old[5], old[6]
     fire("PLAYER_TARGET_CHANGED")
 end
-if addonName == "Whereabouts" then
-    print("Whereabouts: zones in the group finder")
+if addonName == "LFGWhereabouts" then
+    print("LFG Whereabouts: zones in the group finder")
     -- the game's group finder, loaded on demand: one function fills in every listing
     local blizzardRan = 0
     function LFGBrowseSearchEntry_Update(self) blizzardRan = blizzardRan + 1 end
@@ -1580,9 +1580,9 @@ if addonName == "Whereabouts" then
     print("  solo player:", show(1))
     print("  group (leader, in your zone, green):", show(2))
     print("  no zone given:", show(3))
-    WhereaboutsDB.groups = false; LFGBrowseSearchEntry_Update(entries[2])
+    LFGWhereaboutsDB.groups = false; LFGBrowseSearchEntry_Update(entries[2])
     print("  groups off:", show(2))
-    WhereaboutsDB.groups = true
+    LFGWhereaboutsDB.groups = true
     rawset(entries[4], "isDelisted", true); LFGBrowseSearchEntry_Update(entries[4])
     print("  delisted (grey):", show(4))
     issecretvalue = function(v) return v == "SECRET" end
@@ -1595,8 +1595,8 @@ if addonName == "Whereabouts" then
     print("  game refuses:", show(2))
 end
 
-if addonName == "Whereabouts" then
-    print("Whereabouts 1.1: colour by distance to the dungeon they're queued for")
+if addonName == "LFGWhereabouts" then
+    print("LFG Whereabouts 1.1: colour by distance to the dungeon they're queued for")
     -- a small world: Eastern Kingdoms and Kalimdor, a few zones, one entrance pin
     local MAPS = {
         [947]  = { mapID = 947, name = "Azeroth", mapType = 1, parentMapID = 0 },
@@ -1652,7 +1652,7 @@ if addonName == "Whereabouts" then
             or (c[1] == 1 and c[2] == 0.3) and "RED" or ("other " .. table.concat(c, ","))
         print(("  %-58s %s"):format(label .. " (" .. tostring(r._text) .. ")", name))
     end
-    WhereaboutsDB.colourBy, WhereaboutsDB.closeYards, WhereaboutsDB.enabled, WhereaboutsDB.groups = "dungeon", 3500, true, true
+    LFGWhereaboutsDB.colourBy, LFGWhereaboutsDB.closeYards, LFGWhereaboutsDB.enabled, LFGWhereaboutsDB.groups = "dungeon", 3500, true, true
     try("Westfall", { 1 }, "in Westfall, queued Deadmines (its zone)")
     try("Elwynn Forest", { 1 }, "next zone over, queued Deadmines")
     try("Tirisfal Glades", { 1 }, "far north, same continent, queued Deadmines")
@@ -1663,15 +1663,15 @@ if addonName == "Whereabouts" then
     try("Riverglades", { 4 }, "Riverglades (new zone), queued Krol'dok Stronghold")
     try("Westfall", { 3 }, "queued something with no place")
     try("Some Subzone", { 1 }, "a zone the map doesn't know")
-    WhereaboutsDB.closeYards = 1000
+    LFGWhereaboutsDB.closeYards = 1000
     try("Elwynn Forest", { 1 }, "next zone over, green only within 1000 yards")
-    WhereaboutsDB.closeYards = 3500
-    WhereaboutsDB.colourBy = "none"
+    LFGWhereaboutsDB.closeYards = 3500
+    LFGWhereaboutsDB.colourBy = "none"
     try("Westfall", { 1 }, "colours off")
-    WhereaboutsDB.colourBy = "dungeon"
+    LFGWhereaboutsDB.colourBy = "dungeon"
     C_LFGList.GetSearchResults = function() return 2, { 1, 2 } end
     where, acts = "Elwynn Forest", { 1, 2 }
-    SlashCmdList.WHEREABOUTS("list")
+    SlashCmdList.LFGWHEREABOUTS("list")
     for i = #log - 1, #log do print("  " .. tostring(log[i])) end
     print("  /where debug:")
     for _, line in ipairs(ns.WorldReport()) do print("    " .. line) end
