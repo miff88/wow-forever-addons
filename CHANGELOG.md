@@ -5,9 +5,12 @@
 Mage Services 2.2.0, Craft Services 1.2.0
 - Your own alert sound: pick "My own sound file" in the sound list and put an .ogg or .mp3 in the addon's Sounds folder (Interface\AddOns\MageServices\Sounds or ...\CraftServices\Sounds), or use `/ms soundfile <name>` / `/cs soundfile <name>`. Restart the game after adding a file. If it can't be played, the whisper sound plays instead.
 
+Undermine Real Reminder 1.2.0
+- Renamed from Real Reminder to Undermine Real Reminder (CurseForge already had a project called Real Reminder). Same addon: `/real` still works, and `/urr` too. If you had the test version called Real Reminder, delete its folder (Interface\AddOns\RealReminder); Undermine Real Reminder tells you if it's still there, since with both installed every reminder shows twice. Your own sound files now go in Interface\AddOns\UndermineRealReminder\Sounds.
+
 Real Reminder 1.1.0
 - A much more eye-catching banner: it pops in, the coin glows and bobs, a band of light sweeps across it, and the text is big and outlined on one line (the banner fits the text instead of wrapping it). Choose all effects, the glowing coin only, or none (a simple pulse), and the banner's size, in settings.
-- Pick the reminder sound: raid warning, ready check, alarm clock, coins, epic loot, legendary loot, boss whisper, queue pop or whisper, or your own .ogg or .mp3 file in Interface\AddOns\RealReminder\Sounds (restart the game after adding one; if it can't be played, the raid warning plays instead). A button in settings plays it.
+- Pick the reminder sound: raid warning, ready check, alarm clock, coins, epic loot, legendary loot, boss whisper, queue pop or whisper, or your own .ogg or .mp3 file in the addon's Sounds folder (restart the game after adding one; if it can't be played, the raid warning plays instead). A button in settings plays it.
 
 Real Reminder 1.0.1
 - The reminder pops up the moment the boss dies, and goes away as soon as you loot the Real. If you'd rather it waited (for auto-loot), set a delay in settings; 0 means as it dies.

@@ -1,8 +1,10 @@
-# Real Reminder
+# Undermine Real Reminder
 
-**Never walk past an Undermine Real again.** Tarnished Undermine Reals drop from the bosses of the level 55+ dungeons, and every player loots their own from the corpse. Real Reminder tells you when you've killed a boss and haven't looted yours.
+**Never walk past an Undermine Real again.** Tarnished Undermine Reals drop from the bosses of the level 55+ dungeons, and every player loots their own from the corpse. Undermine Real Reminder tells you when you've killed a boss and haven't looted yours.
 
 Made for **World of Warcraft: Forever**. Works on every class.
+
+![Undermine Real Reminder in Stratholme: the reminder over a boss that's just died](SCREENSHOT_URL)
 
 ## Features
 - **The moment a boss dies**, a banner and a sound: "Loot the Undermine Real from Baron Rivendare!" It goes away as soon as you loot it.
@@ -19,7 +21,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 
 | Command | What it does |
 |---|---|
-| `/real` | Open settings |
+| `/real` (or `/urr`) | Open settings |
 | `/real test` | Show the reminder |
 | `/real move` / `/real lock` / `/real reset` | Place the banner |
 | `/real on` / `/real off` | Turn reminders on or off |
