@@ -2,6 +2,9 @@
 
 ## 2026-12-03
 
+Loot the Real 1.2.2
+- Fixed the coin flying off the screen a second after the reminder pops up (which is why it looked like an empty box). The bob and the light sweep are now moved by hand each frame instead of with the game's Translation animations, which misbehave on this client. The coin still bobs, but stays in its box, and the sweep stays inside the banner.
+
 Loot the Real 1.2.1
 - Fixed the coin icon on the reminder showing as an empty box. The addon could remember the wrong currency ID from the loot window, and then asked the game for an icon that wasn't there. It now checks the ID really is the Undermine Real, uses the icon the loot window shows for it, and falls back to a plain coin if an icon won't load.
 - `/real status` now says which currency it found and where the banner's icon comes from.

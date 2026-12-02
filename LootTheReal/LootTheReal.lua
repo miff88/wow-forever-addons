@@ -247,12 +247,12 @@ banner.glow:SetVertexColor(1, 0.8, 0.25)
 banner.glow:SetSize(92, 92)
 banner.icon = banner:CreateTexture(nil, "ARTWORK", nil, 2)
 banner.icon:SetSize(44, 44)
-banner.icon:SetPoint("LEFT", 12, 0)
+banner.icon:SetPoint("LEFT", banner, "LEFT", 12, 0)
 banner.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_17")
 banner.glow:SetPoint("CENTER", banner.icon, "CENTER")
 
 banner.text = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-banner.text:SetPoint("LEFT", banner.icon, "RIGHT", 14, 4)
+banner.text:SetPoint("LEFT", banner, "LEFT", 70, 4) -- not on the coin, so it stays put while the coin bobs
 banner.text:SetJustifyH("LEFT")
 banner.text:SetWordWrap(false)
 banner.text:SetTextColor(1, 0.84, 0.15)
@@ -271,13 +271,13 @@ banner.shine = banner:CreateTexture(nil, "OVERLAY", nil, 2)
 banner.shine:SetColorTexture(1, 1, 1, 0.35)
 banner.shine:SetBlendMode("ADD")
 banner.shine:SetSize(36, 64)
-banner.shine:SetPoint("LEFT", banner, "LEFT", -40, 0)
+banner.shine:SetPoint("LEFT", banner, "LEFT", 0, 0)
 if banner.shine.SetGradient and CreateColor then
     pcall(banner.shine.SetGradient, banner.shine, "HORIZONTAL", CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, 0.45))
 end
 banner.shine:Hide()
 
--- animations: pop in, glow pulse, coin bob, shine sweep
+-- animations: pop in, glow pulse (the coin bob and shine sweep are below)
 banner.pop = banner:CreateAnimationGroup()
 do
     local grow = banner.pop:CreateAnimation("Scale")
@@ -297,27 +297,39 @@ do
     a:SetToAlpha(0.2)
     a:SetDuration(0.6)
 end
-banner.bob = banner.icon:CreateAnimationGroup()
-banner.bob:SetLooping("BOUNCE")
-do
-    local m = banner.bob:CreateAnimation("Translation")
-    m:SetOffset(0, 5)
-    m:SetDuration(0.6)
-    m:SetSmoothing("IN_OUT")
+-- The coin's bob and the light sweep are moved by hand each frame rather than with
+-- Translation animations: on a texture, this client sent the coin flying off the screen.
+local BOB_HEIGHT, BOB_TIME = 5, 1.2           -- up and back down again
+local SWEEP_TIME, SWEEP_PAUSE = 0.9, 1.6
+local fxTime, bobbing, sweeping = 0, false, false
+
+local function Smooth(x) return x * x * (3 - 2 * x) end
+
+local function PlaceIcon(y)
+    banner.icon:ClearAllPoints()
+    banner.icon:SetPoint("LEFT", banner, "LEFT", 12, y or 0)
 end
-banner.sweep = banner.shine:CreateAnimationGroup()
-banner.sweep:SetLooping("REPEAT")
-do
-    local m = banner.sweep:CreateAnimation("Translation")
-    m:SetOffset(600, 0)
-    m:SetDuration(0.9)
-    m:SetSmoothing("IN_OUT")
-    local wait = banner.sweep:CreateAnimation("Alpha") -- a pause between sweeps
-    wait:SetFromAlpha(0)
-    wait:SetToAlpha(0)
-    wait:SetDuration(1.6)
-    wait:SetOrder(2)
-end
+
+banner:SetScript("OnUpdate", function(self, elapsed)
+    if not (bobbing or sweeping) then return end
+    fxTime = fxTime + (elapsed or 0)
+    if bobbing then
+        PlaceIcon(BOB_HEIGHT * (1 - math.cos(2 * math.pi * fxTime / BOB_TIME)) / 2)
+    end
+    if sweeping then
+        local t = fxTime % (SWEEP_TIME + SWEEP_PAUSE)
+        if t < SWEEP_TIME then
+            local w = self:GetWidth()
+            if type(w) ~= "number" or IsSecret(w) then w = 520 end
+            banner.shine:ClearAllPoints()
+            banner.shine:SetPoint("LEFT", self, "LEFT", Smooth(t / SWEEP_TIME) * (w - 36), 0)
+            banner.shine:Show()
+        else
+            banner.shine:Hide()
+        end
+    end
+end)
+
 -- the plain style: the whole banner pulses
 banner.pulse = banner:CreateAnimationGroup()
 banner.pulse:SetLooping("BOUNCE")
@@ -330,7 +342,9 @@ end
 ns.banner = banner
 
 local function StopEffects()
-    for _, g in ipairs({ banner.pop, banner.glowPulse, banner.bob, banner.sweep, banner.pulse }) do g:Stop() end
+    for _, g in ipairs({ banner.pop, banner.glowPulse, banner.pulse }) do g:Stop() end
+    bobbing, sweeping = false, false
+    PlaceIcon(0)
     banner.shine:Hide()
 end
 
@@ -345,9 +359,10 @@ local function StartEffects(fresh)
     banner.glowPulse:Play()
     if fx == "all" then
         if fresh then banner.pop:Play() end
-        banner.bob:Play()
+        fxTime, bobbing, sweeping = 0, true, true
+        banner.shine:ClearAllPoints()
+        banner.shine:SetPoint("LEFT", banner, "LEFT", 0, 0)
         banner.shine:Show()
-        banner.sweep:Play()
     end
 end
 
@@ -618,6 +633,7 @@ function ns.BuildOptions()
         title = "Loot the Real",
         updateNotice = true,
         changes = {
+            { "1.2.2", "Fixed the coin flying off the screen a second after the reminder pops up. It still bobs, but stays in its box" },
             { "1.2.1", "Fixed the coin icon on the reminder showing as an empty box",
                        "/real status now says which currency it found and where the icon comes from" },
             { "1.2.0", "Now called Loot the Real (the same addon, new name). /real still works",

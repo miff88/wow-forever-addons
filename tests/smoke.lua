@@ -1847,6 +1847,16 @@ if addonName == "LootTheReal" then
         print(("  effects %-5s glow shown: %-5s shine shown: %s"):format(fx, tostring(b.glow._shown ~= false), tostring(b.shine._shown)))
     end
     db.effects = "all"
+    -- 1.2.1: the coin bobs in place for as long as the banner's up (it used to fly off)
+    do
+        local lo, hi = 0, 0
+        b.icon.SetPoint = function(self, _, _, _, x, y) if y then lo, hi = math.min(lo, y), math.max(hi, y) end end
+        ns.Show("Loot the Undermine Real from Baron Rivendare!", false)
+        local onUpdate = b:GetScript("OnUpdate")
+        for _ = 1, 60 * 30 do onUpdate(b, 1 / 60) end -- 30 seconds at 60 fps
+        print(("  coin after 30 seconds: stays between %.1f and %.1f"):format(lo, hi))
+        b.icon.SetPoint = nil
+    end
     -- 1.2.1: the icon is the one the game can actually show
     local CAN_LOAD = { ["Interface\\Icons\\INV_Misc_Coin_17"] = true, [123] = true, [5001] = true }
     b.icon.SetTexture = function(self, f) self._tex = f; return CAN_LOAD[f] or false end
