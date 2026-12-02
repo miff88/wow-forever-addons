@@ -1702,14 +1702,17 @@ if addonName == "RealReminder" then
     UnitIsDead = function(u) return u == "target" and target ~= nil end
     UnitName = function(u) if u == "target" then return target end return "Mitch" end
     local db = RealReminderDB
-    db.enabled, db.sound, db.onPull, db.onLeave, db.everyDungeon, db.delay = true, true, true, true, false, 8
+    db.enabled, db.sound, db.onPull, db.onLeave, db.everyDungeon, db.delay = true, true, true, true, false, 0
     local b = ns.banner
     local function banner() return b._shown and tostring(b.text._text) or "(no banner)" end
     local function lastChat() return tostring(log[#log]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
     fire("PLAYER_LOGIN")
     print("  found the Real's currency ID from the list:", db.realID)
+    local realAfter = C_Timer.After
+    C_Timer.After = function() end -- nothing waits: it has to show on its own
     fire("ENCOUNTER_END", 1, "Baron Rivendare", 1, 5, 1)
-    print("  boss down, not looted:", banner())
+    print("  the moment the boss dies:", banner())
+    C_Timer.After = realAfter
     have = 41; fire("CURRENCY_DISPLAY_UPDATE", 3065, 41, 1)
     print("  looted it:", banner())
     fire("ENCOUNTER_END", 1, "Baron Rivendare", 1, 5, 1)

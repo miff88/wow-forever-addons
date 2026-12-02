@@ -5,13 +5,13 @@
 Made for **World of Warcraft: Forever**. Works on every class.
 
 ## Features
-- **After a kill**, if your Reals haven't gone up, a banner and a sound: "Loot the Undermine Real from Baron Rivendare!" It goes away the moment you loot it.
+- **The moment a boss dies**, a banner and a sound: "Loot the Undermine Real from Baron Rivendare!" It goes away as soon as you loot it.
 - **Pull the next boss** with one still waiting and it reminds you again.
 - **Leave the dungeon** without one and it lists the bosses you missed in chat.
 - **Close the loot window** with the Real still in it and it tells you.
 - **No false alarms**: quiet when you're at the Real cap, when you've already had that boss's Real today, and when the corpse has no Real in it.
 - Knows Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance and Stratholme, and learns any other dungeon where a Real drops.
-- Movable banner, optional sound, adjustable delay, and a settings page under Options > AddOns.
+- Movable banner, optional sound, an optional delay (for auto-loot), and a settings page under Options > AddOns.
 
 ## Commands
 

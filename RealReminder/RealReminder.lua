@@ -24,7 +24,7 @@ local defaults = {
     updateNotice = true,   -- "a newer version is out" chat notice (VersionCheck.lua)
     enabled = true,
     sound = true,
-    delay = 8,             -- seconds after a kill (out of combat) before the reminder
+    delay = 0,             -- seconds after a kill before the reminder (0 = the moment it dies)
     onPull = true,         -- remind again when you pull the next boss
     onLeave = true,        -- list missed Reals in chat when you leave
     everyDungeon = false,  -- remind in every dungeon at level 55+, not just the known ones
@@ -261,10 +261,14 @@ local function BossDown(boss)
     end
     pending[boss] = { since = GetTime(), at = at }
     order[#order + 1] = boss
-    -- give auto-loot and quick looters a moment before saying anything
-    C_Timer.After(db.delay, function()
-        if pending[boss] and not inCombat then Remind(true) end
-    end)
+    if (db.delay or 0) <= 0 then
+        Remind(true) -- the moment it dies; it goes away again when you loot the Real
+    else
+        -- or give auto-loot and quick looters a moment first
+        C_Timer.After(db.delay, function()
+            if pending[boss] and not inCombat then Remind(true) end
+        end)
+    end
 end
 ns.BossDown = BossDown
 
@@ -341,6 +345,11 @@ ev:SetScript("OnEvent", function(_, event, ...)
         end
         db = RealReminderDB
         ns.db = db
+        -- 1.0.1: the reminder pops up as the boss dies (1.0.0 waited 8 seconds by default)
+        if not db.delayFromKill then
+            if db.delay == 8 then db.delay = 0 end
+            db.delayFromKill = true
+        end
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "Real Reminder") end
         Place()
         ns.BuildOptions()
@@ -381,9 +390,11 @@ ev:SetScript("OnEvent", function(_, event, ...)
         inCombat = true
     elseif event == "PLAYER_REGEN_ENABLED" then
         inCombat = false
-        -- a kill that happened in a longer fight: remind once it's quiet
-        for boss, p in pairs(pending) do
-            if GetTime() - p.since >= db.delay then Remind(true) break end
+        -- with a delay: a kill that happened in a longer fight gets its reminder once it's quiet
+        if (db.delay or 0) > 0 then
+            for _, p in pairs(pending) do
+                if GetTime() - p.since >= db.delay then Remind(true) break end
+            end
         end
     elseif event == "PLAYER_ENTERING_WORLD" then
         local at = Dungeon()
@@ -401,6 +412,7 @@ function ns.BuildOptions()
         title = "Real Reminder",
         updateNotice = true,
         changes = {
+            { "1.0.1", "The reminder pops up the moment the boss dies (it goes away as soon as you loot the Real). Set a delay in settings if you'd rather it waited" },
             { "1.0.0", "Reminds you to loot the Tarnished Undermine Real from every dungeon boss: a banner and a sound after the kill, again when you pull the next boss, and a list in chat if you leave without them",
                        "Quiet when you're at the Real cap, when you've already had that boss's Real today, and when the corpse has no Real in it" },
         },
@@ -414,7 +426,7 @@ function ns.BuildOptions()
             { type = "header", label = "Reminders" },
             { type = "check", key = "enabled", label = "Remind me to loot the Undermine Real" },
             { type = "check", key = "sound", label = "Play a sound with it" },
-            { type = "range", key = "delay", label = "Seconds after the kill before reminding", min = 3, max = 30, step = 1 },
+            { type = "range", key = "delay", label = "Seconds after the kill before reminding (0 = as it dies)", min = 0, max = 30, step = 1 },
             { type = "check", key = "onPull", label = "Remind me again when I pull the next boss" },
             { type = "check", key = "onLeave", label = "List missed Reals in chat when I leave the dungeon" },
             { type = "check", key = "everyDungeon", label = "Remind in every dungeon at level 55+ (not just the ones known to drop Reals)" },

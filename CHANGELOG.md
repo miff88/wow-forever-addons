@@ -2,6 +2,9 @@
 
 ## 2026-12-02 (evening)
 
+Real Reminder 1.0.1
+- The reminder pops up the moment the boss dies, and goes away as soon as you loot the Real. If you'd rather it waited (for auto-loot), set a delay in settings; 0 means as it dies.
+
 Real Reminder 1.0.0 (new)
 - Reminds you to loot the Tarnished Undermine Real from every dungeon boss: a banner and a sound after the kill if your Reals haven't gone up, again when you pull the next boss, and a list in chat if you leave the dungeon without them. Quiet when you're at the Real cap, when you've already had that boss's Real today (they drop once a day), and when the corpse has no Real in it. Knows Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance and Stratholme, and learns any other dungeon where one drops. Settings page and `/real`.
 

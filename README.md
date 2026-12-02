@@ -39,7 +39,7 @@ The zone is coloured by how far they are from the dungeon they're queued for: gr
 ### Real Reminder (`/real`)
 <img src="logos/RealReminder.png" alt="Real Reminder logo" width="96">
 
-Reminds you to loot the Tarnished Undermine Real from every dungeon boss. Reals drop from the bosses of the level 55+ dungeons (Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme) and every player loots their own, so it's easy to walk past one. After a kill, if your Reals haven't gone up, a banner and a sound remind you; again when you pull the next boss, and a list in chat if you leave the dungeon without them. It stays quiet when you're at the Real cap, when you've already had that boss's Real today, and when the corpse has no Real in it. Any other dungeon where a Real drops is learned and added.
+Reminds you to loot the Tarnished Undermine Real from every dungeon boss. Reals drop from the bosses of the level 55+ dungeons (Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme) and every player loots their own, so it's easy to walk past one. The moment a boss dies, a banner and a sound remind you (it goes away as soon as you loot the Real); again when you pull the next boss, and a list in chat if you leave the dungeon without them. It stays quiet when you're at the Real cap, when you've already had that boss's Real today, and when the corpse has no Real in it. Any other dungeon where a Real drops is learned and added.
 
 - `/real` opens the settings, `/real test`, `/real move` / `/real lock` / `/real reset` to place the banner
 - `/real on|off`, `/real status` (your Reals, what's waiting, what you've looted today)
