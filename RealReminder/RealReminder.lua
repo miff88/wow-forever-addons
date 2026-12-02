@@ -24,6 +24,10 @@ local defaults = {
     updateNotice = true,   -- "a newer version is out" chat notice (VersionCheck.lua)
     enabled = true,
     sound = true,
+    soundChoice = "raid",  -- one of ns.SOUNDS, or "custom" for your own file
+    soundFile = "real.ogg", -- your own file, in Interface\\AddOns\\RealReminder\\Sounds
+    effects = "all",       -- "all" (pop in, glow, shine), "glow", or "none" (a simple pulse)
+    scale = 1,             -- banner size
     delay = 0,             -- seconds after a kill before the reminder (0 = the moment it dies)
     onPull = true,         -- remind again when you pull the next boss
     onLeave = true,        -- list missed Reals in chat when you leave
@@ -150,27 +154,157 @@ local function MarkLooted(boss)
 end
 
 ---------------------------------------------------------------------------
--- The banner
+-- Sounds: the game's own, or a file of yours
+---------------------------------------------------------------------------
+ns.SOUNDS = {
+    { value = "raid",      label = "Raid warning",       kit = "RAID_WARNING",                 id = 8959 },
+    { value = "ready",     label = "Ready check",        kit = "READY_CHECK",                  id = 8960 },
+    { value = "alarm",     label = "Alarm clock",        kit = "ALARM_CLOCK_WARNING_3",        id = 12889 },
+    { value = "coins",     label = "Coins",              kit = "LOOT_WINDOW_COIN_SOUND",       id = 120 },
+    { value = "epic",      label = "Epic loot",          kit = "UI_EPICLOOT_TOAST",            id = 31578 },
+    { value = "legendary", label = "Legendary loot",     kit = "UI_LEGENDARY_LOOT_TOAST",      id = 63971 },
+    { value = "boss",      label = "Boss whisper",       kit = "UI_RAID_BOSS_WHISPER_WARNING", id = 37666 },
+    { value = "queue",     label = "Queue pop",          kit = "PVP_THROUGH_QUEUE",            id = 8459 },
+    { value = "whisper",   label = "Whisper",            kit = "TELL_MESSAGE",                 id = 3081 },
+    { value = "custom",    label = "My own sound file" },
+}
+local SOUND_DIR = "Interface\\AddOns\\RealReminder\\Sounds\\"
+
+-- a file name on its own lives in the addon's Sounds folder; a full path is used as it is
+local function SoundPath(file)
+    file = tostring(file or ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub("/", "\\")
+    if file == "" then return nil end
+    if not file:find("\\", 1, true) then file = SOUND_DIR .. file end
+    if not file:lower():find("%.ogg$") and not file:lower():find("%.mp3$") then file = file .. ".ogg" end
+    return file
+end
+ns.SoundPath = SoundPath
+
+local function PlayReminderSound()
+    if not db.sound then return end
+    if db.soundChoice == "custom" then
+        local path = SoundPath(db.soundFile)
+        local ok, played = false, false
+        if path and PlaySoundFile then ok, played = pcall(PlaySoundFile, path, "Master") end
+        if ok and played then return end
+        -- the file isn't there (or the game was started before it was added): fall back
+    end
+    for _, s in ipairs(ns.SOUNDS) do
+        if s.value == db.soundChoice and s.id then
+            local id = SOUNDKIT and SOUNDKIT[s.kit] or s.id
+            if PlaySound then pcall(PlaySound, id, "Master") end
+            return
+        end
+    end
+    if PlaySound then pcall(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master") end
+end
+ns.PlayReminderSound = PlayReminderSound
+
+---------------------------------------------------------------------------
+-- The banner: pops in, glows and shines
 ---------------------------------------------------------------------------
 local banner = CreateFrame("Button", "RealReminderBanner", UIParent)
-banner:SetSize(520, 56)
+banner:SetSize(520, 64)
 banner:SetFrameStrata("HIGH")
 banner:SetMovable(true)
 banner:SetClampedToScreen(true)
 banner:RegisterForDrag("LeftButton")
 banner:Hide()
-banner.icon = banner:CreateTexture(nil, "ARTWORK")
-banner.icon:SetSize(40, 40)
-banner.icon:SetPoint("LEFT", 4, 0)
+
+-- the panel: dark, fading out at the ends, with gold trim top and bottom
+banner.bg = banner:CreateTexture(nil, "BACKGROUND")
+banner.bg:SetAllPoints()
+banner.bg:SetColorTexture(0, 0, 0, 0.7)
+banner.trimTop = banner:CreateTexture(nil, "BORDER")
+banner.trimTop:SetPoint("TOPLEFT"); banner.trimTop:SetPoint("TOPRIGHT"); banner.trimTop:SetHeight(2)
+banner.trimTop:SetColorTexture(1, 0.78, 0.2, 0.9)
+banner.trimBottom = banner:CreateTexture(nil, "BORDER")
+banner.trimBottom:SetPoint("BOTTOMLEFT"); banner.trimBottom:SetPoint("BOTTOMRIGHT"); banner.trimBottom:SetHeight(2)
+banner.trimBottom:SetColorTexture(1, 0.78, 0.2, 0.9)
+if banner.bg.SetGradient and CreateColor then
+    pcall(banner.trimTop.SetGradient, banner.trimTop, "HORIZONTAL", CreateColor(1, 0.78, 0.2, 0), CreateColor(1, 0.85, 0.3, 1))
+end
+
+-- the coin, with a glow behind it
+banner.glow = banner:CreateTexture(nil, "ARTWORK", nil, 1)
+banner.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+banner.glow:SetBlendMode("ADD")
+banner.glow:SetVertexColor(1, 0.8, 0.25)
+banner.glow:SetSize(92, 92)
+banner.icon = banner:CreateTexture(nil, "ARTWORK", nil, 2)
+banner.icon:SetSize(44, 44)
+banner.icon:SetPoint("LEFT", 12, 0)
 banner.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_17")
+banner.glow:SetPoint("CENTER", banner.icon, "CENTER")
+
 banner.text = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-banner.text:SetPoint("LEFT", banner.icon, "RIGHT", 10, 0)
-banner.text:SetPoint("RIGHT", -4, 0)
+banner.text:SetPoint("LEFT", banner.icon, "RIGHT", 14, 4)
 banner.text:SetJustifyH("LEFT")
-banner.text:SetTextColor(1, 0.82, 0.1)
+banner.text:SetWordWrap(false)
+banner.text:SetTextColor(1, 0.84, 0.15)
+banner.text:SetShadowColor(0, 0, 0, 1)
+banner.text:SetShadowOffset(2, -2)
+do
+    local font, size = banner.text:GetFont()
+    if font then pcall(banner.text.SetFont, banner.text, font, math.max(size or 0, 24), "OUTLINE") end
+end
 banner.sub = banner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-banner.sub:SetPoint("TOPLEFT", banner.text, "BOTTOMLEFT", 0, -2)
+banner.sub:SetPoint("TOPLEFT", banner.text, "BOTTOMLEFT", 0, -3)
 banner.sub:SetText("|cff999999click to dismiss|r")
+
+-- a band of light that sweeps across now and then
+banner.shine = banner:CreateTexture(nil, "OVERLAY", nil, 2)
+banner.shine:SetColorTexture(1, 1, 1, 0.35)
+banner.shine:SetBlendMode("ADD")
+banner.shine:SetSize(36, 64)
+banner.shine:SetPoint("LEFT", banner, "LEFT", -40, 0)
+if banner.shine.SetGradient and CreateColor then
+    pcall(banner.shine.SetGradient, banner.shine, "HORIZONTAL", CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, 0.45))
+end
+banner.shine:Hide()
+
+-- animations: pop in, glow pulse, coin bob, shine sweep
+banner.pop = banner:CreateAnimationGroup()
+do
+    local grow = banner.pop:CreateAnimation("Scale")
+    if grow.SetScaleFrom then grow:SetScaleFrom(1.5, 1.5); grow:SetScaleTo(1, 1) else grow:SetFromScale(1.5, 1.5); grow:SetToScale(1, 1) end
+    grow:SetDuration(0.25)
+    grow:SetSmoothing("OUT")
+    local fade = banner.pop:CreateAnimation("Alpha")
+    fade:SetFromAlpha(0)
+    fade:SetToAlpha(1)
+    fade:SetDuration(0.2)
+end
+banner.glowPulse = banner.glow:CreateAnimationGroup()
+banner.glowPulse:SetLooping("BOUNCE")
+do
+    local a = banner.glowPulse:CreateAnimation("Alpha")
+    a:SetFromAlpha(1)
+    a:SetToAlpha(0.2)
+    a:SetDuration(0.6)
+end
+banner.bob = banner.icon:CreateAnimationGroup()
+banner.bob:SetLooping("BOUNCE")
+do
+    local m = banner.bob:CreateAnimation("Translation")
+    m:SetOffset(0, 5)
+    m:SetDuration(0.6)
+    m:SetSmoothing("IN_OUT")
+end
+banner.sweep = banner.shine:CreateAnimationGroup()
+banner.sweep:SetLooping("REPEAT")
+do
+    local m = banner.sweep:CreateAnimation("Translation")
+    m:SetOffset(600, 0)
+    m:SetDuration(0.9)
+    m:SetSmoothing("IN_OUT")
+    local wait = banner.sweep:CreateAnimation("Alpha") -- a pause between sweeps
+    wait:SetFromAlpha(0)
+    wait:SetToAlpha(0)
+    wait:SetDuration(1.6)
+    wait:SetOrder(2)
+end
+-- the plain style: the whole banner pulses
 banner.pulse = banner:CreateAnimationGroup()
 banner.pulse:SetLooping("BOUNCE")
 do
@@ -181,6 +315,36 @@ do
 end
 ns.banner = banner
 
+local function StopEffects()
+    for _, g in ipairs({ banner.pop, banner.glowPulse, banner.bob, banner.sweep, banner.pulse }) do g:Stop() end
+    banner.shine:Hide()
+end
+
+local function StartEffects(fresh)
+    StopEffects()
+    local fx = db.effects or "all"
+    banner.glow:SetShown(fx ~= "none")
+    if fx == "none" then
+        banner.pulse:Play()
+        return
+    end
+    banner.glowPulse:Play()
+    if fx == "all" then
+        if fresh then banner.pop:Play() end
+        banner.bob:Play()
+        banner.shine:Show()
+        banner.sweep:Play()
+    end
+end
+
+-- fit the banner to the text, so it never wraps
+local function Fit()
+    local w = banner.text:GetStringWidth()
+    if type(w) ~= "number" or IsSecret(w) or w <= 0 then w = 420 end
+    banner:SetWidth(math.max(320, w + 90))
+    banner:SetScale(db and db.scale or 1)
+end
+
 local moving = false
 banner:SetScript("OnDragStart", function(self) if moving then self:StartMoving() end end)
 banner:SetScript("OnDragStop", function(self)
@@ -190,7 +354,7 @@ banner:SetScript("OnDragStop", function(self)
 end)
 banner:SetScript("OnClick", function(self)
     if moving then return end
-    self.pulse:Stop()
+    StopEffects()
     self:Hide()
 end)
 
@@ -209,18 +373,19 @@ end
 local function Show(text, noisy)
     if not db or not db.enabled then return end
     SetIcon()
+    local fresh = not banner:IsShown() or banner.text:GetText() ~= text
     banner.text:SetText(text)
+    Fit()
     banner:Show()
     banner:SetAlpha(1)
-    if not banner.pulse:IsPlaying() then banner.pulse:Play() end
-    if noisy and db.sound and PlaySound then
-        pcall(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master")
-    end
+    StartEffects(fresh)
+    if noisy then PlayReminderSound() end
 end
+ns.Show = Show
 
 local function HideBanner()
     if moving then return end
-    banner.pulse:Stop()
+    StopEffects()
     banner:Hide()
 end
 
@@ -412,6 +577,8 @@ function ns.BuildOptions()
         title = "Real Reminder",
         updateNotice = true,
         changes = {
+            { "1.1.0", "A much more eye-catching banner: it pops in, the coin glows and bobs, light sweeps across it, the text is big and outlined on one line. Effects and size are in settings",
+                       "Pick the sound: raid warning, ready check, alarm clock, coins, epic or legendary loot and more, or your own .ogg or .mp3 file" },
             { "1.0.1", "The reminder pops up the moment the boss dies (it goes away as soon as you loot the Real). Set a delay in settings if you'd rather it waited" },
             { "1.0.0", "Reminds you to loot the Tarnished Undermine Real from every dungeon boss: a banner and a sound after the kill, again when you pull the next boss, and a list in chat if you leave without them",
                        "Quiet when you're at the Real cap, when you've already had that boss's Real today, and when the corpse has no Real in it" },
@@ -421,11 +588,27 @@ function ns.BuildOptions()
         credit = "Created by Miff, supported by Claude",
         slash = "/real",
         db = db,
-        onChange = function() if not db.enabled then HideBanner() end end,
+        onChange = function()
+            if not db.enabled then HideBanner() end
+            if banner:IsShown() then Fit(); StartEffects(false) end
+        end,
         controls = {
             { type = "header", label = "Reminders" },
             { type = "check", key = "enabled", label = "Remind me to loot the Undermine Real" },
             { type = "check", key = "sound", label = "Play a sound with it" },
+            { type = "dropdown", key = "soundChoice", label = "Sound", options = function()
+                local out = {}
+                for _, s in ipairs(ns.SOUNDS) do out[#out + 1] = { value = s.value, label = s.label } end
+                return out
+              end },
+            { type = "text", key = "soundFile", label = "My own sound file (for \"My own sound file\")", default = "real.ogg",
+              preview = function(text) return (SoundPath(text) or "") .. "  |cff999999(.ogg or .mp3; restart the game after adding a file)|r" end },
+            { type = "button", label = "Play the sound", func = function()
+                local was = db.sound
+                db.sound = true
+                PlayReminderSound()
+                db.sound = was
+              end },
             { type = "range", key = "delay", label = "Seconds after the kill before reminding (0 = as it dies)", min = 0, max = 30, step = 1 },
             { type = "check", key = "onPull", label = "Remind me again when I pull the next boss" },
             { type = "check", key = "onLeave", label = "List missed Reals in chat when I leave the dungeon" },
@@ -435,6 +618,13 @@ function ns.BuildOptions()
                 local have = q and ("You have |cffffd100" .. q .. (max and max > 0 and (" / " .. max) or "") .. "|r Reals. ") or ""
                 return have .. "|cff999999Known to drop them: Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme. "
                     .. "Any other dungeon where one drops is added automatically.|r" end },
+            { type = "header", label = "Banner" },
+            { type = "dropdown", key = "effects", label = "Effects", options = function() return {
+                { value = "all", label = "Pop in, glow and shine" },
+                { value = "glow", label = "Glowing coin only" },
+                { value = "none", label = "None (a simple pulse)" },
+              } end },
+            { type = "range", key = "scale", label = "Size", min = 0.6, max = 2, step = 0.1 },
             { type = "button", label = "Move the banner", func = function() SlashCmdList.REALREMINDER("move") end },
             { type = "button", label = "Test", func = function() SlashCmdList.REALREMINDER("test") end },
         },
@@ -458,7 +648,7 @@ SlashCmdList.REALREMINDER = function(msg)
         moving = true
         banner:EnableMouse(true)
         Show("Drag me where you want me, then /real lock", false)
-        banner.pulse:Stop()
+        StopEffects()
     elseif cmd == "lock" then
         moving = false
         HideBanner()
@@ -481,7 +671,7 @@ SlashCmdList.REALREMINDER = function(msg)
         Print("looted today: " .. (#list > 0 and table.concat(list, ", ") or "none"))
     else
         Print("v" .. ns.version .. " commands (or just /real for the settings page):")
-        Print("/real test - show the reminder")
+        Print("/real test - show the reminder (and play its sound)")
         Print("/real move, /real lock, /real reset - place the banner")
         Print("/real on | off - reminders (now " .. (db.enabled and "on" or "off") .. ")")
         Print("/real status - your Reals, what's waiting and what you've looted today")

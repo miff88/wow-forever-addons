@@ -2,6 +2,10 @@
 
 ## 2026-12-02 (evening)
 
+Real Reminder 1.1.0
+- A much more eye-catching banner: it pops in, the coin glows and bobs, a band of light sweeps across it, and the text is big and outlined on one line (the banner fits the text instead of wrapping it). Choose all effects, the glowing coin only, or none (a simple pulse), and the banner's size, in settings.
+- Pick the reminder sound: raid warning, ready check, alarm clock, coins, epic loot, legendary loot, boss whisper, queue pop or whisper, or your own .ogg or .mp3 file in Interface\AddOns\RealReminder\Sounds (restart the game after adding one; if it can't be played, the raid warning plays instead). A button in settings plays it.
+
 Real Reminder 1.0.1
 - The reminder pops up the moment the boss dies, and goes away as soon as you loot the Real. If you'd rather it waited (for auto-loot), set a delay in settings; 0 means as it dies.
 

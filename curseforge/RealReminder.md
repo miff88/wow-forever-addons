@@ -11,7 +11,9 @@ Made for **World of Warcraft: Forever**. Works on every class.
 - **Close the loot window** with the Real still in it and it tells you.
 - **No false alarms**: quiet when you're at the Real cap, when you've already had that boss's Real today, and when the corpse has no Real in it.
 - Knows Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance and Stratholme, and learns any other dungeon where a Real drops.
-- Movable banner, optional sound, an optional delay (for auto-loot), and a settings page under Options > AddOns.
+- **An eye-catching banner**: it pops in, the coin glows and bobs, and light sweeps across it. Tone the effects down or off, and set its size.
+- **Your choice of sound**: raid warning, ready check, alarm clock, coins, epic or legendary loot, boss whisper, queue pop or whisper, or your own .ogg or .mp3 file.
+- Movable banner, an optional delay (for auto-loot), and a settings page under Options > AddOns.
 
 ## Commands
 

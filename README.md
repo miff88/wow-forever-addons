@@ -43,6 +43,7 @@ Reminds you to loot the Tarnished Undermine Real from every dungeon boss. Reals 
 
 - `/real` opens the settings, `/real test`, `/real move` / `/real lock` / `/real reset` to place the banner
 - `/real on|off`, `/real status` (your Reals, what's waiting, what you've looted today)
+- Settings: the sound (nine of the game's, or your own .ogg/.mp3 in `RealReminder\Sounds`), the banner's effects (pop in, glow, shine) and size
 
 ### Plate Threat (`/pth`)
 <img src="logos/PlateThreat.png" alt="PlateThreat logo" width="96">

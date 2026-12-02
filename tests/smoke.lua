@@ -1752,6 +1752,29 @@ if addonName == "RealReminder" then
     print("  a Real in a dungeon it didn't know:", lastChat(), " learned:", tostring(db.learned["blackmaw hold"]))
     SlashCmdList.REALREMINDER("status")
     for i = #log - 2, #log do print("   ", (tostring(log[i]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end
+    -- 1.1: sounds and effects
+    local played = {}
+    PlaySound = function(id, ch) played[#played + 1] = "kit " .. tostring(id) .. " " .. tostring(ch) end
+    local files = { ["Interface\\AddOns\\RealReminder\\Sounds\\real.ogg"] = true }
+    PlaySoundFile = function(path, ch) played[#played + 1] = "file " .. path; return files[path] or false end
+    local function last() return played[#played] or "(nothing)" end
+    db.sound = true
+    for _, choice in ipairs({ "raid", "coins", "legendary" }) do
+        db.soundChoice = choice; ns.PlayReminderSound(); print("  sound " .. choice .. ":", last())
+    end
+    db.soundChoice = "custom"; db.soundFile = "real.ogg"; ns.PlayReminderSound()
+    print("  my own file:", last())
+    db.soundFile = "missing.mp3"; ns.PlayReminderSound()
+    print("  my own file, not there:", played[#played - 1], "-> fell back to", last())
+    print("  where a file name goes:", ns.SoundPath("ding"), " a full path stays:", ns.SoundPath("Sound/Doodad/Bell.ogg"))
+    db.sound = false; local n = #played; ns.PlayReminderSound(); print("  sound off, nothing played:", #played == n)
+    db.sound = true; db.soundChoice = "raid"
+    for _, fx in ipairs({ "all", "glow", "none" }) do
+        db.effects = fx
+        ns.Show("Loot the Undermine Real from Baron Rivendare!", false)
+        print(("  effects %-5s glow shown: %-5s shine shown: %s"):format(fx, tostring(b.glow._shown ~= false), tostring(b.shine._shown)))
+    end
+    db.effects = "all"
 end
 
 -- "What's new" list on the settings page
