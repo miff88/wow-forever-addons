@@ -1776,8 +1776,10 @@ if addonName == "LootTheReal" then
     local b = ns.banner
     local function banner() return b._shown and tostring(b.text._text) or "(no banner)" end
     local function lastChat() return tostring(log[#log]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+    -- 1.2.1: a wrong ID picked up from the loot window (it left the banner's icon blank)
+    db.realID = 2
     fire("PLAYER_LOGIN")
-    print("  found the Real's currency ID from the list:", db.realID)
+    print("  a wrong ID was remembered; found the Real's currency ID from the list:", db.realID)
     local realAfter = C_Timer.After
     C_Timer.After = function() end -- nothing waits: it has to show on its own
     fire("ENCOUNTER_END", 1, "Baron Rivendare", 1, 5, 1)
@@ -1845,6 +1847,25 @@ if addonName == "LootTheReal" then
         print(("  effects %-5s glow shown: %-5s shine shown: %s"):format(fx, tostring(b.glow._shown ~= false), tostring(b.shine._shown)))
     end
     db.effects = "all"
+    -- 1.2.1: the icon is the one the game can actually show
+    local CAN_LOAD = { ["Interface\\Icons\\INV_Misc_Coin_17"] = true, [123] = true, [5001] = true }
+    b.icon.SetTexture = function(self, f) self._tex = f; return CAN_LOAD[f] or false end
+    ns.Show("Loot the Undermine Real from Baron Rivendare!", false)
+    print("  icon before seeing a Real in a loot window:", b.icon._tex)
+    target = "Baron Rivendare"; LOOT = { { name = "Tarnished Undermine Real", currencyID = 3065 } }
+    GetLootSlotInfo = function(i) local l = LOOT[i]; return 5001, l.name, 1, l.currencyID end
+    fire("LOOT_OPENED"); fire("LOOT_CLOSED"); target = nil
+    ns.Show("Loot the Undermine Real from Baron Rivendare!", false)
+    print("  icon after (as the loot window showed it):", b.icon._tex)
+    CAN_LOAD[5001], CAN_LOAD[123] = nil, nil
+    ns.Show("Loot the Undermine Real from Baron Rivendare!", false)
+    print("  neither icon loads, falls back to:", b.icon._tex)
+    CAN_LOAD[5001], CAN_LOAD[123] = true, true
+    -- a loot window whose 4th value isn't a currency ID doesn't overwrite the right one
+    LOOT = { { name = "Tarnished Undermine Real", currencyID = 2 } }; db.realID = nil
+    fire("LOOT_OPENED"); fire("LOOT_CLOSED")
+    print("  learned nothing from a non-currency ID:", tostring(db.realID))
+    db.realID = 3065
 end
 
 if addonName == "MageServices" or addonName == "CraftServices" then

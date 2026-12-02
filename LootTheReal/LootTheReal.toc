@@ -2,7 +2,7 @@
 ## Title: |cff33ccffLoot|r the Real
 ## Notes: Reminds you to loot the Tarnished Undermine Real from every dungeon boss, so you never walk past one. Any class.
 ## Author: Mitch Brindle
-## Version: 1.2.0
+## Version: 1.2.1
 ## IconTexture: Interface\Icons\INV_Misc_Coin_17
 ## Category: Interface Enhancements
 ## X-Website: https://github.com/miff88/wow-forever-addons

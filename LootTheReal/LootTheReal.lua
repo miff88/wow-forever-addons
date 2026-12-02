@@ -36,6 +36,7 @@ local defaults = {
     learned = {},          -- [dungeon] = true: a Real dropped here
     looted = {},           -- [character] = { [boss] = daily reset it was looted in }
     realID = nil,          -- the Real's currency ID, once seen
+    realIcon = nil,        -- its icon, as the loot window shows it
 }
 
 local db
@@ -84,8 +85,21 @@ local function IsRealName(name)
     return n and n:find(REAL, 1, true) ~= nil
 end
 
+-- is this currency ID really the Undermine Real? (an ID picked up from the loot window
+-- can be something else on this client, which left the banner's icon blank)
+local function IsRealCurrency(id)
+    if type(id) ~= "number" or IsSecret(id) or id <= 0 then return false end
+    local info = CurrencyInfo(id)
+    return info ~= nil and not IsSecret(info.name) and IsRealName(info.name)
+end
+
 -- the Real's currency ID: remembered once seen, otherwise looked for in your currency list
+local checkedID -- the remembered ID has been checked this session
 local function RealID()
+    if db.realID and not checkedID then
+        checkedID = true
+        if not IsRealCurrency(db.realID) then db.realID = nil end
+    end
     if db.realID then return db.realID end
     if C_CurrencyInfo and C_CurrencyInfo.GetCurrencyListSize and C_CurrencyInfo.GetCurrencyListInfo then
         local okN, n = pcall(C_CurrencyInfo.GetCurrencyListSize)
@@ -365,9 +379,25 @@ local function Place()
     else banner:SetPoint("TOP", UIParent, "TOP", 0, -170) end
 end
 
+-- the Real's own icon: as the loot window showed it, then as your currency list has it,
+-- then a plain coin. Each is only kept if the game could actually load it.
+local COIN = "Interface\\Icons\\INV_Misc_Coin_17"
+local iconUsed = "coin"
 local function SetIcon()
-    local info = CurrencyInfo(db and RealID())
-    if info and info.iconFileID and not IsSecret(info.iconFileID) then banner.icon:SetTexture(info.iconFileID) end
+    local info = db and CurrencyInfo(RealID())
+    local tries = {
+        { db and db.realIcon, "loot window" },
+        { info and not IsSecret(info.iconFileID) and info.iconFileID, "currency" },
+    }
+    for _, t in ipairs(tries) do
+        local file = t[1]
+        if file and file ~= 0 and file ~= "" then
+            local ok, loaded = pcall(banner.icon.SetTexture, banner.icon, file)
+            if ok and loaded ~= false then iconUsed = t[2]; return end
+        end
+    end
+    banner.icon:SetTexture(COIN)
+    iconUsed = "coin"
 end
 
 local function Show(text, noisy)
@@ -459,13 +489,16 @@ local function ScanLoot()
     lootHadReal = false
     if not GetNumLootItems then return end
     for i = 1, GetNumLootItems() do
-        local ok, _, name, _, currencyID = pcall(GetLootSlotInfo, i)
+        local ok, icon, name, _, currencyID = pcall(GetLootSlotInfo, i)
         if ok then
-            if currencyID and not IsSecret(currencyID) and db.realID and currencyID == db.realID then
+            local real = IsRealName(name)
+                or (currencyID and not IsSecret(currencyID) and db.realID and currencyID == db.realID)
+            if real then
                 lootHadReal = true
-            elseif IsRealName(name) then
-                lootHadReal = true
-                if currencyID and not IsSecret(currencyID) then db.realID = currencyID end
+                if not db.realID and IsRealCurrency(currencyID) then db.realID = currencyID end
+                if icon and not IsSecret(icon) and (type(icon) == "number" or type(icon) == "string") then
+                    db.realIcon = icon
+                end
             end
         end
     end
@@ -585,6 +618,8 @@ function ns.BuildOptions()
         title = "Loot the Real",
         updateNotice = true,
         changes = {
+            { "1.2.1", "Fixed the coin icon on the reminder showing as an empty box",
+                       "/real status now says which currency it found and where the icon comes from" },
             { "1.2.0", "Now called Loot the Real (the same addon, new name). /real still works",
                        "If you had the test version called Real Reminder, delete its folder" },
             { "1.1.0", "A much more eye-catching banner: it pops in, the coin glows and bobs, light sweeps across it, the text is big and outlined on one line. Effects and size are in settings",
@@ -679,6 +714,10 @@ SlashCmdList.LOOTTHEREAL = function(msg)
         for boss, key in pairs(mine) do if key == ResetKey() then list[#list + 1] = boss end end
         table.sort(list)
         Print("looted today: " .. (#list > 0 and table.concat(list, ", ") or "none"))
+        local info = CurrencyInfo(RealID())
+        SetIcon()
+        Print(("currency: %s (%s), banner icon from: %s"):format(tostring(db.realID),
+            info and not IsSecret(info.name) and tostring(info.name) or "not found", iconUsed))
     else
         Print("v" .. ns.version .. " commands (or just /real for the settings page):")
         Print("/real test - show the reminder (and play its sound)")

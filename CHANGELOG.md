@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03
+
+Loot the Real 1.2.1
+- Fixed the coin icon on the reminder showing as an empty box. The addon could remember the wrong currency ID from the loot window, and then asked the game for an icon that wasn't there. It now checks the ID really is the Undermine Real, uses the icon the loot window shows for it, and falls back to a plain coin if an icon won't load.
+- `/real status` now says which currency it found and where the banner's icon comes from.
+
 ## 2026-12-02 (late)
 
 Proc City 2.2.3
