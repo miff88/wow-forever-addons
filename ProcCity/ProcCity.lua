@@ -671,6 +671,10 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.2.3", "Overpower is much more reliable, especially after a white swing is dodged: a dodge with no matching nameplate goes on your target's plate, a second dodge restarts the 5 seconds, and it stays up while you still hold a charge",
+                       "Overpower also starts when the game says it's castable or lights it on your bars, even if the dodge itself wasn't seen",
+                       "Riposte, Revenge, Counterattack and Mongoose Bite get the same backups: they start when they become castable, a second parry or dodge restarts the timer, and they stay up while the game still says you can cast them. Being short on energy or rage no longer hides them",
+                       "/proc debug now shows what Overpower saw, to help track down any that are still missed" },
             { "2.2.2", "Much lighter on CPU, mostly in groups: it no longer rechecks your spells every time anyone in the raid casts something, and checks each spell once per update instead of several times" },
             { "2.2.1", "Abilities with a cooldown only light up when you can press them: while one is cooling down it's hidden from the row and its button glow is off, then it comes back the moment it's ready",
                        "Works in combat: Forever hides cooldown timers but still says whether one is running. The global cooldown doesn't count" },
@@ -818,8 +822,8 @@ SlashCmdList.PROCCITY = function(msg)
         debugMode = not debugMode
         Print(debugMode and "debug on." or "debug off.")
         if debugMode then
-            if playerClass == "WARRIOR" and ns.ReadOverpowerCharges then
-                Print("Overpower charges: " .. tostring(ns.ReadOverpowerCharges()))
+            if playerClass == "WARRIOR" and ns.OverpowerDebug then
+                for _, line in ipairs(ns.OverpowerDebug()) do Print(line) end
             end
             if ns.ReactiveDebug then for _, line in ipairs(ns.ReactiveDebug()) do Print(line) end end
             if ns.SignalDebug then for _, line in ipairs(ns.SignalDebug()) do Print(line) end end

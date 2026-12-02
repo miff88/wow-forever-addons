@@ -15,7 +15,8 @@ Made for **World of Warcraft: Forever**. Every class.
 - **Anything else the game lights up** on your action bars shows too, with its own icon.
 - **Abilities your target is weak to:** Spearing Strike on Giants and Dragonkin, Exorcism and Holy Wrath on Undead and Demons, Turn Undead and Shackle Undead, Banish and Enslave Demon, Hibernate and Soothe Animal, Scare Beast. They show while you're targeting that type of enemy, with their buttons lit.
 - **Only when you can press it:** an ability on cooldown stays out of the row and off your bars until it's ready again. The global cooldown doesn't count.
-- **Overpower on the right mob:** an Overpower icon sits above the nameplate of the mob that dodged you, including Whirlwind and Cleave dodges on mobs you aren't targeting. Dodges against other players are ignored.
+- **Overpower on the right mob:** an Overpower icon sits above the nameplate of the mob that dodged you, including white swings your target dodges and Whirlwind and Cleave dodges on mobs you aren't targeting. Dodges against other players are ignored.
+- **Doesn't drop early:** a second dodge or parry restarts the timer, and Overpower, Riposte, Revenge, Counterattack and Mongoose Bite stay up for as long as the game says you can still cast them, even if the dodge or parry itself wasn't seen.
 - **Button glow:** the spell to press lights up (Overpower, Shadow Bolt during Shadow Trance, Pyroblast with Heating Up...), on Blizzard bars, Bartender4, ElvUI and Dominos.
 - **Pinned:** pin the ones you build around and they keep their place, greyed out while they're down.
 - Icons grow to the right or left, with an optional clock sweep and sound. Drag it anywhere; test mode shows sample icons.

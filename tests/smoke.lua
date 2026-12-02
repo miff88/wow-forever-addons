@@ -1414,10 +1414,80 @@ if addonName == "ProcCity" then
     UnitPower = function() return POINTS end
     fire("UNIT_POWER_UPDATE", "player")
     POINTS = 1; fire("UNIT_POWER_UPDATE", "player")
-    now = now + 0.4; fire("UNIT_POWER_UPDATE", "player")
-    print("  Overpower charge:", row())
+    now = now + 0.6; fire("UNIT_POWER_UPDATE", "player")
+    print("  Overpower charge:", row(), " marked:", ns.OverpowerMarks())
     POINTS = 0; fire("UNIT_POWER_UPDATE", "player")
     print("  Overpower used:", row())
+    -- 2.2.3: white swings, and dodges that don't move the charge count
+    local function tick(dt) now = now + dt; fire("UNIT_POWER_UPDATE", "player") end
+    fire("UNIT_COMBAT", "target", "DODGE", "", 0, 1)        -- your target dodges a white swing
+    fire("UNIT_COMBAT", "nameplate1", "DODGE", "", 0, 1)    -- the same dodge, on its plate
+    POINTS = 1; tick(0.1)
+    print("  target dodges a white swing:", row(), " marked:", ns.OverpowerMarks())
+    tick(4.5); fire("UNIT_COMBAT", "nameplate1", "DODGE", "", 0, 1)
+    tick(2)
+    print("  dodges again 4.5s in, count unchanged, 6.5s later:", row(), " marked:", ns.OverpowerMarks())
+    tick(5); tick(0.1)
+    print("  still holding the charge after the window:", row())
+    POINTS = 0; tick(0.1)
+    print("  Overpower used:", row())
+    -- the charge count never moves, but Overpower becomes castable
+    USABLE[11585] = false; tick(0.1)
+    USABLE[11585] = true; tick(0.1)
+    print("  castable, before the match window:", row())
+    tick(0.6)
+    print("  castable, no charge seen:", row(), " marked:", ns.OverpowerMarks())
+    USABLE[11585] = false; tick(0.1); tick(0.6)
+    print("  used (not castable any more):", row())
+    -- swapping into Battle Stance makes it castable with no dodge: ignored
+    fire("UPDATE_SHAPESHIFT_FORM"); USABLE[11585] = true; tick(0.1); tick(0.7)
+    print("  stance swap, castable:", row())
+    USABLE[11585] = false; tick(0.1); tick(0.6)
+    -- the game lights Overpower on your bars (and won't say if it's castable)
+    USABLE[11585] = nil
+    fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 11585); tick(0.6)
+    print("  game lights Overpower:", row())
+    tick(5); ns.RefreshOverpower() -- the game's timer does this
+    print("  5 seconds later:", row())
+    print("  debug:")
+    for _, line in ipairs(ns.OverpowerDebug()) do print("    " .. line) end
+    -- 2.2.3: the same backups for Riposte (and Revenge, Counterattack, Mongoose Bite)
+    do
+        local oldClass, oldKnown2 = UnitClass, IsPlayerSpell
+        local NOPOWER = {}
+        UnitClass = function() return "Rogue", "ROGUE" end
+        IsPlayerSpell = function(id) return id == 14251 end
+        C_Spell.IsSpellUsable = function(id) return USABLE[id], NOPOWER[id] end
+        fire("PLAYER_ENTERING_WORLD"); fire("SPELLS_CHANGED")
+        local function rtick(dt) now = now + dt; fire("SPELL_UPDATE_USABLE") end
+        USABLE[14251] = false; rtick(0.1)
+        USABLE[14251] = true; rtick(0.1)
+        print("  rogue: parry not seen, Riposte castable:", row())
+        USABLE[14251] = false; rtick(0.6)
+        print("  Riposte used:", row())
+        NOPOWER[14251] = true; rtick(0.1); NOPOWER[14251] = nil; rtick(0.1)
+        print("  low on energy, then it comes back (no parry):", row())
+        fire("UNIT_COMBAT", "player", "PARRY", "", 0, 1); NOPOWER[14251] = true; rtick(0.1)
+        print("  parry while low on energy:", row())
+        NOPOWER[14251] = nil; USABLE[14251] = true; rtick(0.1)
+        print("  energy back:", row())
+        USABLE[14251] = false; rtick(0.6)
+        fire("UNIT_COMBAT", "player", "PARRY", "", 0, 1); USABLE[14251] = true; rtick(0.1)
+        local first = ns.Active().riposte and ns.Active().riposte.expires
+        rtick(3); fire("UNIT_COMBAT", "player", "PARRY", "", 0, 1); rtick(0.1)
+        local second = ns.Active().riposte and ns.Active().riposte.expires
+        print("  parry again 3s later, window moved on:", string.format("%.1f", (second or 0) - (first or 0)))
+        ns.Remove("riposte"); rtick(0.1) -- our 5 seconds ran out, the game still says castable
+        print("  still castable after our timer:", row())
+        USABLE[14251] = false; rtick(0.6)
+        fire("UPDATE_SHAPESHIFT_FORM"); USABLE[14251] = true; rtick(0.1); rtick(0.6)
+        print("  stealth flips castable:", row())
+        for _, line in ipairs(ns.ReactiveDebug()) do print("    " .. line) end
+        USABLE[14251] = nil
+        UnitClass, IsPlayerSpell = oldClass, oldKnown2
+        C_Spell.IsSpellUsable = function(id) return USABLE[id] end
+        fire("PLAYER_ENTERING_WORLD"); fire("SPELLS_CHANGED")
+    end
     -- turning one off from the settings page
     SlashCmdList.PROCCITY("off revenge")
     USABLE[11601] = true

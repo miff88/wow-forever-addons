@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 (late)
+
+Proc City 2.2.3
+- Overpower is much more reliable, especially after a white swing is dodged. A dodge that couldn't be matched to a nameplate now goes on your target's plate (your white swings only ever hit your target) instead of just the icon row. A second dodge while you hold a charge restarts the 5 seconds, since the game doesn't always add a charge for it. And Overpower stays up for as long as you still hold a charge, rather than dropping after 5 seconds.
+- Overpower also starts when the game says it's castable or lights it on your bars, even if the dodge itself wasn't seen. Swapping into Battle Stance doesn't count as a dodge.
+- Riposte, Revenge, Counterattack and Mongoose Bite get the same backups: they start the moment they become castable, a second parry or dodge restarts the timer, and they stay up while the game still says you can cast them. Being short on energy or rage no longer hides them or makes them flicker.
+- `/proc debug` now shows what Overpower saw (charges, nameplate dodges, your target's dodges, and what started each one), to help track down any that are still missed.
+
 ## 2026-12-02 (evening)
 
 Mage Services 2.2.0, Craft Services 1.2.0

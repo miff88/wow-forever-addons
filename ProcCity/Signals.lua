@@ -182,7 +182,9 @@ local function GlowShow(id)
     local tracked = TrackedFor(id)
     if tracked then
         -- one of Proc City's own (Overpower lit by the game, say): it already handles it
-        if tracked.react and ns.Wanted(tracked) and not ns.Active()[tracked.key] then
+        if tracked.key == "overpower" then
+            if ns.OverpowerLit then ns.OverpowerLit() end -- Overpower.lua decides, so it isn't cleared straight away
+        elseif tracked.react and ns.Wanted(tracked) and not ns.Active()[tracked.key] then
             ns.Start(tracked, "react", { duration = tracked.dur })
         end
         return
