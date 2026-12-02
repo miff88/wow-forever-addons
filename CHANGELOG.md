@@ -2,6 +2,9 @@
 
 ## 2026-12-02
 
+Whereabouts 1.1.2
+- In battlegrounds and arenas the game hides group finder details like where players are from addons (it still displays them), so zones show white there. They now recolour as soon as you leave. `/where debug` says whether the game is hiding them.
+
 Whereabouts 1.1.1
 - Fixed: the distance colours didn't show (every zone stayed white) when you were somewhere that's a map of its own, like Darkspear Islands. Only your own map's tree was searched for zones; now Azeroth, Kalimdor and the Eastern Kingdoms are always searched too.
 - `/where debug` shows what the game's map data gave, for tracking down problems.

@@ -168,6 +168,7 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:SetScript("OnEvent", function(_, event, arg1)
     if arg1 == ADDON_NAME then
         WhereaboutsDB = WhereaboutsDB or {}
@@ -179,8 +180,10 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "Whereabouts") end
         ns.BuildOptions()
         if FinderLoaded() then Hook() end
-    elseif event == "ZONE_CHANGED_NEW_AREA" then
+    elseif event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
         if ns.World and not ns.World().ready then ns.ForgetWorld() end -- try again with your new map
+        -- leaving a battleground: the game stops hiding where players are, so recolour
+        if C_Timer and C_Timer.After then C_Timer.After(1, RefreshAll) end
     elseif arg1 == FINDER then
         Hook()
     end
@@ -194,6 +197,8 @@ function ns.BuildOptions()
         title = "Whereabouts",
         updateNotice = true,
         changes = {
+            { "1.1.2", "Zones recolour as soon as you leave a battleground or arena (the game hides where players are from addons while you're in one, so they show white there)",
+                       "/where debug says whether the game is hiding them" },
             { "1.1.1", "Fixed: the distance colours didn't show when you were somewhere that's its own map (like Darkspear Islands), because only that map was searched for zones",
                        "/where debug shows what the map data gave" },
             { "1.1.0", "The zone is coloured by how far they are from the dungeon they're queued for: green close by, yellow further away on the same continent, red on another continent",
@@ -217,11 +222,12 @@ function ns.BuildOptions()
                 { value = "none", label = "No colour" },
               } end },
             { type = "range", key = "closeYards", label = "Green within (yards of the dungeon)", min = 1000, max = 8000, step = 500 },
-            { type = "info", height = 74, lines = function()
+            { type = "info", height = 88, lines = function()
                 return "|cff4dff4dGreen|r: close to the dungeon they're queued for (in its zone, or about the next zone over).\n"
                     .. "|cffffd91aYellow|r: further away on the same continent.\n"
                     .. "|cffff4d4dRed|r: on another continent.\n"
-                    .. "|cff999999For several dungeons, the closest one counts. White when it can't tell.|r" end },
+                    .. "|cff999999For several dungeons, the closest one counts. White when it can't tell, and "
+                    .. "always white in battlegrounds and arenas, where the game hides where players are from addons.|r" end },
         },
     })
 end
@@ -249,6 +255,16 @@ SlashCmdList.WHEREABOUTS = function(msg)
                  none = "no colour" })[cmd])
     elseif cmd == "debug" then
         for _, line in ipairs(ns.WorldReport()) do Print(line) end
+        local locked = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and select(2, pcall(C_ChatInfo.InChatMessagingLockdown))
+        Print("game hiding group finder details from addons (battlegrounds, arenas): " .. (locked == true and "yes" or "no"))
+        if C_LFGList and C_LFGList.GetSearchResults then
+            local ok, n, results = pcall(C_LFGList.GetSearchResults)
+            local id = ok and type(results) == "table" and results[1]
+            if id then
+                local area = ZoneOf(id)
+                Print("first listing's zone readable by the addon: " .. (area == nil and "no zone" or IsSecret(area) and "no (hidden)" or "yes"))
+            end
+        end
         return
     elseif cmd == "list" then
         -- every listing in the group finder right now: where they are, how far from their dungeon

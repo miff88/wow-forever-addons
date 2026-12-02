@@ -16,6 +16,7 @@ The line under a player's name in the group finder is what they're queued for, l
 - For several dungeons, the closest one counts. How close counts as green is adjustable.
 - Knows Forever's new zones and all nine new dungeons, plus the new raids.
 - For a group, shows where the leader is.
+- In battlegrounds and arenas the game hides where players are from addons, so the zone shows in white there and gets its colour back when you leave.
 - Delisted entries are greyed out like the rest of the listing.
 - Settings page under Options > AddOns, with an entry on the minimap's addon button.
 
