@@ -30,9 +30,11 @@ An optional second, smaller arrow marks your focus or a raid marker (skull by de
 
 Shows where each player in the group finder is right now, in the top right of their listing. The line under a player's name is what they're queued for (a dungeon, or "5 activities"), not where they are. The game sends each player's current zone along with their listing but doesn't show it; Whereabouts does. No /who needed.
 
-The zone is green when they're in the same zone as you. For a group, it shows where the leader is.
+The zone is coloured by how far they are from the dungeon they're queued for: green close by (in its zone, or about the next zone over), yellow further away on the same continent, red on another continent. For several dungeons, the closest one counts. It uses the game's own map data, so Forever's new zones (the Riverglades, Shen'dralas, Mount Hyjal, Zephras Isle) and dungeons are included, with a built-in list of which zone every dungeon and raid is in as a fallback. For a group, it shows where the leader is.
 
-- `/where` opens the settings, `/where on|off`, `/where groups`, `/where green`
+- `/where` opens the settings, `/where on|off`, `/where groups`
+- `/where dungeon|you|none` colours by distance to their dungeon, green if they're in your zone, or no colour
+- `/where list` prints each listing's zone and how far it is from their dungeon, in yards
 
 ### Plate Threat (`/pth`)
 <img src="logos/PlateThreat.png" alt="PlateThreat logo" width="96">

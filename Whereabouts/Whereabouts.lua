@@ -11,7 +11,15 @@ local defaults = {
     updateNotice = true,  -- "a newer version is out" chat notice (VersionCheck.lua)
     enabled  = true,
     groups   = true,      -- groups: show where the leader is
-    sameZone = true,      -- green when they're in the same zone as you
+    sameZone = true,      -- (1.0) green when they're in the same zone as you
+    colourBy = "dungeon", -- "dungeon": how far from what they're queued for; "you": your zone; "none"
+    closeYards = 4000,    -- green within this many yards of the dungeon (about the next zone over)
+}
+
+local COLOURS = {
+    [1] = { 0.3, 1, 0.3 },   -- close to the dungeon
+    [2] = { 1, 0.85, 0.1 },  -- same continent, further away
+    [3] = { 1, 0.3, 0.3 },   -- another continent
 }
 
 local db
@@ -48,8 +56,28 @@ local function ZoneOf(resultID)
     local area = member.areaName
     if area == nil then return end
     if not IsSecret(area) and area == "" then return end
-    return area, group
+    return area, group, info
 end
+
+-- How close they are to what they're queued for: the closest of their dungeons
+-- (1 green, 2 yellow, 3 red), or nil if it can't tell
+local function DungeonCloseness(area, info)
+    if IsSecret(area) or type(info.activityIDs) ~= "table" or IsSecret(info.activityIDs) then return nil end
+    local player = ns.PlaceOfPlayer(area)
+    if not player then return nil end
+    local best
+    for _, id in ipairs(info.activityIDs) do
+        local ok, a = pcall(C_LFGList.GetActivityInfoTable, id)
+        if ok and type(a) == "table" then
+            local place = ns.PlaceOfActivity(a.fullName) or ns.PlaceOfActivity(a.shortName)
+            local c = ns.Closeness(player, place, db.closeYards)
+            if c and (not best or c < best) then best = c end
+            if best == 1 then break end
+        end
+    end
+    return best
+end
+ns.DungeonCloseness = DungeonCloseness
 
 -- is that zone where you are? (false when the game won't let the addon compare it)
 local function WhereYouAre(area)
@@ -83,17 +111,21 @@ end
 local function Decorate(entry)
     if not db or type(entry) ~= "table" then return end
     local fs = labels[entry]
-    local area, group
-    if db.enabled and entry.resultID then area, group = ZoneOf(entry.resultID) end
+    local area, group, info
+    if db.enabled and entry.resultID then area, group, info = ZoneOf(entry.resultID) end
     if not area then
         if fs then fs:Hide() end
         return
     end
     fs = Label(entry)
     fs:SetText(area) -- fine even if the game hands it over as a hidden value
+    local close = db.colourBy == "dungeon" and DungeonCloseness(area, info)
     if entry.isDelisted then
         fs:SetTextColor(0.5, 0.5, 0.5)
-    elseif db.sameZone and WhereYouAre(area) then
+    elseif close then
+        local c = COLOURS[close]
+        fs:SetTextColor(c[1], c[2], c[3])
+    elseif db.colourBy == "you" and WhereYouAre(area) then
         fs:SetTextColor(0.3, 1, 0.3)
     elseif group then
         fs:SetTextColor(0.75, 0.75, 0.75)
@@ -135,6 +167,7 @@ end
 ---------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:SetScript("OnEvent", function(_, event, arg1)
     if arg1 == ADDON_NAME then
         WhereaboutsDB = WhereaboutsDB or {}
@@ -146,6 +179,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "Whereabouts") end
         ns.BuildOptions()
         if FinderLoaded() then Hook() end
+    elseif event == "ZONE_CHANGED_NEW_AREA" then
+        if ns.World and not ns.World().ready then ns.ForgetWorld() end -- try again with your new map
     elseif arg1 == FINDER then
         Hook()
     end
@@ -159,6 +194,8 @@ function ns.BuildOptions()
         title = "Whereabouts",
         updateNotice = true,
         changes = {
+            { "1.1.0", "The zone is coloured by how far they are from the dungeon they're queued for: green close by, yellow further away on the same continent, red on another continent",
+                       "Knows Forever's new dungeons, raids and zones" },
             { "1.0.0", "Shows where each player in the group finder is right now, in the top right of their listing",
                        "Green when they're in the same zone as you; for a group, where the leader is" },
         },
@@ -172,10 +209,17 @@ function ns.BuildOptions()
             { type = "header", label = "Group finder" },
             { type = "check", key = "enabled", label = "Show each player's zone on their listing" },
             { type = "check", key = "groups", label = "For a group, show where the leader is" },
-            { type = "check", key = "sameZone", label = "Green when they're in the same zone as you" },
-            { type = "info", height = 44, lines = function()
-                return "|cff999999The line under a name is what they're queued for, not where they are. "
-                    .. "The zone shows in the top right of the listing instead.|r" end },
+            { type = "dropdown", key = "colourBy", label = "Colour the zone by", options = function() return {
+                { value = "dungeon", label = "Distance to their dungeon" },
+                { value = "you", label = "Green if they're in your zone" },
+                { value = "none", label = "No colour" },
+              } end },
+            { type = "range", key = "closeYards", label = "Green within (yards of the dungeon)", min = 1000, max = 8000, step = 500 },
+            { type = "info", height = 74, lines = function()
+                return "|cff4dff4dGreen|r: close to the dungeon they're queued for (in its zone, or about the next zone over).\n"
+                    .. "|cffffd91aYellow|r: further away on the same continent.\n"
+                    .. "|cffff4d4dRed|r: on another continent.\n"
+                    .. "|cff999999For several dungeons, the closest one counts. White when it can't tell.|r" end },
         },
     })
 end
@@ -197,14 +241,44 @@ SlashCmdList.WHEREABOUTS = function(msg)
     elseif cmd == "groups" then
         db.groups = not db.groups
         Print(db.groups and "groups show where their leader is" or "groups show nothing")
-    elseif cmd == "green" then
-        db.sameZone = not db.sameZone
-        Print("green for your zone " .. (db.sameZone and "on" or "off"))
+    elseif cmd == "dungeon" or cmd == "you" or cmd == "none" then
+        db.colourBy = cmd
+        Print(({ dungeon = "coloured by distance to their dungeon", you = "green if they're in your zone",
+                 none = "no colour" })[cmd])
+    elseif cmd == "list" then
+        -- every listing in the group finder right now: where they are, how far from their dungeon
+        local ok, total, results = false, nil, nil
+        if C_LFGList and C_LFGList.GetSearchResults then ok, total, results = pcall(C_LFGList.GetSearchResults) end
+        if not ok or type(results) ~= "table" or #results == 0 then
+            Print("no listings yet: open the group finder and search first")
+            return
+        end
+        local WORDS = { "|cff4dff4dgreen|r", "|cffffd91ayellow|r", "|cffff4d4dred|r" }
+        for _, id in ipairs(results) do
+            local area, group, info = ZoneOf(id)
+            if area and not IsSecret(area) and info then
+                local player = ns.PlaceOfPlayer(area)
+                local bits = {}
+                for _, aid in ipairs(info.activityIDs or {}) do
+                    local okA, a = pcall(C_LFGList.GetActivityInfoTable, aid)
+                    local name = okA and a and (a.fullName or a.shortName) or "?"
+                    local place = ns.PlaceOfActivity(name)
+                    local c = ns.Closeness(player, place, db.closeYards)
+                    local yards = player and place and ns.Yards(player, place)
+                    bits[#bits + 1] = name .. " " .. (yards and (math.floor(yards / 100 + 0.5) * 100 .. " yd ") or "")
+                        .. (c and WORDS[c] or "|cff999999can't tell|r")
+                end
+                local leader = info.leaderName and not IsSecret(info.leaderName) and info.leaderName or "?"
+                Print(leader .. " in " .. area .. (player and "" or " (not on the map)") .. ": " .. table.concat(bits, ", "))
+            end
+        end
+        return
     else
         Print("v" .. ns.version .. " commands (or just /where for the settings page):")
         Print("/where on | off - show zones in the group finder (now " .. (db.enabled and "on" or "off") .. ")")
         Print("/where groups - show where a group's leader is (now " .. (db.groups and "on" or "off") .. ")")
-        Print("/where green - green when they're in your zone (now " .. (db.sameZone and "on" or "off") .. ")")
+        Print("/where list - each listing's zone and how far it is from their dungeon, in yards")
+        Print("/where dungeon | you | none - colour by distance to their dungeon, by your zone, or not at all (now " .. db.colourBy .. ")")
     end
     RefreshAll()
     if ns.RefreshOptions then ns.RefreshOptions() end

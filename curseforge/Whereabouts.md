@@ -1,6 +1,6 @@
 # Whereabouts
 
-**See where everyone in the group finder is right now.** Whereabouts puts each player's current zone in the top right of their group finder listing, so you can tell at a glance who's around the corner and who's on the other side of the world.
+**See where everyone in the group finder is right now, and how far they are from the dungeon.** Whereabouts puts each player's current zone in the top right of their group finder listing, coloured by how far they are from the dungeon they're queued for, so you can tell at a glance who's around the corner and who's on the other side of the world.
 
 Made for **World of Warcraft: Forever**. Works on every class.
 
@@ -9,7 +9,12 @@ The line under a player's name in the group finder is what they're queued for, l
 
 ## Features
 - Each player's current zone in the top right of their listing.
-- **Green** when they're in the same zone as you.
+- Coloured by how far they are from the dungeon they're queued for:
+  - **Green**: close by (in the dungeon's zone, or about the next zone over).
+  - **Yellow**: further away on the same continent.
+  - **Red**: on another continent.
+- For several dungeons, the closest one counts. How close counts as green is adjustable.
+- Knows Forever's new zones and all nine new dungeons, plus the new raids.
 - For a group, shows where the leader is.
 - Delisted entries are greyed out like the rest of the listing.
 - Settings page under Options > AddOns, with an entry on the minimap's addon button.
@@ -21,7 +26,9 @@ The line under a player's name in the group finder is what they're queued for, l
 | `/where` | Open settings |
 | `/where on` / `/where off` | Show zones in the group finder, or not |
 | `/where groups` | Show where a group's leader is, or not |
-| `/where green` | Green when they're in your zone, or not |
+| `/where dungeon` | Colour by distance to their dungeon (the default) |
+| `/where you` / `/where none` | Green if they're in your zone instead, or no colour |
+| `/where list` | Each listing's zone and how far it is from their dungeon, in yards |
 | `/where help` | All commands |
 
 ## More WoW Forever addons
