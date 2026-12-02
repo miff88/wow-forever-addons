@@ -1,14 +1,14 @@
 ## Interface: 16001
-## Title: |cff33ccffUndermine Real|r Reminder
+## Title: |cff33ccffLoot|r the Real
 ## Notes: Reminds you to loot the Tarnished Undermine Real from every dungeon boss, so you never walk past one. Any class.
 ## Author: Mitch Brindle
 ## Version: 1.2.0
 ## IconTexture: Interface\Icons\INV_Misc_Coin_17
 ## Category: Interface Enhancements
 ## X-Website: https://github.com/miff88/wow-forever-addons
-## AddonCompartmentFunc: UndermineRealReminder_OnAddonCompartmentClick
-## SavedVariables: UndermineRealReminderDB
+## AddonCompartmentFunc: LootTheReal_OnAddonCompartmentClick
+## SavedVariables: LootTheRealDB
 
 Options.lua
 VersionCheck.lua
-UndermineRealReminder.lua
+LootTheReal.lua

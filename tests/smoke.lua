@@ -1680,8 +1680,8 @@ if addonName == "LFGWhereabouts" then
           " entrance pins", (function() local n = 0 for _ in pairs(ns.World().entrances) do n = n + 1 end return n end)())
 end
 
-if addonName == "UndermineRealReminder" then
-    print("Undermine Real Reminder: reminders to loot the Undermine Real")
+if addonName == "LootTheReal" then
+    print("Loot the Real: reminders to loot the Undermine Real")
     C_Timer.After = function(_, f) f() end -- run the delayed reminder straight away
     local where, kind = "Stratholme", "party"
     GetInstanceInfo = function() return where, kind end
@@ -1701,7 +1701,7 @@ if addonName == "UndermineRealReminder" then
     UnitExists = function(u) if u == "target" then return target ~= nil end return true end
     UnitIsDead = function(u) return u == "target" and target ~= nil end
     UnitName = function(u) if u == "target" then return target end return "Mitch" end
-    local db = UndermineRealReminderDB
+    local db = LootTheRealDB
     db.enabled, db.sound, db.onPull, db.onLeave, db.everyDungeon, db.delay = true, true, true, true, false, 0
     local b = ns.banner
     local function banner() return b._shown and tostring(b.text._text) or "(no banner)" end
@@ -1750,12 +1750,12 @@ if addonName == "UndermineRealReminder" then
     where = "Blackmaw Hold"
     have = 42; fire("CURRENCY_DISPLAY_UPDATE", 3065, 42, 1)
     print("  a Real in a dungeon it didn't know:", lastChat(), " learned:", tostring(db.learned["blackmaw hold"]))
-    SlashCmdList.UNDERMINEREALREMINDER("status")
+    SlashCmdList.LOOTTHEREAL("status")
     for i = #log - 2, #log do print("   ", (tostring(log[i]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end
     -- 1.1: sounds and effects
     local played = {}
     PlaySound = function(id, ch) played[#played + 1] = "kit " .. tostring(id) .. " " .. tostring(ch) end
-    local files = { ["Interface\\AddOns\\UndermineRealReminder\\Sounds\\real.ogg"] = true }
+    local files = { ["Interface\\AddOns\\LootTheReal\\Sounds\\real.ogg"] = true }
     PlaySoundFile = function(path, ch) played[#played + 1] = "file " .. path; return files[path] or false end
     local function last() return played[#played] or "(nothing)" end
     db.sound = true

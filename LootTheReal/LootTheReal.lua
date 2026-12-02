@@ -1,4 +1,4 @@
--- Undermine Real Reminder (WoW Forever)
+-- Loot the Real (WoW Forever)
 -- Tarnished Undermine Reals drop from the bosses of the level 55+ dungeons, and every
 -- player loots their own from the corpse. This reminds you when you've killed a boss
 -- and walked off without it: a banner and a sound, again when you pull the next boss,
@@ -25,7 +25,7 @@ local defaults = {
     enabled = true,
     sound = true,
     soundChoice = "raid",  -- one of ns.SOUNDS, or "custom" for your own file
-    soundFile = "real.ogg", -- your own file, in Interface\\AddOns\\UndermineRealReminder\\Sounds
+    soundFile = "real.ogg", -- your own file, in Interface\\AddOns\\LootTheReal\\Sounds
     effects = "all",       -- "all" (pop in, glow, shine), "glow", or "none" (a simple pulse)
     scale = 1,             -- banner size
     delay = 0,             -- seconds after a kill before the reminder (0 = the moment it dies)
@@ -49,7 +49,7 @@ local function IsSecret(v)
 end
 
 local function Print(msg)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Undermine Real Reminder:|r " .. msg)
+    DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Loot the Real:|r " .. msg)
 end
 
 local function Lower(s)
@@ -168,7 +168,7 @@ ns.SOUNDS = {
     { value = "whisper",   label = "Whisper",            kit = "TELL_MESSAGE",                 id = 3081 },
     { value = "custom",    label = "My own sound file" },
 }
-local SOUND_DIR = "Interface\\AddOns\\UndermineRealReminder\\Sounds\\"
+local SOUND_DIR = "Interface\\AddOns\\LootTheReal\\Sounds\\"
 
 -- a file name on its own lives in the addon's Sounds folder; a full path is used as it is
 local function SoundPath(file)
@@ -203,7 +203,7 @@ ns.PlayReminderSound = PlayReminderSound
 ---------------------------------------------------------------------------
 -- The banner: pops in, glows and shines
 ---------------------------------------------------------------------------
-local banner = CreateFrame("Button", "UndermineRealReminderBanner", UIParent)
+local banner = CreateFrame("Button", "LootTheRealBanner", UIParent)
 banner:SetSize(520, 64)
 banner:SetFrameStrata("HIGH")
 banner:SetMovable(true)
@@ -502,20 +502,20 @@ end
 ev:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         if ... ~= ADDON_NAME then return end
-        UndermineRealReminderDB = UndermineRealReminderDB or {}
+        LootTheRealDB = LootTheRealDB or {}
         for k, v in pairs(defaults) do
-            if UndermineRealReminderDB[k] == nil then
-                UndermineRealReminderDB[k] = type(v) == "table" and {} or v
+            if LootTheRealDB[k] == nil then
+                LootTheRealDB[k] = type(v) == "table" and {} or v
             end
         end
-        db = UndermineRealReminderDB
+        db = LootTheRealDB
         ns.db = db
         -- 1.0.1: the reminder pops up as the boss dies (1.0.0 waited 8 seconds by default)
         if not db.delayFromKill then
             if db.delay == 8 then db.delay = 0 end
             db.delayFromKill = true
         end
-        if ns.StartVersionCheck then ns.StartVersionCheck(db, "Undermine Real Reminder") end
+        if ns.StartVersionCheck then ns.StartVersionCheck(db, "Loot the Real") end
         Place()
         ns.BuildOptions()
         -- the test versions were called "Real Reminder": with both installed, every reminder shows twice
@@ -523,7 +523,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
             local okOld, old = pcall(C_AddOns.IsAddOnLoaded, "RealReminder")
             if okOld and old then
                 Print("you still have the old |cffffd100Real Reminder|r folder installed, so reminders show twice. "
-                    .. "Delete Interface\\AddOns\\RealReminder (Undermine Real Reminder replaces it).")
+                    .. "Delete Interface\\AddOns\\RealReminder (Loot the Real replaces it).")
             end
         end
         return
@@ -582,10 +582,10 @@ end)
 ---------------------------------------------------------------------------
 function ns.BuildOptions()
     ns.CreateOptions({
-        title = "Undermine Real Reminder",
+        title = "Loot the Real",
         updateNotice = true,
         changes = {
-            { "1.2.0", "Now called Undermine Real Reminder (the same addon, new name). /real still works, and /urr too",
+            { "1.2.0", "Now called Loot the Real (the same addon, new name). /real still works",
                        "If you had the test version called Real Reminder, delete its folder" },
             { "1.1.0", "A much more eye-catching banner: it pops in, the coin glows and bobs, light sweeps across it, the text is big and outlined on one line. Effects and size are in settings",
                        "Pick the sound: raid warning, ready check, alarm clock, coins, epic or legendary loot and more, or your own .ogg or .mp3 file" },
@@ -635,19 +635,19 @@ function ns.BuildOptions()
                 { value = "none", label = "None (a simple pulse)" },
               } end },
             { type = "range", key = "scale", label = "Size", min = 0.6, max = 2, step = 0.1 },
-            { type = "button", label = "Move the banner", func = function() SlashCmdList.UNDERMINEREALREMINDER("move") end },
-            { type = "button", label = "Test", func = function() SlashCmdList.UNDERMINEREALREMINDER("test") end },
+            { type = "button", label = "Move the banner", func = function() SlashCmdList.LOOTTHEREAL("move") end },
+            { type = "button", label = "Test", func = function() SlashCmdList.LOOTTHEREAL("test") end },
         },
     })
 end
 
-function UndermineRealReminder_OnAddonCompartmentClick()
+function LootTheReal_OnAddonCompartmentClick()
     if ns.OpenOptions then ns.OpenOptions() end
 end
 
-SLASH_UNDERMINEREALREMINDER1 = "/real"
-SLASH_UNDERMINEREALREMINDER2 = "/urr"
-SlashCmdList.UNDERMINEREALREMINDER = function(msg)
+SLASH_LOOTTHEREAL1 = "/real"
+SLASH_LOOTTHEREAL2 = "/lootthereal"
+SlashCmdList.LOOTTHEREAL = function(msg)
     local cmd = (msg or ""):lower():match("^(%S*)")
     if cmd == "" then
         if ns.OpenOptions then ns.OpenOptions() end
