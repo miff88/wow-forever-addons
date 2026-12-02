@@ -36,6 +36,14 @@ The zone is coloured by how far they are from the dungeon they're queued for: gr
 - `/where dungeon|you|none` colours by distance to their dungeon, green if they're in your zone, or no colour
 - `/where list` prints each listing's zone and how far it is from their dungeon, in yards; `/where debug` shows what the map data gave
 
+### Real Reminder (`/real`)
+<img src="logos/RealReminder.png" alt="Real Reminder logo" width="96">
+
+Reminds you to loot the Tarnished Undermine Real from every dungeon boss. Reals drop from the bosses of the level 55+ dungeons (Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme) and every player loots their own, so it's easy to walk past one. After a kill, if your Reals haven't gone up, a banner and a sound remind you; again when you pull the next boss, and a list in chat if you leave the dungeon without them. It stays quiet when you're at the Real cap, when you've already had that boss's Real today, and when the corpse has no Real in it. Any other dungeon where a Real drops is learned and added.
+
+- `/real` opens the settings, `/real test`, `/real move` / `/real lock` / `/real reset` to place the banner
+- `/real on|off`, `/real status` (your Reals, what's waiting, what you've looted today)
+
 ### Plate Threat (`/pth`)
 <img src="logos/PlateThreat.png" alt="PlateThreat logo" width="96">
 

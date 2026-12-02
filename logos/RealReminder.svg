@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0" stop-color="#3a2a0e"/>
+      <stop offset="1" stop-color="#120c03"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffc83d" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffc83d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="coin" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#ffe9a3"/>
+      <stop offset="0.45" stop-color="#e0a93a"/>
+      <stop offset="1" stop-color="#8a5a14"/>
+    </radialGradient>
+    <radialGradient id="tarnish" cx="70%" cy="75%" r="60%">
+      <stop offset="0" stop-color="#4f6b3a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#4f6b3a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a5c"/>
+      <stop offset="1" stop-color="#c22d1c"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="384" height="384" rx="76" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="175" fill="url(#glow)"/>
+  <!-- shadow -->
+  <ellipse cx="196" cy="330" rx="112" ry="18" fill="#000" opacity="0.5"/>
+  <!-- coin edge and face -->
+  <circle cx="190" cy="206" r="118" fill="#6b4410"/>
+  <circle cx="190" cy="198" r="118" fill="url(#coin)" stroke="#5a3a0c" stroke-width="8"/>
+  <circle cx="190" cy="198" r="94" fill="none" stroke="#7a4f12" stroke-width="7" stroke-dasharray="4 10" opacity="0.8"/>
+  <circle cx="190" cy="198" r="118" fill="url(#tarnish)"/>
+  <!-- goblin gear and coin mark -->
+  <g transform="translate(190 198)" fill="#7a4f12">
+    <path d="M -14 -62 L 14 -62 L 18 -46 L 34 -40 L 47 -50 L 66 -31 L 56 -18 L 62 -2 L 78 2 L 78 30 L 62 34 L 56 50 L 66 63 L 47 82 L 34 72 L 18 78 L 14 94 L -14 94 L -18 78 L -34 72 L -47 82 L -66 63 L -56 50 L -62 34 L -78 30 L -78 2 L -62 -2 L -56 -18 L -66 -31 L -47 -50 L -34 -40 L -18 -46 Z" transform="translate(0 -16) scale(0.78)" opacity="0.55"/>
+  </g>
+  <text x="190" y="236" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="112" fill="#fff3c4" stroke="#6b4410" stroke-width="5">R</text>
+  <!-- shine -->
+  <path d="M 112 150 A 92 92 0 0 1 176 104" fill="none" stroke="#fff8dc" stroke-opacity="0.75" stroke-width="10" stroke-linecap="round"/>
+  <!-- alert badge -->
+  <circle cx="300" cy="104" r="50" fill="url(#badge)" stroke="#fff0e8" stroke-width="8"/>
+  <rect x="293" y="72" width="14" height="40" rx="7" fill="#fff8f0"/>
+  <circle cx="300" cy="126" r="8" fill="#fff8f0"/>
+  <rect x="8" y="8" width="384" height="384" rx="76" fill="none" stroke="#ffb627" stroke-width="10"/>
+  <rect x="22" y="22" width="356" height="356" rx="64" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="3"/>
+</svg>

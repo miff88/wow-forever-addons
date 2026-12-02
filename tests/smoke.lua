@@ -125,6 +125,7 @@ PLAYED = {}
 Enum = { PowerType = { ComboPoints = 4 } }
 function PlaySound(id) PLAYED[#PLAYED + 1] = id end
 function GetTime() return 100 end
+time = time or os.time -- the game has time() too
 function UnitClass() return "Warrior", "WARRIOR" end
 function UnitGUID() return "Player-1" end
 function UnitPower() return 0 end
@@ -1677,6 +1678,77 @@ if addonName == "LFGWhereabouts" then
     for _, line in ipairs(ns.WorldReport()) do print("    " .. line) end
     print("  places known: zones", (function() local n = 0 for _ in pairs(ns.World().zones) do n = n + 1 end return n end)(),
           " entrance pins", (function() local n = 0 for _ in pairs(ns.World().entrances) do n = n + 1 end return n end)())
+end
+
+if addonName == "RealReminder" then
+    print("Real Reminder: reminders to loot the Undermine Real")
+    C_Timer.After = function(_, f) f() end -- run the delayed reminder straight away
+    local where, kind = "Stratholme", "party"
+    GetInstanceInfo = function() return where, kind end
+    UnitLevel = function() return 60 end
+    local have, cap = 40, 250
+    C_CurrencyInfo = {
+        GetCurrencyInfo = function(id) if id == 3065 then return { name = "Tarnished Undermine Real", quantity = have, maxQuantity = cap, iconFileID = 123 } end end,
+        GetCurrencyListSize = function() return 2 end,
+        GetCurrencyListInfo = function(i) return i == 1 and { name = "Dungeon and Raid", isHeader = true } or { name = "Tarnished Undermine Real", isHeader = false } end,
+        GetCurrencyListLink = function(i) return i == 2 and "|cffffffff|Hcurrency:3065:0|h[Tarnished Undermine Real]|h|r" end,
+    }
+    C_DateAndTime = { GetSecondsUntilDailyReset = function() return 3600 end }
+    local LOOT = {}
+    GetNumLootItems = function() return #LOOT end
+    GetLootSlotInfo = function(i) local l = LOOT[i]; return 1, l.name, 1, l.currencyID end
+    local target
+    UnitExists = function(u) if u == "target" then return target ~= nil end return true end
+    UnitIsDead = function(u) return u == "target" and target ~= nil end
+    UnitName = function(u) if u == "target" then return target end return "Mitch" end
+    local db = RealReminderDB
+    db.enabled, db.sound, db.onPull, db.onLeave, db.everyDungeon, db.delay = true, true, true, true, false, 8
+    local b = ns.banner
+    local function banner() return b._shown and tostring(b.text._text) or "(no banner)" end
+    local function lastChat() return tostring(log[#log]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+    fire("PLAYER_LOGIN")
+    print("  found the Real's currency ID from the list:", db.realID)
+    fire("ENCOUNTER_END", 1, "Baron Rivendare", 1, 5, 1)
+    print("  boss down, not looted:", banner())
+    have = 41; fire("CURRENCY_DISPLAY_UPDATE", 3065, 41, 1)
+    print("  looted it:", banner())
+    fire("ENCOUNTER_END", 1, "Baron Rivendare", 1, 5, 1)
+    print("  same boss again today:", banner())
+    fire("ENCOUNTER_END", 2, "Ramstein the Gorger", 1, 5, 0)
+    print("  a wipe (not a kill):", banner())
+    where = "The Deadmines"
+    fire("ENCOUNTER_END", 3, "Edwin VanCleef", 1, 5, 1)
+    print("  a dungeon without Reals:", banner())
+    db.everyDungeon = true
+    fire("ENCOUNTER_END", 3, "Edwin VanCleef", 1, 5, 1)
+    print("  ...with 'every dungeon at 55+' on:", banner())
+    fire("PLAYER_ENTERING_WORLD"); where = "Stormwind City"; kind = "none"; fire("PLAYER_ENTERING_WORLD")
+    print("  left the dungeon without it:", lastChat(), "| banner:", banner())
+    db.everyDungeon = false
+    where, kind = "Scholomance", "party"
+    have = 250
+    fire("ENCOUNTER_END", 4, "Darkmaster Gandling", 1, 5, 1)
+    print("  at the cap:", banner(), "|", lastChat())
+    have = 41
+    fire("ENCOUNTER_END", 4, "Darkmaster Gandling", 1, 5, 1)
+    print("  Gandling down:", banner())
+    target = "Darkmaster Gandling"; LOOT = { { name = "Ebon Hilt of Marduk" } }
+    fire("LOOT_OPENED"); fire("LOOT_CLOSED")
+    print("  opened his corpse, no Real in it:", banner())
+    fire("ENCOUNTER_END", 5, "Ras Frostwhisper", 1, 5, 1)
+    target = "Ras Frostwhisper"; LOOT = { { name = "Tarnished Undermine Real", currencyID = 3065 } }
+    fire("LOOT_OPENED"); fire("LOOT_CLOSED")
+    print("  closed the loot with the Real still in it:", banner())
+    target = nil
+    fire("PLAYER_REGEN_DISABLED"); b._shown = false
+    fire("ENCOUNTER_START", 6, "Jandice Barov", 1, 5)
+    print("  pulled the next boss with it still waiting:", banner())
+    fire("PLAYER_REGEN_ENABLED")
+    where = "Blackmaw Hold"
+    have = 42; fire("CURRENCY_DISPLAY_UPDATE", 3065, 42, 1)
+    print("  a Real in a dungeon it didn't know:", lastChat(), " learned:", tostring(db.learned["blackmaw hold"]))
+    SlashCmdList.REALREMINDER("status")
+    for i = #log - 2, #log do print("   ", (tostring(log[i]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end
 end
 
 -- "What's new" list on the settings page

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-02 (evening)
+
+Real Reminder 1.0.0 (new)
+- Reminds you to loot the Tarnished Undermine Real from every dungeon boss: a banner and a sound after the kill if your Reals haven't gone up, again when you pull the next boss, and a list in chat if you leave the dungeon without them. Quiet when you're at the Real cap, when you've already had that boss's Real today (they drop once a day), and when the corpse has no Real in it. Knows Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance and Stratholme, and learns any other dungeon where one drops. Settings page and `/real`.
+
 ## 2026-12-02
 
 LFG Whereabouts 1.2.0
