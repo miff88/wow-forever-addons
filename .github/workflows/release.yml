@@ -5,6 +5,10 @@
 # version hasn't been released yet, it uploads the zip to CurseForge as a WoW Forever
 # (1.60.1) file, then creates a GitHub release and tag "<Addon>-v<version>" with the same zip.
 #
+# First every addon is tested (tests/lifecycle.py): a fresh install, an update from the
+# previous version and from the first, each running the full test suite. If any fails,
+# nothing is released.
+#
 # Needs the repository secret CF_API_TOKEN (a CurseForge API token).
 # If a CurseForge upload fails, nothing is marked released, so "Re-run jobs" retries it.
 
@@ -18,6 +22,7 @@ on:
       - "curseforge.json"
       - ".github/workflows/release.yml"
       - ".github/scripts/**"
+      - "tests/**"
   workflow_dispatch:
 
 permissions:
@@ -28,7 +33,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the update tests need every earlier version
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fresh install and update tests
+        run: |
+          pip install lupa
+          python3 tests/lifecycle.py
+
   release:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

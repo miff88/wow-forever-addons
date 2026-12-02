@@ -1,0 +1,1708 @@
+-- Minimal WoW API mock: enough to load each addon, fire its load events, open the
+-- settings page, press every control and run every slash command.
+local addonDir, addonName = ...
+local log = {}
+local function note(s) log[#log + 1] = s end
+
+-- generic widget: any unknown method is a no-op returning nil
+local scripts = {}
+REGIONS = {}
+local function Widget(kind)
+    local w = { _kind = kind, _shown = false, _checked = false, _text = "" }
+    local mt = {}
+    mt.__index = function(t, k)
+        if type(k) ~= "string" or k:sub(1, 1) == "_" or k:sub(1, 1):match("%l") or k == "namePlateUnitToken" or k == "UnitFrame" then return nil end
+        if k == "SetThumbTexture" then return function(self) self._thumb = self._thumb or Widget("texture") end end
+        if k == "GetThumbTexture" then return function(self) self._thumb = self._thumb or Widget("texture"); return self._thumb end end
+        if k == "SetMinMaxValues" then return function(self, a, b) self._min, self._max = a, b end end
+        if k == "GetMinMaxValues" then return function(self) return self._min or 0, self._max or 0 end end
+        if k == "SetValue" then return function(self, v) self._value = v; local f = scripts[self] and scripts[self].OnValueChanged; if f then f(self, v) end end end
+        if k == "GetValue" then return function(self) return self._value or 0 end end
+        if k == "SetHeight" then return function(self, h) self._h = h end end
+        if k == "GetHeight" then return function(self) return self._h end end
+        if k == "SetupMenu" then return function(self, fn)
+            self._menu = fn
+            -- like the game: build the menu straight away and ask which options are ticked
+            local function sel(_, _, isSel) if type(isSel) == "function" then isSel() end end
+            local r = setmetatable({ CreateRadio = sel, CreateCheckbox = sel }, { __index = function() return function() return setmetatable({}, getmetatable(self)) end end })
+            fn(self, r)
+        end end
+        if k == "SetAttribute" then return function(self, a, v) self._attr = self._attr or {}; self._attr[a] = v end end
+        if k == "GetAttribute" then return function(self, a) return self._attr and self._attr[a] end end
+        if k == "IsVisible" then return function(self) return self._visible or self._shown end end
+        if k == "SetShown" then return function(self, v) self._shown = v and true or false end end
+        if k == "SetAlpha" then return function(self, v) self._alpha = v end end
+        if k == "IsShown" then return function(self) return self._shown end end
+        if k == "Show" then return function(self) self._shown = true; local s = scripts[self] and scripts[self].OnShow; if s then s(self) end end end
+        if k == "Hide" then return function(self) self._shown = false end end
+        if k == "SetScript" then return function(self, n, f) scripts[self] = scripts[self] or {}; scripts[self][n] = f end end
+        if k == "GetScript" then return function(self, n) return scripts[self] and scripts[self][n] end end
+        if k == "GetChecked" then return function(self) return self._checked end end
+        if k == "SetChecked" then return function(self, v) self._checked = v end end
+        if k == "SetText" then return function(self, v) self._text = v end end
+        if k == "GetText" then return function(self) return self._text end end
+        if k == "SetTextColor" then return function(self, r, g, b) self._color = { r, g, b } end end
+        if k == "CreateTexture" or k == "CreateFontString" then return function() local r = Widget("region"); REGIONS[#REGIONS + 1] = r; return r end end
+        if k == "CreateAnimationGroup" then return function() return Widget("animgroup") end end
+        if k == "CreateAnimation" then return function() return Widget("anim") end end
+        if k == "IsPlaying" then return function() return false end end
+        if k == "GetPoint" then return function() return "CENTER", nil, "CENTER", 0, 0 end end
+        if k == "GetParent" then return function(self) return self._parent end end
+        if k == "SetParent" then return function(self, p) self._parent = p end end
+        if k == "RegisterEvent" or k == "RegisterUnitEvent" then
+            return function(self, e) self._events = self._events or {}; self._events[e] = true; return true end
+        end
+        return function() end
+    end
+    return setmetatable(w, mt)
+end
+
+local frames = {}
+function CreateFrame(kind, name, parent, template)
+    local f = Widget(kind)
+    f._parent = parent
+    frames[#frames + 1] = f
+    if name then _G[name] = f end
+    return f
+end
+
+UIParent = Widget("Frame")
+TargetFrame = Widget("Frame")
+TargetFrameTextureFrameName = Widget("FontString")
+function GetThreatStatusColor(s) return 1, 0.6, 0 end
+function UnitFactionGroup() return "Horde" end
+ZONE_NOW = "Orgrimmar"
+function GetRealZoneText() return ZONE_NOW end
+local SPELLS = { [100] = "Portal: Undercity", [101] = "Conjure Water", [102] = "Fireball" }
+function GetActionInfo(slot) return "spell", 99 + slot end
+function GetMacroSpell() return nil end
+function UnitName(u) if u == "NPC" then return TRADE_PARTNER end return "Mitch" end
+-- the trade window may give only a first name; party units give the full name
+PARTY_UNITS = {}
+function GetUnitName(u, full)
+    if u == "NPC" then return TRADE_PARTNER end
+    if u == "player" then return "Mitch Brindle" end
+    return PARTY_UNITS[u]
+end
+function UnitFullName(u) return GetUnitName(u, true), nil end
+function UnitExists(u) if u:find("^party") then return PARTY_UNITS[u] ~= nil end return true end
+function IsInRaid() return false end
+function UnitInParty(n) return PARTY and PARTY[n] or false end
+function Ambiguate(n) return (n:match("^[^%-]+")) end
+function FlashClientIcon() note("flash") end
+GameTooltip = Widget("GameTooltip")
+BackdropTemplateMixin = {}
+INVITES = {}
+C_PartyInfo = { InviteUnit = function(n) INVITES[#INVITES + 1] = n; note("invite " .. n) end }
+WHISPERS = {}
+WHO_SENT = {}
+SENT_CHAT = {}
+ADDON_SENT = {}
+C_ChatInfo = { SendChatMessage = function(t, ct, _, target) SENT_CHAT[#SENT_CHAT + 1] = ct .. (target and (":" .. target) or "") .. " " .. t end,
+               RegisterAddonMessagePrefix = function() return true end,
+               SendAddonMessage = function(prefix, text, ct, target) ADDON_SENT[#ADDON_SENT + 1] = prefix .. " " .. ct .. (target and (":" .. target) or "") .. " " .. text end }
+function IsInGuild() return true end
+ERR_TRADE_COMPLETE = "Trade complete."
+ERR_TRADE_CANCELLED = "Trade cancelled."
+ERR_TRADE_TOO_FAR = "Trade target is too far away."
+TRADE_MONEY, TRADE_PARTNER = 0, "Gruntor"
+function GetTargetTradeMoney() return TRADE_MONEY end
+function GetTradeTargetItemInfo(i) if i == 1 and TRADE_ITEM then return TRADE_ITEM, 1, 3 end end
+PARTY = {}
+WHO_RESULTS = {}
+C_FriendList = { SetWhoToUi = function() end, SendWho = function(f) WHO_SENT[#WHO_SENT + 1] = f end,
+                 GetNumWhoResults = function() return #WHO_RESULTS end, GetWhoInfo = function(i) return WHO_RESULTS[i] end }
+CHAT_FILTERS = {}
+function ChatFrame_AddMessageEventFilter(e, f) CHAT_FILTERS[#CHAT_FILTERS + 1] = f end
+EDITBOX = { Insert = function(_, t) WHISPERS[#WHISPERS] = WHISPERS[#WHISPERS] .. " | text: " .. t end }
+ChatFrameUtil = { OpenChat = function(t) WHISPERS[#WHISPERS + 1] = t; note("openchat " .. t) end,
+                  SendTell = function(name) WHISPERS[#WHISPERS + 1] = "whisper box aimed at [" .. name .. "]" end,
+                  GetActiveWindow = function() return EDITBOX end }
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) note("chat: " .. m) end }
+STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+SOUNDKIT = { RAID_WARNING = 1, TELL_MESSAGE = 2, READY_CHECK = 3, MAP_PING = 4 }
+PLAYED = {}
+Enum = { PowerType = { ComboPoints = 4 } }
+function PlaySound(id) PLAYED[#PLAYED + 1] = id end
+function GetTime() return 100 end
+function UnitClass() return "Warrior", "WARRIOR" end
+function UnitGUID() return "Player-1" end
+function UnitPower() return 0 end
+function UnitExists() return true end
+function UnitCanAttack() return true end
+function UnitIsDead() return false end
+function UnitIsDeadOrGhost() return false end
+function UnitAffectingCombat() return true end
+function UnitDetailedThreatSituation() return false, 1, 72.5, 72.5, 1000 end
+function InCombatLockdown() return false end
+function IsInGroup() return false end
+function issecretvalue() return false end
+function wipe(t) for k in pairs(t) do t[k] = nil end return t end
+unpack = unpack or table.unpack
+C_Timer = { After = function() end, NewTicker = function(_, f) f() return {} end }
+C_Spell = { GetSpellName = function(id) if SPELLS and SPELLS[id] then return SPELLS[id] end return type(id) == "string" and id or "Spell" .. tostring(id) end,
+            GetSpellTexture = function() return 12345 end }
+C_UnitAuras = { GetAuraDataBySpellName = function() return nil end }
+C_Secrets = { ShouldAurasBeSecret = function() return false end }
+C_Texture = { GetAtlasInfo = function() return {} end }
+C_AddOns = { GetAddOnMetadata = function(_, f) if f == "Version" then return "9.9.9" end end }
+
+for i = 1, 3 do local b = Widget("Button"); b.action = i; b._visible = true; _G["ActionButton" .. i] = b end
+local plates = { Widget("plate"), Widget("plate") }
+plates[1].namePlateUnitToken = "nameplate1"; plates[1].UnitFrame = { healthBar = Widget("bar") }
+plates[2].namePlateUnitToken = "nameplate2"; plates[2].UnitFrame = { HealthBar = Widget("bar") }
+C_NamePlate = {
+    GetNamePlates = function() return plates end,
+    GetNamePlateForUnit = function(u) if u == "nameplate2" then return plates[2] end return plates[1] end,
+}
+
+local category = { GetID = function() return 42 end }
+Settings = {
+    RegisterCanvasLayoutCategory = function(panel, name) Settings._panel = panel; return category end,
+    RegisterAddOnCategory = function() end,
+    OpenToCategory = function(id) note("opened settings " .. tostring(id)); Settings._panel:Show() end,
+}
+SlashCmdList = {}
+
+-- load files in TOC order with the shared private table
+local ns = {}
+local toc = io.open(addonDir .. "/" .. addonName .. ".toc"):read("*a")
+for file in toc:gmatch("\n([%w_]+%.lua)") do
+    local chunk = assert(loadfile(addonDir .. "/" .. file))
+    chunk(addonName, ns)
+end
+
+local function fire(event, ...)
+    for _, f in ipairs(frames) do
+        local s = scripts[f] and scripts[f].OnEvent
+        if s and f._events and f._events[event] then s(f, event, ...) end
+    end
+end
+
+-- Saved settings. Like the game: the addon's files have already run (with its saved
+-- variables still nil, as on a fresh install), and the saved values are filled in just
+-- before ADDON_LOADED. WFA_PRELOAD_SV is a file of settings an earlier version saved (an
+-- update test); without it this is a fresh install.
+local SV_NAMES = {}
+for line in toc:gmatch("## SavedVariables[%w]*:%s*([^\n]+)") do
+    for name in line:gmatch("[%w_]+") do SV_NAMES[#SV_NAMES + 1] = name end
+end
+local PRELOAD = os.getenv("WFA_PRELOAD_SV")
+if PRELOAD and PRELOAD ~= "" then
+    local saved = assert(loadfile(PRELOAD))()
+    local names = {}
+    for k, v in pairs(saved) do _G[k] = v; names[#names + 1] = k end
+    print("  update test: loaded settings saved by an earlier version (" .. table.concat(names, ", ") .. ")")
+else
+    for _, name in ipairs(SV_NAMES) do
+        assert(_G[name] == nil, "fresh install, but " .. name .. " was already set before ADDON_LOADED")
+    end
+end
+
+-- WFA_SAVE_SV: write the saved variables to a file (what the game would save at logout),
+-- for an update test of the next version. WFA_SAVE_AT says when: "login" (straight after
+-- logging in, settings as the version first writes them) or "session" (after every
+-- setting and command has been used).
+local SAVE, SAVE_AT = os.getenv("WFA_SAVE_SV"), os.getenv("WFA_SAVE_AT") or "session"
+local GENERIC_ONLY = os.getenv("WFA_GENERIC_ONLY") == "1"
+local function SaveSettings()
+    local function ser(v, indent, seen)
+        local t = type(v)
+        if t == "string" then return string.format("%q", v) end
+        if t == "number" or t == "boolean" then return tostring(v) end
+        if t ~= "table" or seen[v] then return "nil" end -- the game doesn't save functions either
+        seen[v] = true
+        local keys = {}
+        for k in pairs(v) do
+            if type(k) == "string" or type(k) == "number" then keys[#keys + 1] = k end
+        end
+        table.sort(keys, function(a, b)
+            if type(a) == type(b) then return a < b end
+            return type(a) == "number"
+        end)
+        local out = { "{\n" }
+        for _, k in ipairs(keys) do
+            local key = type(k) == "string" and string.format("[%q]", k) or "[" .. k .. "]"
+            out[#out + 1] = indent .. "  " .. key .. " = " .. ser(v[k], indent .. "  ", seen) .. ",\n"
+        end
+        out[#out + 1] = indent .. "}"
+        seen[v] = nil
+        return table.concat(out)
+    end
+    local f = assert(io.open(SAVE, "w"))
+    f:write("return {\n")
+    for _, name in ipairs(SV_NAMES) do
+        if _G[name] ~= nil then f:write(string.format("[%q] = ", name), ser(_G[name], "", {}), ",\n") end
+    end
+    f:write("}\n")
+    f:close()
+    print(string.format("%-20s SAVED  settings written for an update test (%s)", addonName, SAVE_AT))
+end
+
+fire("ADDON_LOADED", addonName)
+fire("PLAYER_LOGIN")
+fire("PLAYER_ENTERING_WORLD")
+fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+fire("UNIT_COMBAT", "nameplate1", "DODGE")
+fire("PLAYER_TARGET_CHANGED")
+fire("PLAYER_REGEN_DISABLED")
+fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 6673)
+fire("NAME_PLATE_UNIT_REMOVED", "nameplate2")
+fire("PLAYER_REGEN_ENABLED")
+fire("CHAT_MSG_CHANNEL", "LF port to UC pls", "Bob Ironhide")
+fire("CHAT_MSG_WHISPER", "WTB mage water", "Sue-Brightwater")
+fire("CHAT_MSG_SAY", "WTS portals 5s", "Mage Two")
+if SAVE and SAVE ~= "" and SAVE_AT == "login" then SaveSettings() do return end end
+
+if addonName == "MageServices" and not GENERIC_ONLY then
+    ns.HandleChat("LF port to UC pls", "Gruntor Stonehoof", "local")
+    ns.HandleChat("WTB mage water x40", "Lil Waters", "say")
+    ns.HandleChat("anyone port tb?", "Tauzan Mistrunner", "other")
+    ns.HandleChat("LF port from Thunder Bluff to Org", "Farseer Grimtotem", "other")
+    ns.HandleChat("LF port from tb to uc", "Walker-Dusk", "other")
+    print("  zone:", ns.MyZone())
+    for _, f in ipairs(frames) do
+        local req = rawget(f, "req")
+        if req and rawget(f, "label") and f._shown then
+            print(string.format("  row p=%d alpha=%s  %s", req.priority, tostring(rawget(f, "_alpha")), f.label._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+        end
+    end
+    local function rowsNow(tag)
+        local out = {}
+        for _, f in ipairs(frames) do
+            local req = rawget(f, "req")
+            if req and rawget(f, "label") and f._shown then out[#out + 1] = req.priority .. ":" .. req.display end
+        end
+        print("  " .. tag .. ": " .. table.concat(out, ", "))
+    end
+    ns.db.scope = "nearby"; ns.Refresh(); rowsNow("scope nearby")
+    ns.db.scope = "all"; ns.Refresh(); rowsNow("scope all")
+    local lit = {}
+    for _, f in ipairs(frames) do
+        if rawget(f, "ring") and f._shown then lit[#lit + 1] = "glow" end
+    end
+    for i = 1, 3 do end
+    -- click "?" on Tauzan (trade, unknown) then answer via a system line
+    local function rowFor(n) for _, f in ipairs(frames) do local r = rawget(f, "req"); if r and r.first == n and f._shown and rawget(f, "invite") then return f end end end
+    local r = rowFor("Tauzan"); scripts[r.where].OnClick(r.where)
+    print("  /who sent:", WHO_SENT[#WHO_SENT], " row now:", rowFor("Tauzan").label._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    local line = "|Hplayer:Tauzan-Mistrunner|h[Tauzan Mistrunner]|h: Level 40 Tauren Warrior <Bluff Boys> - Orgrimmar"
+    print("  chat filter hides lookup line:", tostring(CHAT_FILTERS[1](nil, "CHAT_MSG_SYSTEM", line)))
+    fire("CHAT_MSG_SYSTEM", line)
+    local t = rowFor("Tauzan")
+    print(string.format("  after /who: p=%d %s", t.req.priority, t.label._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    -- second lookup answered through the /who list instead
+    local b = rowFor("Bob"); scripts[b.where].OnClick(b.where)
+    WHO_RESULTS[1] = { fullName = "Bob Ironhide", area = "Durotar" }
+    fire("WHO_LIST_UPDATE")
+    local bb = rowFor("Bob")
+    print(string.format("  Bob after /who list: p=%d %s", bb.req.priority, bb.label._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    -- travel: Gruntor asked in Org's General channel, so after moving to UC he should drop to low
+    ZONE_NOW = "Undercity"; fire("ZONE_CHANGED_NEW_AREA")
+    local gz = rowFor("Gruntor")
+    print("  after travelling to UC:", MageServicesFrame.title._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""), "| Gruntor p=" .. gz.req.priority, gz.req.reason)
+    ZONE_NOW = ""; fire("PLAYER_ENTERING_WORLD")
+    print("  during loading screen:", MageServicesFrame.title._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    ZONE_NOW = "Orgrimmar"; fire("PLAYER_ENTERING_WORLD")
+    SlashCmdList.MAGESERVICES("zone tb")
+    print("  picked TB while in Org:", MageServicesFrame.title._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    SlashCmdList.MAGESERVICES("zone auto")
+    print("  back to auto:", MageServicesFrame.title._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    local cb = MageServicesCastButton
+    print("  portal button spell:", cb._attr and cb._attr.spell, " shown:", tostring(cb._shown))
+    local w = rowFor("Lil"); w:GetScript("OnMouseUp")(w)
+    print("  after clicking Lil's row:", cb._attr.spell)
+    -- can't-help checks: a mage who only knows Portal: Undercity and Conjure Water
+    do
+        local oldClass = UnitClass
+        UnitClass = function() return "Mage", "MAGE" end
+        IsPlayerSpell = function(id) return id == 11418 end
+        C_SpellBook = { FindSpellBookSlotForSpell = function(x) if x == "Portal: Undercity" or x == "Conjure Water" or x == 11418 then return 5 end return nil end }
+        ns.SpellsChanged()
+        ns.db.allFactions = true
+        ns.HandleChat("LF port to stormwind", "Alli Ance", "local")
+        ns.HandleChat("anyone port tb?", "Tauzan Mistrunner", "other")
+        ns.HandleChat("WTB water", "Thirsty Guy", "local")
+        ns.HandleChat("LF port to UC", "Under Guy", "local")
+        local function ranks()
+            local out = {}
+            for _, r in ipairs(ns.requests) do
+                if r.display == "Alli Ance" or r.display == "Tauzan Mistrunner" or r.display == "Thirsty Guy" or r.display == "Under Guy" then
+                    out[#out + 1] = r.display .. "=" .. r.priority .. (r.reason and (" (" .. r.reason .. ")") or "") .. (ns.IsHidden(r) and " HIDDEN" or "")
+                end
+            end
+            return table.concat(out, "; ")
+        end
+        print("  cant-help, defaults:", ranks())
+        ns.db.scope = "nearby"; ns.Refresh()
+        print("  cant-help, scope nearby:", ranks())
+        ns.db.scope = "here"; ns.Refresh()
+        print("  cant-help, scope here:", ranks())
+        print("  button spell now:", tostring(cb._attr.spell))
+        -- learn Thunder Bluff: SPELLS_CHANGED should un-hide nothing extra but rank TB normally
+        IsPlayerSpell = function(id) return id == 11418 or id == 11420 end
+        fire("SPELLS_CHANGED")
+        ns.Refresh()
+        print("  after learning TB, scope here:", ranks())
+        ns.db.scope = "nearby"; ns.Refresh()
+        print("  after learning TB:", ranks())
+        -- no spell API at all: never hide for spells
+        IsPlayerSpell = nil; C_SpellBook = nil; ns.SpellsChanged(); ns.Refresh()
+        print("  no spell API:", ranks())
+        UnitClass = oldClass; ns.SpellsChanged()
+        ns.db.scope = "all"; ns.db.allFactions = false
+        for _, n in ipairs({ "Alli Ance", "Tauzan Mistrunner", "Thirsty Guy", "Under Guy" }) do
+            for i = #ns.requests, 1, -1 do if ns.requests[i].display == n then table.remove(ns.requests, i) end end
+        end
+        ns.Refresh()
+    end
+    -- trades: paid in party, cancelled after leaving group, failed, no payment, stranger
+    local function doTrade(partner, money, item, ending)
+        TRADE_PARTNER, TRADE_MONEY, TRADE_ITEM = partner, money, item
+        fire("TRADE_SHOW"); fire("TRADE_MONEY_CHANGED"); fire("TRADE_ACCEPT_UPDATE", 1, 1)
+        if ending == "complete" then fire("UI_INFO_MESSAGE", 0, ERR_TRADE_COMPLETE)
+        elseif ending == "cancel" then fire("UI_ERROR_MESSAGE", 0, ERR_TRADE_CANCELLED)
+        else fire("UI_ERROR_MESSAGE", 0, ERR_TRADE_TOO_FAR) end
+        fire("TRADE_CLOSED")
+    end
+    PARTY_UNITS.party1 = "Gruntor-Stonehoof"; fire("GROUP_ROSTER_UPDATE")
+    doTrade("Gruntor Stonehoof", 15000, "Silk Cloth", "complete")   -- full name, in party
+    PARTY_UNITS.party1 = nil; fire("GROUP_ROSTER_UPDATE")
+    doTrade("Gruntor", 0, nil, "cancel")                           -- first name only, left group
+    doTrade("Lil-Waters", 5000, nil, "fail")                       -- hyphenated form
+    doTrade("Bob", 0, nil, "complete")                             -- first name only, unique customer
+    doTrade("Randomguy Nobody", 9999, nil, "complete")             -- not a customer
+    for _, m in ipairs(SENT_CHAT) do print("  sent:", m) end
+    doTrade("Lil Waters", 20000, nil, "complete")
+    for _, l in ipairs(ns.EarningsLines()) do print("  earnings:", l) end
+    print("  footer:", MageServicesFrame.footer._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    local g = rowFor("Gruntor")
+    print("  Gruntor row:", g.label._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    print("  glowing buttons:", #lit, " banner shown:", tostring(MageServicesBanner._shown), " edge flash:", tostring(MageServicesEdgeFlash._shown))
+end
+
+-- click Invite and Whisper on every live request row
+for _, f in ipairs(frames) do
+    local req = rawget(f, "req")
+    if req and rawget(f, "invite") then
+        scripts[f.invite].OnClick(f.invite)
+        scripts[f.whisper].OnClick(f.whisper)
+    end
+end
+
+-- compartment button
+local compartFn = _G[addonName .. "_OnAddonCompartmentClick"]
+assert(compartFn, "missing compartment function")
+compartFn()
+assert(Settings._panel, "settings panel not registered")
+assert(Settings._panel._shown, "settings panel did not open")
+
+-- press every control on the settings page, twice
+local function onPage(f)
+    local p = f._parent
+    for _ = 1, 4 do
+        if p == nil then return false end
+        if p == Settings._panel then return true end
+        p = rawget(p, "_parent")
+    end
+    return false
+end
+local pressed = 0
+for _, f in ipairs(frames) do
+    if onPage(f) and scripts[f] and scripts[f].OnClick then
+        scripts[f].OnClick(f); scripts[f].OnClick(f)
+        pressed = pressed + 1
+    end
+end
+
+-- open every dropdown menu and pick its last entry
+for _, f in ipairs(frames) do
+    local menu = rawget(f, "_menu")
+    if menu then
+        local radios, buttons = {}, {}
+        local root = { CreateRadio = function(_, label, isSel, setSel) radios[#radios + 1] = { label, isSel, setSel } end,
+                       CreateTitle = function() end, CreateDivider = function() end,
+                       CreateButton = function(_, label, fn) buttons[#buttons + 1] = { label, fn } end,
+                       CreateCheckbox = function(_, label, isSel, setSel) radios[#radios + 1] = { label, isSel, setSel } end,
+                       SetScrollMode = function() end }
+        menu(f, root)
+        local labels = {}
+        for _, r in ipairs(radios) do labels[#labels + 1] = r[1] end
+        for _, b in ipairs(buttons) do labels[#labels + 1] = "[" .. b[1] .. "]"; b[2]() end
+        if #radios > 0 then
+            radios[#radios][3]()
+            print("  dropdown:", table.concat(labels, ", "), " -> picked", radios[#radios][1], " selected now:", tostring(radios[#radios][2]()))
+        else
+            print("  menu:", table.concat(labels, ", "))
+        end
+    end
+end
+
+-- scroll the settings page with the wheel and check the bar range
+for _, f in ipairs(frames) do
+    local sc = scripts[f] and scripts[f].OnMouseWheel
+    if sc and f == Settings._panel then sc(f, -1) end
+end
+
+-- every slash command
+local key
+for k in pairs(SlashCmdList) do key = k end
+local slash = SlashCmdList[key]
+for _, cmd in ipairs({ "", "help", "test", "test", "size 30", "offset 20", "window 4", "sound", "sound",
+                       "time 15", "unlock", "lock", "reset", "left", "right", "gap 5", "colour blue",
+                       "colour pink", "bob", "enemies", "debug", "add lf summon", "list", "remove 1",
+                       "exclude ratchet", "excludes", "unexclude 1", "portmsg Hey {name}, port to {dest}?",
+                       "watermsg hi", "custommsg hi", "show", "zone", "zone tb", "zone auto", "zone crossroads", "receipts prefill", "receipts auto",
+                       "paidmsg Got {amount} from {name}", "testtrade", "testtrade failed", "testtrade cancelled", "sounds", "sound 3", "sound 99", "amount", "amount", "privatemsg Cheers {name}!", "theme light", "theme", "theme dark" }) do
+    slash(cmd)
+end
+
+-- click every button anywhere (request rows included)
+for _, f in ipairs(frames) do
+    if f ~= Settings._panel and scripts[f] and scripts[f].OnClick and not onPage(f) then
+        pcall(function() end)
+        scripts[f].OnClick(f)
+    end
+end
+
+if SAVE and SAVE ~= "" then SaveSettings() do return end end
+if GENERIC_ONLY then
+    print(string.format("%-20s OK  (load, settings page and every command, with changed settings)  controls pressed: %d", addonName, pressed))
+    do return end
+end
+if addonName == "MageServices" then
+    -- settings text boxes: save on focus lost, empty goes back to the default, Escape reverts
+    local boxes = {}
+    for _, f in ipairs(frames) do
+        if f._kind == "EditBox" and onPage(f) then boxes[#boxes + 1] = f end
+    end
+    local db = MageServicesDB
+    local eb = boxes[1]
+    eb:SetText("Yo {name}, {dest} from {zone}"); scripts[eb].OnEditFocusLost(eb)
+    print("  text boxes:", #boxes, " portMsg now:", db.portMsg)
+    eb:SetText("   "); scripts[eb].OnEditFocusLost(eb)
+    print("  emptied -> default:", db.portMsg == "Hi {name}, I can port you to {dest}. Sending you an invite now.")
+    eb:SetText("junk"); scripts[eb].OnEscapePressed(eb)
+    print("  escape reverts box:", eb._text == db.portMsg)
+
+    -- automatic replies
+    local function whispers()
+        local out = {}
+        for _, m in ipairs(SENT_CHAT) do if m:find("^WHISPER:") then out[#out + 1] = m end end
+        return out
+    end
+    local function newWhispers(before) local w = whispers(); local o = {}; for i = before + 1, #w do o[#o + 1] = w[i] end; return #w, table.concat(o, " || ") end
+    local n = #whispers()
+    db.autoReply = false
+    fire("CHAT_MSG_WHISPER", "can you port me to uc?", "Whis Perer")
+    local c, txt = newWhispers(n); print("  autoReply off:", c - n, txt); n = c
+    db.autoReply = true; db.chWhisper = false
+    fire("CHAT_MSG_WHISPER", "can you port me to uc?", "Auto Guy")
+    c, txt = newWhispers(n); print("  autoReply on (whispers unticked):", c - n, txt); n = c
+    fire("CHAT_MSG_WHISPER", "hello? port uc", "Auto Guy")
+    c, txt = newWhispers(n); print("  same player again at once:", c - n); n = c
+    local oldTime = GetTime; GetTime = function() return 100 + 6 * 60 end
+    fire("CHAT_MSG_WHISPER", "port uc still?", "Auto Guy")
+    c, txt = newWhispers(n); print("  same player after 6 min:", c - n); n = c
+    GetTime = oldTime
+    fire("CHAT_MSG_CHANNEL", "LF port to UC", "Trade Guy", nil, "2. Trade - City", nil, nil, nil, nil, "Trade - City")
+    c, txt = newWhispers(n); print("  trade post:", c - n); n = c
+    fire("CHAT_MSG_WHISPER", "wtb water pls", "Water Guy")
+    c, txt = newWhispers(n); print("  water whisper:", c - n, txt); n = c
+    -- can't help: a mage without Portal: Stormwind
+    local oldClass = UnitClass
+    UnitClass = function() return "Mage", "MAGE" end
+    IsPlayerSpell = function(id) return id == 11418 end
+    ns.SpellsChanged(); db.allFactions = true
+    fire("CHAT_MSG_WHISPER", "port to stormwind pls", "Sad Guy")
+    c, txt = newWhispers(n); print("  can't help:", c - n, txt); n = c
+    db.autoReplyCant = false
+    fire("CHAT_MSG_WHISPER", "port to stormwind pls", "Sad Gal")
+    c, txt = newWhispers(n); print("  can't help, cant-reply off:", c - n); n = c
+    UnitClass = oldClass; IsPlayerSpell = nil; ns.SpellsChanged(); db.allFactions = false; db.autoReplyCant = true
+    local tagged
+    for _, r in ipairs(ns.requests) do if r.display == "Auto Guy" then tagged = r.replied end end
+    print("  row marked replied:", tostring(tagged))
+    db.autoInvite = false
+    print("  invite warning:", (ns.ReplyWarning():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    print("  sample:", ns.SampleReply("Hi {name}, {dest}, I'm in {zone}", "port"))
+    db.autoReply = false; db.chWhisper = true
+end
+if addonName == "MageServices" then
+    local db = MageServicesDB
+    local function find(name) for _, r in ipairs(ns.requests) do if r.display == name then return r end end end
+    local function show(name)
+        local r = find(name)
+        if not r then return name .. "=(none)" end
+        return name .. "=" .. r.priority .. " (" .. tostring(r.reason) .. ")" .. (ns.IsHidden(r) and " HIDDEN" or "")
+    end
+    local function title() return (MageServicesFrame.title._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    print("  left paused by the settings-page button press:", tostring(ns.IsPaused()))
+    if ns.IsPaused() then ns.SetPaused(false) end
+    wipe(ns.requests)
+    db.scope = "all"
+
+    -- zone picked as Orgrimmar while standing in Durotar
+    local oldZone = ZONE_NOW
+    db.zone = "Orgrimmar"; ZONE_NOW = "Durotar"
+    fire("CHAT_MSG_CHANNEL", "LF port to UC", "Durotar Guy", nil, "1. General - Durotar", nil, nil, nil, nil, "General")
+    fire("CHAT_MSG_CHANNEL", "LF port to UC", "Org Guy", nil, "1. General - Orgrimmar", nil, nil, nil, nil, "General")
+    fire("CHAT_MSG_SAY", "anyone port uc?", "Say Guy")
+    print("  picked Org, standing in Durotar:", show("Durotar Guy"), ";", show("Org Guy"), ";", show("Say Guy"))
+    db.zone = "auto"; ZONE_NOW = "Orgrimmar"
+    fire("CHAT_MSG_SAY", "anyone port uc?", "Near Guy")
+    print("  in Org, say:", show("Near Guy"))
+
+    -- guildmates and friends: their zone comes from the lists
+    IsInGuild = function() return true end
+    GetNumGuildMembers = function() return 2 end
+    GetGuildRosterInfo = function(i)
+        if i == 1 then return "Guild Mate-Forever", "Member", 1, 60, "Warrior", "Orgrimmar", "", "", true end
+        return "Far Mate-Forever", "Member", 1, 60, "Rogue", "Undercity", "", "", true
+    end
+    C_FriendList = C_FriendList or {}
+    C_FriendList.GetNumFriends = function() return 1 end
+    C_FriendList.GetFriendInfoByIndex = function() return { name = "Pal Friend", connected = true, area = "Orgrimmar" } end
+    ns.RebuildRoster(true)
+    local trade = function(msg, who) fire("CHAT_MSG_CHANNEL", msg, who, nil, "2. Trade - City", nil, nil, nil, nil, "Trade - City") end
+    trade("LF port to UC", "Guild Mate-Forever")
+    trade("LF port to TB", "Far Mate-Forever")
+    trade("anyone port uc", "Pal Friend")
+    trade("LF port to UC", "Trade Stranger")
+    local names = {}
+    for _, r in ipairs(ns.requests) do names[#names + 1] = r.display .. "/" .. r.key end
+    print("  request names:", table.concat(names, ", "))
+    print("  guild/friends:", show("Guild Mate Forever"), ";", show("Far Mate Forever"), ";", show("Pal Friend"), ";", show("Trade Stranger"))
+    db.scope = "here"; ns.Refresh()
+    print("  scope here:", show("Trade Stranger"), " title:", title())
+    db.scope = "nearby"; ns.Refresh()
+    print("  scope nearby:", show("Trade Stranger"), ";", show("Far Mate Forever"))
+
+    -- pause
+    local sentBefore = #SENT_CHAT
+    db.autoReply = true
+    ns.SetPaused(true)
+    print("  paused: requests", #ns.requests, " charDB.paused", tostring(MageServicesCharDB.paused), " window shown", tostring(MageServicesFrame._shown), " title:", title())
+    fire("CHAT_MSG_WHISPER", "port me to uc pls", "Paused Whisper")
+    trade("LF port to UC", "Paused Trade")
+    print("  while paused: requests", #ns.requests, " whispers sent", #SENT_CHAT - sentBefore)
+    scripts[MageServicesFrame.close].OnClick(MageServicesFrame.close)
+    ns.Refresh()
+    print("  closed the paused bar, after refresh shown:", tostring(MageServicesFrame._shown))
+    scripts[MageServicesFrame.pause].OnClick(MageServicesFrame.pause)
+    trade("LF port to UC", "After Resume")
+    print("  resumed: paused", tostring(ns.IsPaused()), " picked up:", show("After Resume"))
+    db.autoReply = false
+    IsInGuild = function() return true end
+    C_FriendList.GetNumFriends = nil
+    GetNumGuildMembers = nil; GetGuildRosterInfo = nil
+    ns.RebuildRoster(true)
+    ZONE_NOW = oldZone
+    db.scope = "all"
+end
+if addonName == "MageServices" then
+    print("  invites:", table.concat(INVITES, ", "))
+    for _, w in ipairs(WHISPERS) do print("  whisper box:", w) end
+end
+-- Overpower Plates: a matched dodge lights the nameplate pulse, the action button and the screen icon
+if addonName == "OverpowerPlates" then
+    SPELLS[102] = "Overpower" -- ActionButton3 holds Overpower
+    local db = OverpowerPlatesDB
+    local function state(tag)
+        local plateGlow, barGlow, screen = 0, 0, "hidden"
+        for _, f in ipairs(frames) do
+            local g = rawget(f, "glow")
+            if g and rawget(f, "cd") and not rawget(f, "count") and f._shown and g._shown then plateGlow = plateGlow + 1 end
+            if rawget(f, "ring") and rawget(f, "fill") and f._shown then barGlow = barGlow + 1 end
+            if rawget(f, "count") and rawget(f, "label") and f._shown then screen = "shown" end
+        end
+        print(("  %s: pulsing plate icons %d, glowing Overpower buttons %d, screen icon %s"):format(tag, plateGlow, barGlow, screen))
+    end
+    local oldPower = UnitPower
+    db.screenIcon = true
+    UnitPower = function() return 1 end
+    fire("UNIT_COMBAT", "nameplate2", "DODGE")
+    fire("UNIT_POWER_UPDATE", "player")
+    state("after a dodge")
+    fire("UPDATE_SHAPESHIFT_FORM")
+    state("after a stance swap")
+    UnitPower = function() return 0 end
+    fire("UNIT_POWER_UPDATE", "player")
+    state("after Overpower is used")
+    db.screenIcon = false; db.barGlow = false; db.pulse = false
+    UnitPower = function() return 1 end
+    fire("UNIT_COMBAT", "nameplate1", "DODGE")
+    fire("UNIT_POWER_UPDATE", "player")
+    state("all three turned off")
+    UnitPower = function() return 0 end
+    fire("UNIT_POWER_UPDATE", "player")
+    db.barGlow = true; db.pulse = true
+    -- a client without GetActionInfo: the game's own slot search still finds the button
+    local oldInfo = GetActionInfo
+    GetActionInfo = nil
+    C_ActionBar = { FindSpellActionButtons = function(id) if id == 7384 then return { 3 } end return {} end }
+    db.screenIcon = false
+    UnitPower = function() return 1 end
+    fire("UNIT_COMBAT", "nameplate2", "DODGE")
+    fire("UNIT_POWER_UPDATE", "player")
+    state("no GetActionInfo, slot search only")
+    local n = #log
+    SlashCmdList.OVERPOWERPLATES("debug")
+    for i = n + 1, #log do print("   " .. log[i]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    UnitPower = function() return 0 end
+    fire("UNIT_POWER_UPDATE", "player")
+    GetActionInfo = oldInfo; C_ActionBar = nil
+    -- 2.1.1: a charge with no nameplate dodge (Bloodthrill, nameplates off)
+    db.screenIcon = true
+    local oldTime, t = GetTime, 5000
+    GetTime = function() return t end
+    UnitPower = function() return 1 end
+    fire("UNIT_POWER_UPDATE", "player")
+    state("charge with no dodge, at once")
+    t = t + 0.4; fire("UNIT_POWER_UPDATE", "player")
+    state("charge with no dodge, 0.4s later")
+    UnitPower = function() return 0 end
+    fire("UNIT_POWER_UPDATE", "player")
+    state("that Overpower used")
+    GetTime = oldTime
+    UnitPower = oldPower
+    SPELLS[102] = "Fireball"
+end
+if addonName == "KickTally" then
+    local db = KickTallyDB
+    local now = 100
+    local old = { GetTime = GetTime, After = C_Timer.After, UnitName = UnitName, UnitGUID = UnitGUID,
+                  IsInGroup = IsInGroup, UnitCanAttack = UnitCanAttack, secret = issecretvalue }
+    GetTime = function() return now end
+    local timers = {}
+    C_Timer.After = function(d, f) timers[#timers + 1] = { at = now + d, f = f } end
+    local function advance(dt)
+        now = now + dt
+        local ran = true
+        while ran do
+            ran = false
+            for i, t in ipairs(timers) do
+                if t.at <= now then table.remove(timers, i); t.f(); ran = true; break end
+            end
+        end
+    end
+    SPELLS[6552] = "Pummel"; SPELLS[1766] = "Kick"
+    local names = { player = "Mitch", party1 = "Grunk", party2 = "Sally", target = "Defias Pillager",
+                    nameplate1 = "Defias Pillager", nameplate2 = "Kobold Geomancer" }
+    UnitName = function(u) return names[u] end
+    UnitGUID = function(u) return "GUID-" .. u end
+    IsInGroup = function() return true end
+    UnitCanAttack = function(_, u) return u == "target" or u:find("^nameplate") ~= nil end
+    PARTY_UNITS = { party1 = "Grunk", party2 = "Sally" }
+    db.showWindow = true; db.groupOnly = false; db.total = {}
+    fire("GROUP_ROSTER_UPDATE")
+    fire("PLAYER_REGEN_DISABLED")
+    local function lastLog()
+        for i = #log, 1, -1 do
+            if not log[i]:find("debug:") then return (log[i]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+        end
+        return ""
+    end
+    local function counts()
+        local t = {}
+        for _, n in ipairs({ "Mitch", "Grunk", "Sally" }) do t[#t + 1] = n .. " " .. tostring(db.total[n] or 0) end
+        return table.concat(t, ", ")
+    end
+    local chatBefore = #SENT_CHAT
+    local function newChat()
+        local t = {}
+        for i = chatBefore + 1, #SENT_CHAT do t[#t + 1] = SENT_CHAT[i] end
+        chatBefore = #SENT_CHAT
+        return #t > 0 and table.concat(t, " | ") or "(nothing posted)"
+    end
+    local function state(label) print("  " .. label .. ": " .. counts() .. "  chat: " .. newChat()) end
+
+    -- 1. your Pummel lands: the interrupt shows on your target and its nameplate
+    fire("UNIT_SPELLCAST_SENT", "player", "Defias Pillager", "g1", 6552)
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g1", 6552)
+    advance(0.03)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "target", "c1", 102, nil, 1)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate1", "c1", 102, nil, 1)
+    advance(1)
+    state("your Pummel interrupts Fireball")
+    -- 2. a kick that interrupts nothing
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g2", 6552)
+    advance(1)
+    state("Pummel with nothing to stop"); print("     " .. lastLog())
+    -- 3. in combat the game hides party spells: Grunk's cast lands as a cast is interrupted
+    issecretvalue = function(v) return v == "SECRET" end
+    fire("UNIT_SPELLCAST_SUCCEEDED", "party1", "g3", "SECRET")
+    fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate2", "c3", "SECRET", "SECRET", 2)
+    advance(1)
+    state("Grunk's hidden cast + interrupt")
+    -- 4. a hidden cast half a second away from an interrupt: not a kick
+    fire("UNIT_SPELLCAST_SUCCEEDED", "party2", "g4", "SECRET")
+    advance(0.5)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate2", "c4", "SECRET", "SECRET", 2)
+    advance(1)
+    state("hidden cast 0.5s off")
+    -- 5. a readable spell that isn't a kick at the same moment: not a kick
+    issecretvalue = old.secret
+    fire("UNIT_SPELLCAST_SUCCEEDED", "party2", "g5", 102)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate2", "c5", 102, nil, 2)
+    advance(1)
+    state("Sally's Fireball as a cast stops")
+    -- 6. an enemy channel ending on its own
+    fire("UNIT_SPELLCAST_CHANNEL_STOP", "nameplate2", "c6", 102, nil, 2)
+    advance(1)
+    state("channel ends on its own")
+    -- 7. the game names the interrupter (Sally), out of combat style
+    fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate1", "c7", 102, "GUID-party2", 1)
+    advance(1)
+    state("interruptedBy names Sally")
+    -- 8. your Kick stops a channel
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g8", 1766)
+    fire("UNIT_SPELLCAST_CHANNEL_STOP", "nameplate1", "c8", 102, nil, 1)
+    advance(1)
+    state("your Kick stops a channel")
+    -- 9. dungeon combat: enemy name and spell hidden, nothing known about it
+    issecretvalue = function(v) return v == "SECRET" end
+    fire("PLAYER_TARGET_CHANGED"); fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    names.target = "SECRET"; names.nameplate1 = "SECRET"
+    fire("PLAYER_TARGET_CHANGED")
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g9", 6552)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "target", "c9", "SECRET", "SECRET", 1)
+    advance(1)
+    state("name and spell hidden"); print("     " .. lastLog())
+    -- 9b. the same, but its nameplate showed before the pull: the name was remembered
+    names.nameplate2 = "Scorching Elemental"
+    fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    names.nameplate2 = "SECRET"
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g9b", 6552)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate2", "c9b", "SECRET", "SECRET", 2)
+    advance(1)
+    state("name read before the pull")
+    -- 9c. no name, but it has a skull on it
+    GetRaidTargetIndex = function(u) return u == "target" and 8 or nil end
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g9c", 6552)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "target", "c9c", "SECRET", "SECRET", 1)
+    advance(1)
+    state("skull marker")
+    GetRaidTargetIndex = nil
+    names.target = "Defias Pillager"; names.nameplate1 = "Defias Pillager"; names.nameplate2 = "Kobold Geomancer"
+    fire("PLAYER_TARGET_CHANGED"); fire("NAME_PLATE_UNIT_ADDED", "nameplate1"); fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    issecretvalue = old.secret
+    -- 10. boss fight: chat locked, the kick goes to your own window
+    C_ChatInfo.InChatMessagingLockdown = function() return true end
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g10", 6552)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "target", "c10", 102, nil, 1)
+    advance(1)
+    state("chat locked (boss)"); print("     " .. lastLog())
+    C_ChatInfo.InChatMessagingLockdown = nil
+    -- 11. a mob that died mid-cast
+    UnitIsDead = function(u) return u == "nameplate2" end
+    fire("UNIT_SPELLCAST_SUCCEEDED", "party1", "g11", "SECRET")
+    issecretvalue = function(v) return v == "SECRET" end
+    fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate2", "c11", "SECRET", "SECRET", 2)
+    advance(1)
+    state("caster died mid-cast")
+    issecretvalue = old.secret
+    UnitIsDead = function() return false end
+    -- 12. report and the message template
+    SlashCmdList.KICKTALLY("report")
+    state("/kicks report")
+    print("     templates: " .. ns.Fill("Kicked {target} ({spell}) with {ability} #{count}", { target = "Bob", ability = "Kick", count = 2 })
+        .. " | " .. ns.Fill("Interrupted {target}'s {spell}!", {}))
+    -- 13. solo: auto has nowhere to post
+    IsInGroup = function() return false end
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g13", 6552)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "target", "c13", 102, nil, 1)
+    advance(1)
+    state("solo"); print("     " .. lastLog())
+    -- 13b. "Reset all data" asks, then clears everything
+    local shown = nil
+    StaticPopupDialogs = {}
+    StaticPopup_Show = function(name) shown = name; StaticPopupDialogs[name].OnAccept() end
+    ns.AskReset()
+    print("  reset all data (" .. tostring(shown) .. " confirmed): " .. counts())
+    StaticPopupDialogs, StaticPopup_Show = nil, nil
+    -- 14. resize the window from its corner: rows that fit, then scroll the rest
+    IsInGroup = function() return true end
+    local win, grip = KickTallyFrame, KickTallyFrame.grip
+    print("  state before resize: locked", db.locked, "collapsed", db.collapsed, "showWindow", db.showWindow, "grip", tostring(grip))
+    db.locked, db.collapsed = false, false
+    rawset(win, "GetWidth", function() return 300.4 end)
+    rawset(win, "GetHeight", function() return 100.2 end)
+    scripts[grip].OnMouseDown(grip, "LeftButton")
+    scripts[win].OnSizeChanged(win)
+    scripts[grip].OnMouseUp(grip)
+    local shown = {}
+    local function visible()
+        local t = {}
+        for _, f in ipairs(frames) do
+            if rawget(f, "who") and f._shown and f.name then t[#t + 1] = rawget(f.name, "_text") end
+        end
+        return table.concat(t, ", ")
+    end
+    print(("  resized to %dx%d: %d of %d players fit: %s"):format(db.width, db.height, win.fit, win.listSize, visible()))
+    scripts[win].OnMouseWheel(win, -1)
+    print("  scrolled down: " .. visible())
+    scripts[win].OnMouseWheel(win, 1)
+    print("  scrolled back: " .. visible())
+    -- 15. syncing with Grunk, who runs Kick Tally too
+    wipe(db.total); ns.SetTest(false); db.collapsed = false; db.height = 200
+    local sentBefore = #ADDON_SENT
+    local function sent()
+        local t = {}
+        for i = sentBefore + 1, #ADDON_SENT do if ADDON_SENT[i]:find("^KickTally") then t[#t + 1] = ADDON_SENT[i] end end
+        sentBefore = #ADDON_SENT
+        return #t > 0 and table.concat(t, " | ") or "(nothing)"
+    end
+    fire("GROUP_ROSTER_UPDATE"); advance(2.5)
+    print("  hello on joining:", sent())
+    fire("CHAT_MSG_ADDON", "KickTally", "H", "PARTY", "Grunk-Forever")
+    print("  Grunk says hello, we answer:", sent(), " synced:", tostring(ns.Synced().Grunk ~= nil))
+    issecretvalue = function(v) return v == "SECRET" end
+    fire("UNIT_SPELLCAST_SUCCEEDED", "party1", "s1", "SECRET")
+    fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate2", "s1c", "SECRET", "SECRET", 2)
+    advance(1)
+    issecretvalue = old.secret
+    state("Grunk's kick by timing (waits for his copy)")
+    fire("CHAT_MSG_ADDON", "KickTally", "C:1766:10", "PARTY", "Grunk-Forever")
+    fire("CHAT_MSG_ADDON", "KickTally", "K:1766:Kobold Geomancer:Lightning Bolt", "PARTY", "Grunk-Forever")
+    state("Grunk's copy sends it")
+    fire("UNIT_SPELLCAST_SENT", "player", "Defias Pillager", "s2", 6552)
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "s2", 6552)
+    fire("UNIT_SPELLCAST_INTERRUPTED", "target", "s2c", 102, nil, 1)
+    advance(1)
+    state("your Pummel"); print("     sent: " .. sent())
+    local cds = {}
+    for _, f in ipairs(frames) do
+        if rawget(f, "who") and f._shown and rawget(f, "cdText") and f.cdText._shown then cds[#cds + 1] = f.who .. " " .. f.cdText._text .. "s" end
+    end
+    print("  cooldowns on the rows:", table.concat(cds, ", "))
+    advance(11); ns.UpdateCooldowns()
+    cds = {}
+    for _, f in ipairs(frames) do
+        if rawget(f, "who") and f._shown and rawget(f, "cdText") and f.cdText._shown then cds[#cds + 1] = f.who end
+    end
+    print("  11s later, still cooling:", #cds > 0 and table.concat(cds, ", ") or "(none)")
+    -- boss fight: addon messages blocked, so Grunk is counted by timing again
+    C_ChatInfo.InChatMessagingLockdown = function() return true end
+    issecretvalue = function(v) return v == "SECRET" end
+    fire("UNIT_SPELLCAST_SUCCEEDED", "party1", "s3", "SECRET")
+    fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate2", "s3c", "SECRET", "SECRET", 2)
+    advance(1)
+    issecretvalue = old.secret
+    state("boss fight, Grunk by timing"); print("     sent: " .. sent())
+    C_ChatInfo.InChatMessagingLockdown = nil
+    PARTY_UNITS = { party2 = "Sally" }; names.party1 = nil
+    fire("GROUP_ROSTER_UPDATE")
+    print("  Grunk left, still synced:", tostring(ns.Synced().Grunk ~= nil))
+    GetTime, C_Timer.After, UnitName, UnitGUID, IsInGroup, UnitCanAttack, issecretvalue =
+        old.GetTime, old.After, old.UnitName, old.UnitGUID, old.IsInGroup, old.UnitCanAttack, old.secret
+end
+if addonName == "KillClock" then
+    local db = KillClockDB
+    local now = 100
+    local oldTime, oldSecret = GetTime, issecretvalue
+    GetTime = function() return now end
+    -- curves like the game's: step type holds each point's value until the next point
+    Enum.LuaCurveType = { Linear = 0, Step = 1 }
+    local function Curve()
+        local c = { pts = {} }
+        function c:SetType(t) self.type = t end
+        function c:ClearPoints() self.pts = {} end
+        function c:AddPoint(x, y) self.pts[#self.pts + 1] = { x, y } end
+        function c:Evaluate(x)
+            local p = self.pts
+            if x <= p[1][1] then return p[1][2] end
+            for i = #p, 1, -1 do if x >= p[i][1] then return p[i][2] end end
+        end
+        return c
+    end
+    C_CurveUtil = { CreateCurve = Curve }
+    local share, hidden = 1, true
+    UnitHealthPercent = function(unit, pred, curve)
+        if curve then
+            local v = curve:Evaluate(share)
+            return hidden and { secret = v } or v
+        end
+        return hidden and "SECRET" or share
+    end
+    issecretvalue = function(v) return v == "SECRET" or type(v) == "table" and v.secret ~= nil end
+    local function fmt(self, f, ...)
+        local args = { ... }
+        for i, a in ipairs(args) do if type(a) == "table" then args[i] = a.secret end end
+        self._text = string.format(f, unpack(args))
+    end
+    rawset(ns.text, "SetFormattedText", fmt)
+    rawset(ns.execText, "SetFormattedText", fmt)
+    rawset(ns.focusText, "SetFormattedText", fmt)
+    local function shown()
+        if not KillClockFrame._shown then return "(hidden)" end
+        local t = rawget(ns.text, "_text") or "?"
+        if ns.execText._shown then t = t .. "  [" .. (rawget(ns.execText, "_text") or "?") .. "]" end
+        return t
+    end
+    db.elites = false; db.label = false; db.minTime = 2
+    SlashCmdList.KILLCLOCK("lock")
+    if rawget(ns, "SetTest") then ns.SetTest(false) end
+    UnitIsDeadOrGhost = function() return false end
+    UnitCanAttack = function() return true end
+    UnitClassification = function() return "elite" end
+
+    fire("PLAYER_TARGET_CHANGED")
+    fire("PLAYER_REGEN_DISABLED")
+    ns.Update(); print("  just pulled: " .. shown())
+    fire("UNIT_HEALTH", "nameplate1")           -- its plate (nameplate1 is the target) starts losing health
+    now = now + 1; share = 0.95; ns.Update(); print("  1s in, 95%: " .. shown())
+    now = now + 9; share = 0.9; ns.Update(); print("  10s in, 90%: " .. shown() .. "  (expect 1:30)")
+    now = now + 20; share = 0.5; ns.Update(); print("  30s in, 50%: " .. shown() .. "  (expect 0:30, 20% in 0:18)")
+    now = now + 30; share = 0.25; ns.Update(); print("  60s in, 25%: " .. shown() .. "  (expect 0:20, 20% in 0:04)")
+    now = now + 0.5; share = 0.15; ns.Update(); print("  in execute range: " .. shown() .. "  (20% in 0:00)")
+    db.execute = false; now = now + 0.5; ns.Update(); print("  execute line off: " .. shown())
+    db.execute = true
+    now = now + 0.2; share = 0.9999; ns.Update(); print("  barely scratched: " .. shown() .. "  (capped at 20:00)")
+    now = now + 0.2; share = 0.0; ns.Update(); print("  0%: " .. shown())
+    db.label = true; share = 0.5; now = now + 1; ns.Update(); print("  with label: " .. shown())
+    db.label = false
+    -- readable health (no curves on the client): works it out directly
+    hidden = false; C_CurveUtil = nil; ns.BuildCurves(0, 1)
+    now = now + 1; ns.Update(); print("  no curves, readable 50%: " .. shown())
+    C_CurveUtil = { CreateCurve = Curve }; hidden = true
+    -- dead target, combat over
+    UnitIsDeadOrGhost = function() return true end; ns.Update(); print("  target dead: " .. shown())
+    UnitIsDeadOrGhost = function() return false end
+    fire("PLAYER_REGEN_ENABLED"); print("  combat over: " .. shown())
+    -- elites only
+    db.elites = true; UnitClassification = function() return "normal" end
+    fire("PLAYER_REGEN_DISABLED"); fire("UNIT_HEALTH", "target"); now = now + 5; share = 0.5
+    ns.Update(); print("  normal mob with elites-only: " .. shown())
+    db.elites = false; ns.Update(); print("  same mob, all mobs: " .. shown())
+    print(("  curve points: %d (the game allows 256)"):format(#ns.SAMPLES))
+    -- focus clock
+    db.focus = true
+    fire("UNIT_HEALTH", "focus"); now = now + 10; share = 0.5
+    ns.Update()
+    print("  focus clock: " .. (KillClockFocusFrame._shown and (rawget(ns.focusText, "_text") or "?") or "(hidden)"))
+    UnitIsUnit = function() return true end; ns.Update()
+    print("  focus is also the target: " .. (KillClockFocusFrame._shown and "shown" or "(hidden)"))
+    UnitIsUnit = nil; db.focus = false; ns.Update()
+    -- colours
+    SlashCmdList.KILLCLOCK("colour red"); print("  colour red ->", db.colour)
+    fire("PLAYER_REGEN_ENABLED")
+    GetTime, issecretvalue = oldTime, oldSecret
+end
+if addonName == "BattleShoutReminder" then
+    local old = { UnitClass = UnitClass, GetTime = GetTime, combat = UnitAffectingCombat, auras = C_UnitAuras,
+                  secrets = C_Secrets, group = IsInGroup, exists = UnitExists }
+    local now = 100
+    GetTime = function() return now end
+    local function kinds()
+        local out = {}
+        for _, s in ipairs(ns.lastShows or {}) do
+            local extra = ""
+            if s.kind == "party" then extra = "(" .. s.count .. ")" end
+            if s.kind == "expiring" then extra = "(" .. math.ceil(s.remaining) .. "s)" end
+            out[#out + 1] = s.b.key .. "=" .. s.kind .. extra
+        end
+        return #out > 0 and table.concat(out, " ") or "(nothing)"
+    end
+    local db = BattleShoutReminderDB
+    if ns.SetTest then ns.SetTest(false) end
+    -- warrior: Battle Shout only while fighting, timed from the cast in combat
+    local AURAS = {}
+    C_UnitAuras = { GetAuraDataBySpellName = function(u, name) return AURAS[u .. ":" .. name] end,
+                    GetAuraDataByIndex = function(_, i) return AURAS[i] end }
+    -- a level 60 warrior: the game only lists the top rank as known
+    IsPlayerSpell = function(id) return id == 25289 end
+    ns.Rebuild(); ns.Update()
+    print("  level 60 warrior (rank 7 only), fighting, no shout:", kinds())
+    IsPlayerSpell = function() return false end
+    C_SpellBook = { FindSpellBookSlotForSpell = function(n) if n == "Battle Shout" then return 12, 0 end end }
+    SPELLS[6673] = "Battle Shout"
+    ns.Rebuild(); ns.Update()
+    print("  warrior known only by name in the spellbook:", kinds())
+    C_SpellBook = nil
+    IsPlayerSpell = function(id) return id == 6673 end
+    ns.Rebuild(); ns.Update()
+    print("  warrior fighting, no shout:", kinds())
+    local secret = true
+    C_Secrets = { ShouldAurasBeSecret = function() return secret end }
+    local played = #PLAYED
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 6673)
+    print("  just cast it (in combat):", kinds())
+    now = 212; ns.Update()
+    print("  8s left:", kinds())
+    now = 221; ns.Update()
+    print("  ran out in combat:", kinds(), " sound:", #PLAYED > played)
+    UnitAffectingCombat = function() return false end
+    UnitExists = function(u) return u ~= "target" end
+    ns.Update()
+    print("  out of combat, no target:", kinds())
+    secret = false
+
+    -- mage: Arcane Intellect and Frost Armor out and about, party count
+    UnitClass = function() return "Mage", "MAGE" end
+    IsPlayerSpell = function(id) return id == 1459 or id == 168 end
+    SPELLS = { [1459] = "Arcane Intellect", [168] = "Frost Armor", [23028] = "Arcane Brilliance" }
+    ns.Rebuild()
+    AURAS["player:Frost Armor"] = { expirationTime = now + 1700, duration = 1800 }
+    ns.Update()
+    print("  mage, no Arcane Intellect:", kinds())
+    AURAS["player:Arcane Intellect"] = { expirationTime = now + 1790, duration = 1800 }
+    IsInGroup = function() return true end
+    AURAS["party1:Arcane Intellect"] = { expirationTime = now + 900, duration = 1800 }
+    AURAS["party2:Arcane Brilliance"] = { expirationTime = now + 900, duration = 1800 }
+    now = now + 3; ns.Update()
+    print("  two of four party members missing it:", kinds())
+    UnitClass = function(u) if u == "party3" then return "Warrior", "WARRIOR" end return "Mage", "MAGE" end
+    now = now + 3; ns.Update()
+    print("  one of those is a warrior (no mana):", kinds())
+    AURAS["player:Frost Armor"] = { expirationTime = now + 40, duration = 1800 }
+    now = now + 3; ns.Update()
+    print("  armor 40s left (long buff, 60s warning):", kinds())
+    IsResting = function() return true end
+    ns.Update()
+    print("  in a city:", kinds())
+    IsResting = nil
+    db.on.armor = false; ns.Update()
+    print("  armor turned off:", kinds())
+    db.on.armor = nil
+    IsInGroup = old.group
+
+    -- rogue: poisons on each weapon
+    UnitClass = function() return "Rogue", "ROGUE" end
+    IsPlayerSpell = function(id) return id == 2842 end
+    ns.Rebuild()
+    GetWeaponEnchantInfo = function() return true, 1800000, 0, 0, false, 0 end
+    local oldItem, oldInfo = GetInventoryItemID, C_Item
+    GetInventoryItemID = function(_, slot) if slot == 17 then return 1234 end end
+    C_Item = { GetItemInfoInstant = function() return 1234, "", "", "", 0, 2 end }
+    ns.Update()
+    print("  rogue, off-hand dagger has no poison:", kinds())
+    GetInventoryItemID = function() return nil end
+    ns.Update()
+    print("  no off-hand weapon:", kinds())
+    GetInventoryItemID, C_Item = oldItem, oldInfo
+
+    -- food and flask in a dungeon
+    db.consumables = true
+    IsInInstance = function() return true, "party" end
+    AURAS[1] = { name = "Well Fed", expirationTime = now + 900 }
+    ns.Update()
+    print("  dungeon, fed, no flask:", kinds())
+    db.consumables = false; IsInInstance = nil
+    GetWeaponEnchantInfo = nil
+
+    -- 1.3.x settings carry over
+    print("  durations learned:", db.durations.intellect, db.durations.armor)
+
+    UnitClass, GetTime, UnitAffectingCombat, C_UnitAuras, C_Secrets, UnitExists =
+        old.UnitClass, old.GetTime, old.combat, old.auras, old.secrets, old.exists
+    IsPlayerSpell, SPELLS = nil, nil
+    ns.Rebuild()
+end
+if addonName == "PlateThreat" then
+    local oldGroup, oldTime = IsInGroup, GetTime
+    local now = 500
+    GetTime = function() return now end
+    local THREAT = {}
+    UnitThreatSituation = function(_, u) return THREAT[u] end
+    IsInGroup = function() return true end
+    local w = PlateThreatWarning
+    local function shown() return w:IsShown() and w.text:GetText() or "(hidden)" end
+    local db = PlateThreatDB
+    db.role = "dps"
+    THREAT.nameplate1, THREAT.nameplate2 = 0, 0
+    ns.CheckAggro(); print("  dps, low threat:", shown())
+    local played = #PLAYED
+    THREAT.nameplate1 = 1
+    ns.CheckAggro(); print("  dps, above the tank:", shown(), " sound:", #PLAYED > played)
+    THREAT.nameplate1, THREAT.nameplate2 = 3, 2
+    now = now + 3; played = #PLAYED
+    ns.CheckAggro(); print("  dps, pulled two:", shown(), " sound:", #PLAYED > played)
+    IsInGroup = function() return false end
+    ns.CheckAggro(); print("  solo:", shown())
+    IsInGroup = function() return true end
+    db.role = "tank"
+    THREAT.nameplate1, THREAT.nameplate2 = 3, 3
+    ns.CheckAggro(); print("  tank, holding both:", shown())
+    THREAT.nameplate2 = 2
+    ns.CheckAggro(); print("  tank, someone close on one:", shown())
+    THREAT.nameplate2 = 0
+    ns.CheckAggro(); print("  tank, lost one:", shown())
+    do -- 1.6.0: the mob is marked on its plate
+        local marked = {}
+        for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+            local m = ns.Marker(plate)
+            if m and m:IsShown() then
+                local r = m.edges[1]._vc or m.edges[1].vertexColor
+                marked[#marked + 1] = plate.namePlateUnitToken
+            end
+        end
+        print("  marked plates:", #marked > 0 and table.concat(marked, ", ") or "(none)")
+    end
+    local oldName = UnitName
+    UnitName = function(u) return u == "nameplate2" and "Defias Thug" or "Someone" end
+    ns.CheckAggro(); print("  tank, lost one, named:", shown())
+    UnitName = function() error("secret") end
+    ns.CheckAggro(); print("  tank, lost one, name hidden:", shown())
+    UnitName = oldName
+    db.warnClose = false; THREAT.nameplate2 = 2
+    ns.CheckAggro(); print("  tank, close but early warning off:", shown())
+    db.warnClose = true
+    db.role = "auto"
+    GetShapeshiftFormID = function() return 18 end
+    print("  auto in Defensive Stance is tank:", ns.IsTank())
+    UnitGroupRolesAssigned = function() return "DAMAGER" end
+    print("  auto with a DPS group role is tank:", ns.IsTank())
+    -- 1.5.1: the stance bar, Righteous Fury, and no tank sign at all
+    GetShapeshiftFormID = function() return 0 end
+    GetNumShapeshiftForms = function() return 2 end
+    local ACTIVE = 2
+    GetShapeshiftFormInfo = function(i) return 1, i == ACTIVE, true, i == 1 and 2457 or 71 end
+    print("  Defensive Stance on the stance bar is tank:", ns.IsTank())
+    ACTIVE = 1
+    print("  Battle Stance with a DPS role is tank:", ns.IsTank())
+    GetNumShapeshiftForms, GetShapeshiftFormInfo = nil, nil
+    local oldAura = C_UnitAuras.GetPlayerAuraBySpellID
+    local oldCombat = UnitAffectingCombat; UnitAffectingCombat = function() return false end
+    C_UnitAuras.GetPlayerAuraBySpellID = function(id) if id == 25780 then return { spellId = id } end end
+    fire("UNIT_AURA", "player")
+    C_UnitAuras.GetPlayerAuraBySpellID = function() return nil end
+    UnitAffectingCombat = function() return true end
+    fire("UNIT_AURA", "player")
+    print("  paladin with Righteous Fury, buffs hidden in combat, is tank:", ns.IsTank())
+    THREAT.nameplate1, THREAT.nameplate2 = 3, 3; warn = nil
+    ns.CheckAggro(); print("  holding both as a paladin tank:", shown())
+    UnitAffectingCombat = function() return false end; fire("PLAYER_REGEN_ENABLED")
+    UnitAffectingCombat = oldCombat
+    print("  Righteous Fury dropped, out of combat, is tank:", ns.IsTank())
+    C_UnitAuras.GetPlayerAuraBySpellID = oldAura
+    UnitGroupRolesAssigned, GetShapeshiftFormID, UnitThreatSituation = nil, nil, nil
+    IsInGroup, GetTime = oldGroup, oldTime
+end
+if addonName == "MageServices" then
+    -- 2.0.0: invite everyone going to the same city, rune counts, tidy the group after a portal
+    local strip = function(x) return (tostring(x):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    wipe(ns.requests); ns.db.scope = "all"; ns.db.autoInvite = false
+    if ns.SetPaused then ns.SetPaused(false) end
+    ns.HandleChat("LF port to UC pls", "Ada Lovelock", "local")
+    ns.HandleChat("anyone port undercity", "Bram Stoker", "local")
+    ns.HandleChat("LF portal to UC", "Cass Wren", "local")
+    ns.HandleChat("anyone port tb?", "Dov Tauren", "local")
+    ns.Refresh()
+    local allRow
+    for _, f in ipairs(frames) do
+        if rawget(f, "all") and f._shown and f.req and f.req.display == "Bram Stoker" then allRow = f end
+    end
+    print("  'All' button on an Undercity row:", allRow and allRow.all._shown, allRow and allRow.all.text._text)
+    local tbRow
+    for _, f in ipairs(frames) do
+        if rawget(f, "all") and f._shown and f.req and f.req.display == "Dov Tauren" then tbRow = f end
+    end
+    print("  'All' button on the lone TB row:", tbRow and tostring(tbRow.all._shown))
+    local before = #INVITES
+    scripts[allRow.all].OnClick(allRow.all)
+    local got = {}
+    for i = before + 1, #INVITES do got[#got + 1] = INVITES[i] end
+    print("  invited:", table.concat(got, ", "))
+    -- someone already in the group is skipped
+    PARTY_UNITS.party1 = "Ada Lovelock"; fire("GROUP_ROSTER_UPDATE")
+    ns.Refresh()
+    print("  with Ada grouped, button says:", allRow.all.text._text)
+
+    -- runes
+    local RUNES = { [17031] = 12, [17032] = 6 }
+    C_Item = C_Item or {}
+    local oldCount = C_Item.GetItemCount
+    C_Item.GetItemCount = function(id) return RUNES[id] or 0 end
+    local oldIPS = IsPlayerSpell
+    IsPlayerSpell = function(id) return id == 11418 or id == 3563 end
+    SPELLS = SPELLS or {}
+    SPELLS[11418] = "Portal: Undercity"
+    ns.db.runeLow = 5; ns.db.portalRunes = nil
+    ns.CheckRunes()
+    print("  footer runes:", strip(MageServicesFrame.runes._text))
+    local chatBefore = #log
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 11418)
+    RUNES[17032] = 4
+    fire("BAG_UPDATE_DELAYED")
+    print("  after a portal used one: seen using runes =", ns.db.portalRunes, " warning:", strip(log[#log] or ""):sub(1, 60), " footer:", strip(MageServicesFrame.runes._text))
+    local n = #log
+    fire("BAG_UPDATE_DELAYED")
+    print("  warned only once:", #log == n)
+    ns.db.runeCount = false; ns.UpdateRunes(); print("  rune counts off:", MageServicesFrame.runes._shown)
+    ns.db.runeCount = true
+
+    -- after the portal: Ada (invited) goes through, Eve (a friend, never asked) stays
+    ns.db.kickAfterPort = true
+    PARTY_UNITS.party2 = "Eve Friend"; fire("GROUP_ROSTER_UPDATE")
+    local visible = { party1 = true, party2 = true }
+    UnitIsVisible = function(u) return visible[u] end
+    UnitIsGroupLeader = function() return true end
+    local kicked = {}
+    C_PartyInfo.UninviteUnit = function(name) kicked[#kicked + 1] = name end
+    ns.invited[ns.NameKey("Ada Lovelock")] = GetTime()
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 11418)
+    ns.CheckGroup(); print("  both still here:", #kicked)
+    visible.party1, visible.party2 = false, false
+    ns.CheckGroup(); print("  both gone from view, removed:", table.concat(kicked, ", "))
+    ns.db.kickAfterPort = false
+
+    C_Item.GetItemCount = oldCount; IsPlayerSpell = oldIPS
+    UnitIsVisible, UnitIsGroupLeader, C_PartyInfo.UninviteUnit = nil, nil, nil
+    PARTY_UNITS.party1, PARTY_UNITS.party2 = nil, nil; fire("GROUP_ROSTER_UPDATE")
+    wipe(ns.requests); ns.Refresh()
+
+    -- 2.1.0: Advertise
+    local oldTime, oldClass = GetTime, UnitClass
+    local now = 5000
+    GetTime = function() return now end
+    UnitFactionGroup = function() return "Horde" end
+    IsPlayerSpell = function(id) return id == 11418 or id == 11420 end
+    C_SpellBook = { FindSpellBookSlotForSpell = function(x) if x == "Portal: Undercity" or x == "Portal: Thunder Bluff" or x == "Conjure Water" or x == 11418 or x == 11420 then return 5 end return nil end }
+    ns.SpellsChanged()
+    ZONE_NOW = "Orgrimmar"
+    ns.db.adChannel = "trade"
+    ns.db.adMsg = ns.defaults.adMsg
+    print("  advert: " .. ns.FillAd(ns.db.adMsg))
+    local n0 = #ns.requests
+    ns.HandleChat(ns.FillAd(ns.db.adMsg), "Other Mage", "local")
+    print("  another mage's Mage Services lists it as a request: " .. tostring(#ns.requests > n0))
+    GetChannelList = function() return 1, "General - Orgrimmar", false, 2, "Trade - City", false end
+    local before = #SENT_CHAT
+    SlashCmdList.MAGESERVICES("ad")
+    print("  posted: " .. (SENT_CHAT[before + 1] or "(nothing)"))
+    now = now + 60
+    SlashCmdList.MAGESERVICES("ad")
+    print("  a minute later: " .. (SENT_CHAT[before + 2] or "(nothing)") .. " / " .. strip(log[#log] or ""))
+    print("  button says: " .. MageServicesFrame.ad.text._text)
+    now = now + 200
+    ns.db.adChannel = "general"; SlashCmdList.MAGESERVICES("ad")
+    print("  in General: " .. (SENT_CHAT[before + 2] or "(nothing)"))
+    now = now + 200
+    GetChannelList = function() return 1, "General - Durotar", false end
+    ns.db.adChannel = "trade"; SlashCmdList.MAGESERVICES("ad")
+    print("  no Trade here: " .. strip(log[#log] or ""))
+    -- idle bar
+    wipe(ns.requests); ns.db.idleBar = false; ns.Refresh()
+    print("  no requests, idle bar off: window " .. tostring(MageServicesFrame._shown))
+    ns.db.idleBar = true; ns.Refresh()
+    print("  no requests, idle bar on: window " .. tostring(MageServicesFrame._shown))
+    scripts[MageServicesFrame.close].OnClick(MageServicesFrame.close); ns.Refresh()
+    print("  closed with x: window " .. tostring(MageServicesFrame._shown))
+    ns.db.idleBar = false
+    GetTime = oldTime; IsPlayerSpell, C_SpellBook, GetChannelList = nil, nil, nil; ns.SpellsChanged()
+end
+if addonName == "TargetArrow" then
+    local db = TargetArrowDB
+    local function arrows()
+        return ("main %s on %s, second %s on %s"):format(
+            ns.main.frame._shown and "shown" or "hidden", tostring(ns.main.plate and ns.main.plate.namePlateUnitToken),
+            ns.second.frame._shown and "shown" or "hidden", tostring(ns.second.plate and ns.second.plate.namePlateUnitToken))
+    end
+    db.second = "off"; ns.Update(); print("  second arrow off: " .. arrows())
+    GetRaidTargetIndex = function(u) if u == "nameplate2" then return 8 end end
+    SlashCmdList.TARGETARROW("marker skull"); print("  skull on nameplate2: " .. arrows())
+    GetRaidTargetIndex = function(u) if u == "nameplate1" then return 8 end end
+    ns.Update(); print("  skull moved to your target: " .. arrows())
+    SlashCmdList.TARGETARROW("focus"); print("  focus (same mob as target): " .. arrows(), db.second)
+    SlashCmdList.TARGETARROW("second purple"); print("  second colour:", db.secondColour)
+    GetRaidTargetIndex = nil; db.second = "off"; ns.Update()
+end
+if addonName == "OverpowerPlates" then
+    -- 2.0.0 Proc Plates: Revenge, Riposte, Counterattack, Mongoose Bite
+    local oldTime = GetTime
+    local now = 300
+    GetTime = function() return now end
+    local f = ProcPlatesReactiveFrame
+    local function up()
+        local out = {}
+        for _, c in ipairs(frames) do
+            if c._parent == f and c._shown and rawget(c, "name") then out[#out + 1] = c.name._text end
+        end
+        return f._shown and (#out > 0 and table.concat(out, ", ") or "(frame, no icons)") or "(hidden)"
+    end
+    local USABLE = nil
+    C_Spell.IsSpellUsable = function() return USABLE end
+    IsPlayerSpell = function(id) return id == 6572 end
+    fire("SPELLS_CHANGED")
+    fire("UNIT_COMBAT", "player", "DODGE", "", 0, 1); print("  warrior dodges (usable unknown): " .. up())
+    now = now + 6; ns.UpdateReactive(); print("  6s later: " .. up())
+    USABLE = false
+    fire("UNIT_COMBAT", "player", "BLOCK", "", 0, 1); print("  blocks, Revenge on cooldown: " .. up())
+    USABLE = true; ns.UpdateReactive(); print("  cooldown over: " .. up())
+    now = now + 6; ns.UpdateReactive()
+    fire("UNIT_COMBAT", "player", "WOUND", "BLOCK_REDUCED", 50, 1); print("  partly blocked hit: " .. up())
+    now = now + 6; ns.UpdateReactive()
+    ns.db.reactOff.revenge = true
+    fire("UNIT_COMBAT", "player", "PARRY", "", 0, 1); print("  Revenge turned off: " .. up())
+    ns.db.reactOff.revenge = nil
+    -- rogue
+    UnitClass = function() return "Rogue", "ROGUE" end
+    IsPlayerSpell = function(id) return id == 14251 end
+    fire("SPELLS_CHANGED"); USABLE = nil
+    fire("UNIT_COMBAT", "player", "DODGE", "", 0, 1); print("  rogue dodges: " .. up())
+    fire("UNIT_COMBAT", "player", "PARRY", "", 0, 1); print("  rogue parries: " .. up())
+    now = now + 6; ns.UpdateReactive()
+    -- hunter
+    UnitClass = function() return "Hunter", "HUNTER" end
+    IsPlayerSpell = function(id) return id == 1495 or id == 19306 end
+    fire("SPELLS_CHANGED")
+    USABLE = nil
+    fire("UNIT_COMBAT", "target", "DODGE", "", 0, 1); print("  hunter's target dodges, game won't confirm: " .. up())
+    USABLE = true
+    fire("UNIT_COMBAT", "target", "DODGE", "", 0, 1); print("  target dodges, game confirms: " .. up())
+    fire("UNIT_COMBAT", "player", "PARRY", "", 0, 1); print("  and the hunter parries: " .. up())
+    for _, line in ipairs(ns.ReactiveDebug()) do print("     debug: " .. line) end
+    fire("PLAYER_REGEN_ENABLED"); print("  combat over: " .. up())
+    UnitClass = function() return "Warrior", "WARRIOR" end
+    IsPlayerSpell, C_Spell.IsSpellUsable = nil, nil
+    fire("SPELLS_CHANGED")
+    GetTime = oldTime
+    -- 2.1.0: hands over to Proc City 1.4.0+
+    print("  Proc City not installed, takes over:", tostring(ns.ProcCityTakesOver()))
+    C_AddOns.IsAddOnLoaded = function(n) return n == "ProcCity" end
+    print("  Proc City 9.9.9 installed, takes over:", tostring(ns.ProcCityTakesOver()))
+    local oldMeta = C_AddOns.GetAddOnMetadata
+    C_AddOns.GetAddOnMetadata = function(_, f) if f == "Version" then return "1.3.0" end end
+    print("  old Proc City 1.3.0 installed, takes over:", tostring(ns.ProcCityTakesOver()))
+    C_AddOns.GetAddOnMetadata, C_AddOns.IsAddOnLoaded = oldMeta, nil
+end
+if addonName == "KickTally" then
+    -- a kick whose Forever ID isn't in the list is still known by its name
+    SPELLS[999001] = "Pummel"
+    local info = ns.KickInfo(999001)
+    print("  unlisted Pummel ID by name:", info and info.name, info and info.kind, " unknown spell:", tostring(ns.KickInfo(999002)))
+    SPELLS[999001] = nil
+end
+-- Proc City 2.0: Overpower, Revenge, Victory Rush; buffs no longer tracked
+if addonName == "ProcCity" then
+    local now = 3000
+    local oldTime, oldKnown, oldUsable, oldPower = GetTime, IsPlayerSpell, C_Spell and C_Spell.IsSpellUsable, UnitPower
+    GetTime = function() return now end
+    local USABLE = { [11601] = false, [402927] = false }
+    IsPlayerSpell = function(id) return id == 11585 or id == 11601 or id == 402927 end
+    C_Spell = C_Spell or {}
+    C_Spell.IsSpellUsable = function(id) return USABLE[id] end
+    local function row()
+        local out = {}
+        for key in pairs(ns.Active()) do out[#out + 1] = key end
+        table.sort(out)
+        return #out > 0 and table.concat(out, ", ") or "(none)"
+    end
+    print("  retired buff settings cleared:", tostring(ProcCityDB.learnedIDs == nil and ProcCityDB.procIcons == nil))
+    fire("PLAYER_LOGIN")
+    fire("SPELLS_CHANGED")
+    -- Revenge after you dodge
+    USABLE[11601] = true
+    fire("UNIT_COMBAT", "player", "DODGE")
+    now = now + 0.1; fire("SPELL_UPDATE_USABLE")
+    print("  you dodge, Revenge usable:", row())
+    USABLE[11601] = false
+    now = now + 1; fire("SPELL_UPDATE_USABLE")
+    print("  Revenge used:", row())
+    -- Victory Rush after a kill
+    fire("SPELL_UPDATE_USABLE")
+    USABLE[402927] = true
+    now = now + 0.1; fire("SPELL_UPDATE_USABLE")
+    print("  after a kill, Victory Rush:", row())
+    USABLE[402927] = false
+    now = now + 1; fire("SPELL_UPDATE_USABLE")
+    print("  Victory Rush used:", row())
+    -- Overpower charge (no nameplate): shows after the match window
+    local POINTS = 0
+    UnitPower = function() return POINTS end
+    fire("UNIT_POWER_UPDATE", "player")
+    POINTS = 1; fire("UNIT_POWER_UPDATE", "player")
+    now = now + 0.4; fire("UNIT_POWER_UPDATE", "player")
+    print("  Overpower charge:", row())
+    POINTS = 0; fire("UNIT_POWER_UPDATE", "player")
+    print("  Overpower used:", row())
+    -- turning one off from the settings page
+    SlashCmdList.PROCCITY("off revenge")
+    USABLE[11601] = true
+    fire("UNIT_COMBAT", "player", "PARRY"); now = now + 0.1; fire("SPELL_UPDATE_USABLE")
+    print("  Revenge turned off, you parry:", row())
+    SlashCmdList.PROCCITY("on revenge"); USABLE[11601] = false; fire("SPELL_UPDATE_USABLE")
+    SlashCmdList.PROCCITY("test")
+    print("  test icons:", row())
+    SlashCmdList.PROCCITY("test")
+    GetTime, IsPlayerSpell, C_Spell.IsSpellUsable, UnitPower = oldTime, oldKnown, oldUsable, oldPower
+end
+-- Proc City 2.1: procs seen through your spells, and spells the game lights up
+if addonName == "ProcCity" then
+    local oldClass, oldInfo, oldCost, oldKnown, oldName = UnitClass, C_Spell.GetSpellInfo, C_Spell.GetSpellPowerCost, IsPlayerSpell, C_Spell.GetSpellName
+    local SP = { Frostbolt = { id = 116, cast = 2500, cost = 300 }, Fireball = { id = 133, cast = 3000, cost = 400 },
+                 Pyroblast = { id = 11366, cast = 6000, cost = 500 }, ["Arcane Missiles"] = { id = 5143, cast = 0, cost = 350 } }
+    local BYID = {}
+    for name, v in pairs(SP) do v.name = name; BYID[v.id] = v end
+    C_Spell.GetSpellInfo = function(x)
+        local v = SP[x] or BYID[x]
+        if not v then return nil end
+        return { name = v.name, spellID = v.id, castTime = v.cast, iconID = 1000 + v.id }
+    end
+    C_Spell.GetSpellName = function(id) local v = BYID[id] return v and v.name end
+    C_Spell.GetSpellPowerCost = function(id) local v = BYID[id] return v and { { cost = v.cost, type = 0 } } or {} end
+    IsPlayerSpell = function(id) return BYID[id] ~= nil end
+    UnitClass = function() return "Mage", "MAGE" end
+    fire("PLAYER_ENTERING_WORLD"); fire("PLAYER_LOGIN")
+    local function row()
+        local out = {}
+        for key in pairs(ns.Active()) do out[#out + 1] = key end
+        table.sort(out)
+        return #out > 0 and table.concat(out, ", ") or "(none)"
+    end
+    ns.UpdateSignals()
+    print("  mage, nothing up:", row())
+    SP.Frostbolt.cost, SP.Fireball.cost, SP.Pyroblast.cost = 0, 0, 0
+    ns.UpdateSignals()
+    print("  Clearcasting (spells cost nothing):", row())
+    SP.Frostbolt.cost, SP.Fireball.cost, SP.Pyroblast.cost = 300, 400, 500
+    ns.UpdateSignals()
+    print("  Clearcasting used:", row())
+    do -- 2.2.2: an event flags a change, the check runs on the next 0.1 s tick
+        SP.Frostbolt.cost, SP.Fireball.cost, SP.Pyroblast.cost = 0, 0, 0
+        fire("SPELL_UPDATE_USABLE")
+        local before = row()
+        for f, s in pairs(scripts) do if s.OnUpdate then s.OnUpdate(f, 0.11) end end
+        print("  event, before the next tick:", before, " after it:", row())
+        fire("UNIT_SPELLCAST_SUCCEEDED", "raid7", "x", 1)
+        print("  someone else's cast doesn't trigger a check")
+        SP.Frostbolt.cost, SP.Fireball.cost, SP.Pyroblast.cost = 300, 400, 500
+        ns.UpdateSignals()
+    end
+    SP.Frostbolt.cast = 0; SP.Fireball.cast = 0; SP.Pyroblast.cast = 0
+    ns.UpdateSignals()
+    print("  Presence of Mind (instant):", row())
+    SP.Frostbolt.cast, SP.Fireball.cast, SP.Pyroblast.cast = 2500, 3000, 6000
+    SP.Pyroblast.cast = 4500; ns.UpdateSignals()
+    print("  Heating Up (Pyroblast faster, Fireball normal):", row())
+    SP.Fireball.cast = 2250; SP.Frostbolt.cast = 1875; ns.UpdateSignals()
+    print("  everything 25% faster (haste, not Heating Up):", row())
+    SP.Fireball.cast, SP.Frostbolt.cast, SP.Pyroblast.cast = 3000, 2500, 6000; ns.UpdateSignals()
+    SP["Arcane Missiles"].cost = 100; ns.UpdateSignals()
+    print("  Missile Barrage (Arcane Missiles cheaper):", row())
+    SP["Arcane Missiles"].cost = 350; ns.UpdateSignals()
+    -- the game lights up a spell Proc City doesn't know about
+    SP["Ice Lance"] = { id = 30455, cast = 0, cost = 100, name = "Ice Lance" }; BYID[30455] = SP["Ice Lance"]
+    fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 30455)
+    local a = ns.Active()["glow:30455"]
+    print("  game lights Ice Lance:", row(), " shown as", a and a.proc.name, a and a.icon)
+    fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 30455)
+    print("  light goes out:", row())
+    UnitClass, C_Spell.GetSpellInfo, C_Spell.GetSpellPowerCost, IsPlayerSpell, C_Spell.GetSpellName = oldClass, oldInfo, oldCost, oldKnown, oldName
+    fire("PLAYER_ENTERING_WORLD"); fire("PLAYER_LOGIN")
+end
+-- Proc City 2.2: abilities your target is weak to
+if addonName == "ProcCity" then
+    local old = { C_Spell.GetSpellInfo, IsPlayerSpell, UnitCreatureType, UnitCanAttack, UnitExists, UnitIsDead }
+    C_Spell.GetSpellInfo = function(x) if x == "Spearing Strike" then return { name = x, spellID = 1300001, castTime = 0, iconID = 555 } end end
+    IsPlayerSpell = function(id) return id == 1300001 end
+    local TYPE = "Humanoid"
+    UnitExists = function() return true end
+    UnitCanAttack = function() return true end
+    UnitIsDead = function() return false end
+    UnitCreatureType = function() return TYPE end
+    fire("PLAYER_LOGIN"); fire("SPELLS_CHANGED")
+    local function row()
+        local out = {}
+        for key in pairs(ns.Active()) do out[#out + 1] = key end
+        table.sort(out)
+        return #out > 0 and table.concat(out, ", ") or "(none)"
+    end
+    fire("PLAYER_TARGET_CHANGED")
+    print("  warrior targeting a Humanoid:", row())
+    TYPE = "Dragonkin"; fire("PLAYER_TARGET_CHANGED")
+    local a = ns.Active().spearingstrike
+    print("  targeting a Dragonkin:", row(), " icon", a and a.icon)
+    TYPE = "Giant"; fire("PLAYER_TARGET_CHANGED")
+    print("  targeting a Giant:", row())
+    UnitIsDead = function() return true end; fire("UNIT_HEALTH", "target")
+    print("  Giant dies:", row())
+    UnitIsDead = function() return false end
+    UnitCanAttack = function() return false end; TYPE = "Dragonkin"; fire("PLAYER_TARGET_CHANGED")
+    print("  friendly Dragonkin:", row())
+    -- 2.2.1: on cooldown it stays tracked but doesn't light up
+    UnitCanAttack = function() return true end; fire("PLAYER_TARGET_CHANGED")
+    local CD = { isActive = false, isOnGCD = false, isEnabled = true }
+    local oldCD = C_Spell.GetSpellCooldown
+    C_Spell.GetSpellCooldown = function() return CD end
+    local p = ns.Active().spearingstrike.proc
+    print("  off cooldown, ready:", ns.Ready(p))
+    CD.isActive, CD.isOnGCD = true, true; fire("SPELL_UPDATE_COOLDOWN")
+    print("  global cooldown only, ready:", ns.Ready(p))
+    CD.isActive, CD.isOnGCD = true, false; fire("SPELL_UPDATE_COOLDOWN")
+    print("  on its own cooldown, ready:", ns.Ready(p), " still tracked:", ns.Active().spearingstrike ~= nil)
+    CD.isOnGCD = nil; scripts.tick = nil
+    print("  game won't say if it's the GCD, keeps last answer:", ns.Ready(p))
+    CD.isActive, CD.isOnGCD = false, false; fire("SPELL_UPDATE_COOLDOWN")
+    print("  cooldown done, ready:", ns.Ready(p))
+    C_Spell.GetSpellCooldown = function() error("secret") end; fire("SPELL_UPDATE_COOLDOWN")
+    print("  game refuses, assume ready:", ns.Ready(p))
+    C_Spell.GetSpellCooldown = oldCD
+    C_Spell.GetSpellInfo, IsPlayerSpell, UnitCreatureType, UnitCanAttack, UnitExists, UnitIsDead = old[1], old[2], old[3], old[4], old[5], old[6]
+    fire("PLAYER_TARGET_CHANGED")
+end
+if addonName == "Whereabouts" then
+    print("Whereabouts: zones in the group finder")
+    -- the game's group finder, loaded on demand: one function fills in every listing
+    local blizzardRan = 0
+    function LFGBrowseSearchEntry_Update(self) blizzardRan = blizzardRan + 1 end
+    hooksecurefunc = hooksecurefunc or function(name, post)
+        local orig = _G[name]
+        _G[name] = function(...) local r = { orig(...) }; post(...); return unpack(r) end
+    end
+    local RESULTS = {
+        [1] = { info = { numMembers = 1 }, player = { areaName = "Stranglethorn Vale" } },
+        [2] = { info = { numMembers = 3 }, leader = { areaName = "Orgrimmar" } },
+        [3] = { info = { numMembers = 1 }, player = { areaName = "" } },
+        [4] = { info = { numMembers = 1 }, player = { areaName = "Undercity" } },
+    }
+    C_LFGList = {
+        GetSearchResultInfo = function(id) return RESULTS[id] and RESULTS[id].info end,
+        GetSearchResultPlayerInfo = function(id, i) return RESULTS[id] and RESULTS[id].player end,
+        GetSearchResultLeaderInfo = function(id) return RESULTS[id] and RESULTS[id].leader end,
+    }
+    GetRealZoneText = function() return "Orgrimmar" end
+    fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle")
+    local entries = {}
+    for id = 1, 4 do
+        local e = CreateFrame("Button")
+        rawset(e, "resultID", id)
+        LFGBrowseSearchEntry_Update(e)
+        entries[id] = e
+    end
+    local function show(id)
+        local r = ns.LabelFor(entries[id])
+        if not r then return "(none)" end
+        return r._shown and (tostring(r._text) .. "  colour " .. table.concat(r._color or {}, ",")) or "(hidden)"
+    end
+    print("  Blizzard's own update still runs:", blizzardRan == 4)
+    print("  solo player:", show(1))
+    print("  group (leader, in your zone, green):", show(2))
+    print("  no zone given:", show(3))
+    WhereaboutsDB.groups = false; LFGBrowseSearchEntry_Update(entries[2])
+    print("  groups off:", show(2))
+    WhereaboutsDB.groups = true
+    rawset(entries[4], "isDelisted", true); LFGBrowseSearchEntry_Update(entries[4])
+    print("  delisted (grey):", show(4))
+    issecretvalue = function(v) return v == "SECRET" end
+    RESULTS[1].player.areaName = "SECRET"; LFGBrowseSearchEntry_Update(entries[1])
+    print("  zone handed over hidden, still shown:", show(1))
+    issecretvalue = nil
+    RESULTS[1] = nil; LFGBrowseSearchEntry_Update(entries[1])
+    print("  listing gone:", show(1))
+    C_LFGList.GetSearchResultInfo = function() error("blocked") end; LFGBrowseSearchEntry_Update(entries[2])
+    print("  game refuses:", show(2))
+end
+
+if addonName == "Whereabouts" then
+    print("Whereabouts 1.1: colour by distance to the dungeon they're queued for")
+    -- a small world: Eastern Kingdoms and Kalimdor, a few zones, one entrance pin
+    local MAPS = {
+        [947]  = { mapID = 947, name = "Azeroth", mapType = 1, parentMapID = 0 },
+        [1415] = { mapID = 1415, name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
+        [1414] = { mapID = 1414, name = "Kalimdor", mapType = 2, parentMapID = 947 },
+        [1436] = { mapID = 1436, name = "Westfall", mapType = 3, parentMapID = 1415 },
+        [1429] = { mapID = 1429, name = "Elwynn Forest", mapType = 3, parentMapID = 1415 },
+        [1420] = { mapID = 1420, name = "Tirisfal Glades", mapType = 3, parentMapID = 1415 },
+        [1449] = { mapID = 1449, name = "Un'Goro Crater", mapType = 3, parentMapID = 1414 },
+        [9001] = { mapID = 9001, name = "Riverglades", mapType = 3, parentMapID = 1415 },
+        [9100] = { mapID = 9100, name = "Darkspear Islands", mapType = 3, parentMapID = 0 }, -- its own map
+    }
+    BEST = 9100 -- standing on Darkspear Islands, like the screenshot
+    local RECTS = { -- minX, maxX, minY, maxY on the continent
+        [1436] = { 0.40, 0.50, 0.70, 0.80 }, [1429] = { 0.48, 0.58, 0.64, 0.72 },
+        [1420] = { 0.40, 0.50, 0.10, 0.20 }, [1449] = { 0.50, 0.60, 0.70, 0.80 },
+        [9001] = { 0.60, 0.70, 0.40, 0.50 },
+    }
+    C_Map = {
+        GetMapInfo = function(id) return MAPS[id] end,
+        GetBestMapForUnit = function() return BEST end,
+        GetMapChildrenInfo = function(id, _, all) -- only what's really under that map
+            local out = {}
+            for _, m in pairs(MAPS) do
+                local p, guard = m.parentMapID, 0
+                while p and p ~= 0 and guard < 10 do
+                    if p == id then out[#out + 1] = m break end
+                    if not all then break end
+                    p, guard = MAPS[p] and MAPS[p].parentMapID, guard + 1
+                end
+            end
+            return out
+        end,
+        GetMapRectOnMap = function(id, top) local r = RECTS[id]; if r then return r[1], r[2], r[3], r[4] end end,
+        GetMapWorldSize = function(id) return 20000, 30000 end,
+    }
+    C_EncounterJournal = { GetDungeonEntrancesForMap = function(id)
+        if id == 1436 then return { { name = "The Deadmines", position = { x = 0.5, y = 0.9 } } } end
+        return {}
+    end }
+    local ACT = { [1] = "The Deadmines", [2] = "The Shaper\226\128\153s Terrace", [3] = "Questing", [4] = "Krol'dok Stronghold" }
+    C_LFGList.GetActivityInfoTable = function(id) return ACT[id] and { fullName = ACT[id] } end
+    local where, acts = "Westfall", { 1 }
+    C_LFGList.GetSearchResultInfo = function() return { numMembers = 1, activityIDs = acts } end
+    C_LFGList.GetSearchResultPlayerInfo = function() return { areaName = where } end
+    local e = CreateFrame("Button"); rawset(e, "resultID", 1)
+    local function try(zone, list, label)
+        where, acts = zone, list
+        LFGBrowseSearchEntry_Update(e)
+        local r = ns.LabelFor(e)
+        local c = r._color or {}
+        local name = (c[1] == 0.3 and c[2] == 1) and "GREEN" or (c[1] == 1 and c[2] == 0.85) and "YELLOW"
+            or (c[1] == 1 and c[2] == 0.3) and "RED" or ("other " .. table.concat(c, ","))
+        print(("  %-58s %s"):format(label .. " (" .. tostring(r._text) .. ")", name))
+    end
+    WhereaboutsDB.colourBy, WhereaboutsDB.closeYards, WhereaboutsDB.enabled, WhereaboutsDB.groups = "dungeon", 3500, true, true
+    try("Westfall", { 1 }, "in Westfall, queued Deadmines (its zone)")
+    try("Elwynn Forest", { 1 }, "next zone over, queued Deadmines")
+    try("Tirisfal Glades", { 1 }, "far north, same continent, queued Deadmines")
+    try("Un'Goro Crater", { 1 }, "Kalimdor, queued Deadmines")
+    try("Un'Goro Crater", { 2 }, "Un'Goro, queued Shaper's Terrace (from the list)")
+    try("Westfall", { 2 }, "Westfall, queued Shaper's Terrace")
+    try("Un'Goro Crater", { 1, 2 }, "Un'Goro, queued Deadmines and Shaper's Terrace")
+    try("Riverglades", { 4 }, "Riverglades (new zone), queued Krol'dok Stronghold")
+    try("Westfall", { 3 }, "queued something with no place")
+    try("Some Subzone", { 1 }, "a zone the map doesn't know")
+    WhereaboutsDB.closeYards = 1000
+    try("Elwynn Forest", { 1 }, "next zone over, green only within 1000 yards")
+    WhereaboutsDB.closeYards = 3500
+    WhereaboutsDB.colourBy = "none"
+    try("Westfall", { 1 }, "colours off")
+    WhereaboutsDB.colourBy = "dungeon"
+    C_LFGList.GetSearchResults = function() return 2, { 1, 2 } end
+    where, acts = "Elwynn Forest", { 1, 2 }
+    SlashCmdList.WHEREABOUTS("list")
+    for i = #log - 1, #log do print("  " .. tostring(log[i])) end
+    print("  /where debug:")
+    for _, line in ipairs(ns.WorldReport()) do print("    " .. line) end
+    print("  places known: zones", (function() local n = 0 for _ in pairs(ns.World().zones) do n = n + 1 end return n end)(),
+          " entrance pins", (function() local n = 0 for _ in pairs(ns.World().entrances) do n = n + 1 end return n end)())
+end
+
+-- "What's new" list on the settings page
+for _, r in ipairs(REGIONS) do
+    local t = rawget(r, "_text")
+    if type(t) == "string" and t:find("\226\128\162") then
+        print("  what's new:\n" .. (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\226\128\162", "*"):gsub("([^\n]+)", "      %1")))
+    end
+end
+-- update notice: a guildmate with a newer version, one with an older version, another addon
+do
+    local function lastChat() return log[#log] or "" end
+    local before = #log
+    fire("CHAT_MSG_ADDON", "MiffVer", addonName .. ":99.0.0", "GUILD", "Newer Guy")
+    local newer = #log > before and lastChat() or "(nothing)"
+    fire("CHAT_MSG_ADDON", "MiffVer", addonName .. ":99.1.0", "GUILD", "Newest Guy")
+    local once = #log == before + 1
+    local sentBefore = #ADDON_SENT
+    fire("CHAT_MSG_ADDON", "MiffVer", addonName .. ":1.0.0", "GUILD", "Older Guy")
+    local reply = ADDON_SENT[sentBefore + 1] or "(nothing)"
+    local n2 = #log
+    fire("CHAT_MSG_ADDON", "MiffVer", "SomeOtherAddon:50.0.0", "GUILD", "X")
+    fire("CHAT_MSG_ADDON", "OtherPrefix", addonName .. ":50.0.0", "GUILD", "X")
+    local ignored = #log == n2
+    local db = _G[addonName .. "DB"]
+    print("  update notice:", (newer:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    print("  told once per session:", once, " newest stored:", db.newestVersion, " older copy answered:", reply, " others ignored:", ignored)
+end
+print(string.format("%-20s OK  controls pressed: %d  chat lines: %d", addonName, pressed, #log))
