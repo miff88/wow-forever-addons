@@ -2,7 +2,7 @@
 ## Title: |cff33ccffWhere|rabouts
 ## Notes: Shows where each player in the group finder is right now (their current zone) in the top right of their listing, coloured by how far they are from the dungeon they're queued for. Any class.
 ## Author: Mitch Brindle
-## Version: 1.1.0
+## Version: 1.1.1
 ## IconTexture: Interface\Icons\INV_Misc_Map_01
 ## Category: Interface Enhancements
 ## X-Website: https://github.com/miff88/wow-forever-addons

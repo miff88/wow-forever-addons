@@ -34,7 +34,7 @@ The zone is coloured by how far they are from the dungeon they're queued for: gr
 
 - `/where` opens the settings, `/where on|off`, `/where groups`
 - `/where dungeon|you|none` colours by distance to their dungeon, green if they're in your zone, or no colour
-- `/where list` prints each listing's zone and how far it is from their dungeon, in yards
+- `/where list` prints each listing's zone and how far it is from their dungeon, in yards; `/where debug` shows what the map data gave
 
 ### Plate Threat (`/pth`)
 <img src="logos/PlateThreat.png" alt="PlateThreat logo" width="96">

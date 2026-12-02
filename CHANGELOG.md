@@ -2,6 +2,10 @@
 
 ## 2026-12-02
 
+Whereabouts 1.1.1
+- Fixed: the distance colours didn't show (every zone stayed white) when you were somewhere that's a map of its own, like Darkspear Islands. Only your own map's tree was searched for zones; now Azeroth, Kalimdor and the Eastern Kingdoms are always searched too.
+- `/where debug` shows what the game's map data gave, for tracking down problems.
+
 Whereabouts 1.1.0
 - The zone is coloured by how far they are from the dungeon they're queued for: green close by (in its zone, or within 4,000 yards, about the next zone over; adjustable), yellow further away on the same continent, red on another continent. For several dungeons, the closest one counts. It places every zone and dungeon entrance from the game's own map data, so Forever's new zones and dungeons are included, with a built-in list of which zone every dungeon and raid is in (Forever's nine new dungeons and its new raids included) as a fallback.
 - `/where list` prints each listing's zone and its distance from their dungeon, in yards.

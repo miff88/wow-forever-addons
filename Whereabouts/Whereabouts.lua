@@ -194,6 +194,8 @@ function ns.BuildOptions()
         title = "Whereabouts",
         updateNotice = true,
         changes = {
+            { "1.1.1", "Fixed: the distance colours didn't show when you were somewhere that's its own map (like Darkspear Islands), because only that map was searched for zones",
+                       "/where debug shows what the map data gave" },
             { "1.1.0", "The zone is coloured by how far they are from the dungeon they're queued for: green close by, yellow further away on the same continent, red on another continent",
                        "Knows Forever's new dungeons, raids and zones" },
             { "1.0.0", "Shows where each player in the group finder is right now, in the top right of their listing",
@@ -245,6 +247,9 @@ SlashCmdList.WHEREABOUTS = function(msg)
         db.colourBy = cmd
         Print(({ dungeon = "coloured by distance to their dungeon", you = "green if they're in your zone",
                  none = "no colour" })[cmd])
+    elseif cmd == "debug" then
+        for _, line in ipairs(ns.WorldReport()) do Print(line) end
+        return
     elseif cmd == "list" then
         -- every listing in the group finder right now: where they are, how far from their dungeon
         local ok, total, results = false, nil, nil
@@ -278,6 +283,7 @@ SlashCmdList.WHEREABOUTS = function(msg)
         Print("/where on | off - show zones in the group finder (now " .. (db.enabled and "on" or "off") .. ")")
         Print("/where groups - show where a group's leader is (now " .. (db.groups and "on" or "off") .. ")")
         Print("/where list - each listing's zone and how far it is from their dungeon, in yards")
+        Print("/where debug - what the map data gave (for bug reports)")
         Print("/where dungeon | you | none - colour by distance to their dungeon, by your zone, or not at all (now " .. db.colourBy .. ")")
     end
     RefreshAll()

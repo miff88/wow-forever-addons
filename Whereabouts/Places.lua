@@ -89,24 +89,32 @@ local function ContinentOf(id)
     end
 end
 
-local function TopMap()
-    local start
+-- the top of a map's tree (the world, or an island that stands on its own)
+local function RootOf(id)
+    local top, guard = id, 0
+    while guard < 10 do
+        local info = MapInfo(top)
+        if not info or not info.parentMapID or info.parentMapID == 0 then break end
+        top, guard = info.parentMapID, guard + 1
+    end
+    return top
+end
+
+-- Where to look for zones: the cosmic map and Azeroth, Kalimdor and the Eastern Kingdoms
+-- by their usual IDs, plus the top of whatever map you're on (which on its own can be
+-- just an island, so it's never the only place looked)
+local ROOTS = { 946, 947, 1414, 1415 }
+local function Roots()
+    local list, seen = {}, {}
+    local function add(id) if id and not seen[id] and MapInfo(id) then seen[id] = true; list[#list + 1] = id end end
+    for _, id in ipairs(ROOTS) do add(id) end
     if C_Map.GetBestMapForUnit then
         local ok, id = pcall(C_Map.GetBestMapForUnit, "player")
-        if ok and type(id) == "number" then start = id end
+        if ok and type(id) == "number" and not IsSecret(id) then add(RootOf(id)); add(ContinentOf(id)) end
     end
-    for _, id in ipairs({ start, 947, 946 }) do -- your map, else Azeroth, else the cosmic map
-        if id and MapInfo(id) then
-            local top, guard = id, 0
-            while guard < 10 do
-                local info = MapInfo(top)
-                if not info or not info.parentMapID or info.parentMapID == 0 then break end
-                top, guard = info.parentMapID, guard + 1
-            end
-            return top
-        end
-    end
+    return list
 end
+ns.Roots = Roots
 
 local function XY(pos)
     if type(pos) ~= "table" then return nil end
@@ -115,12 +123,22 @@ local function XY(pos)
 end
 
 local function Build()
-    world = { zones = {}, entrances = {}, yards = {}, ready = false }
-    if not (C_Map and C_Map.GetMapInfo and C_Map.GetMapChildrenInfo and C_Map.GetMapRectOnMap) then return world end
-    local top = TopMap()
-    if not top then return world end
-    local ok, kids = pcall(C_Map.GetMapChildrenInfo, top, nil, true)
-    if not ok or type(kids) ~= "table" then return world end
+    world = { zones = {}, entrances = {}, yards = {}, ready = false, roots = 0, maps = 0, why = nil }
+    if not (C_Map and C_Map.GetMapInfo and C_Map.GetMapChildrenInfo and C_Map.GetMapRectOnMap) then
+        world.why = "the game's map functions aren't there"
+        return world
+    end
+    local kids, seen = {}, {}
+    for _, root in ipairs(Roots()) do
+        world.roots = world.roots + 1
+        local ok, list = pcall(C_Map.GetMapChildrenInfo, root, nil, true)
+        if ok and type(list) == "table" then
+            for _, m in ipairs(list) do
+                if type(m) == "table" and m.mapID and not seen[m.mapID] then seen[m.mapID] = true; kids[#kids + 1] = m end
+            end
+        end
+    end
+    world.maps = #kids
     for _, m in ipairs(kids) do
         if m.mapType == UIMAP_ZONE and m.name and not IsSecret(m.name) then
             local cont = ContinentOf(m.mapID)
@@ -153,7 +171,41 @@ local function Build()
         end
     end
     world.ready = next(world.zones) ~= nil
+    if not world.ready then world.why = #kids == 0 and "no maps found under the world map" or "maps found, but no zones could be placed" end
     return world
+end
+
+-- /where debug: what the map data gave, so a problem can be tracked down from chat
+function ns.WorldReport()
+    ns.ForgetWorld()
+    local w = ns.World()
+    local nz, ne, nc = 0, 0, 0
+    for _ in pairs(w.zones) do nz = nz + 1 end
+    for _ in pairs(w.entrances) do ne = ne + 1 end
+    for _ in pairs(w.yards) do nc = nc + 1 end
+    local lines = {}
+    local mine
+    if C_Map and C_Map.GetBestMapForUnit then
+        local ok, id = pcall(C_Map.GetBestMapForUnit, "player")
+        if ok and id then
+            local info = MapInfo(id)
+            mine = tostring(id) .. " " .. tostring(info and info.name) .. " (type " .. tostring(info and info.mapType)
+                .. ", parent " .. tostring(info and info.parentMapID) .. ")"
+        end
+    end
+    lines[#lines + 1] = "your map: " .. tostring(mine)
+    lines[#lines + 1] = ("looked in %d maps, found %d maps under them: %d zones placed, %d dungeon entrances, %d continents measured")
+        :format(w.roots or 0, w.maps or 0, nz, ne, nc)
+    if w.why then lines[#lines + 1] = "problem: " .. w.why end
+    for _, test in ipairs({ "Tanaris", "Azshara", "Tirisfal Glades", "Riverglades" }) do
+        local p = ns.PlaceOfPlayer(test)
+        lines[#lines + 1] = test .. ": " .. (p and ("continent " .. p.cont) or "not found")
+    end
+    for _, test in ipairs({ "The Shaper's Terrace", "The Deadmines" }) do
+        local p = ns.PlaceOfActivity(test)
+        lines[#lines + 1] = test .. ": " .. (p and ("in " .. tostring(p.zone) .. ", continent " .. p.cont) or "not found")
+    end
+    return lines
 end
 
 function ns.World()
