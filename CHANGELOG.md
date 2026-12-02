@@ -2,6 +2,9 @@
 
 ## 2026-12-02
 
+Whereabouts 1.0.0 (new)
+- Shows where each player in the group finder is right now, in the top right of their listing. The line under a name is what they're queued for, not where they are; the game sends each player's current zone with their listing, and Whereabouts shows it. Green when they're in your zone; for a group, where the leader is. Settings page and `/where`.
+
 Kick Tally 1.4.2
 - Fixed a load error on a fresh install: "KickTally.lua:747: attempt to index upvalue 'db' (a nil value)". The game builds the Current fight / Overall menu as soon as the window is made and asks which option is ticked, which on some clients happens before your saved settings have loaded. It now reads "Current fight" until they have. Reported on GitHub (issue #1).
 

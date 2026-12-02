@@ -25,6 +25,15 @@ An optional second, smaller arrow marks your focus or a raid marker (skull by de
 - `/tarrow size <n>`, `/tarrow offset <n>`, `/tarrow bob`, `/tarrow enemies`
 - `/tarrow focus`, `/tarrow marker <skull|cross|square|moon|triangle|diamond|circle|star>`, `/tarrow second <colour|off>`
 
+### Whereabouts (`/where`)
+<img src="logos/Whereabouts.png" alt="Whereabouts logo" width="96">
+
+Shows where each player in the group finder is right now, in the top right of their listing. The line under a player's name is what they're queued for (a dungeon, or "5 activities"), not where they are. The game sends each player's current zone along with their listing but doesn't show it; Whereabouts does. No /who needed.
+
+The zone is green when they're in the same zone as you. For a group, it shows where the leader is.
+
+- `/where` opens the settings, `/where on|off`, `/where groups`, `/where green`
+
 ### Plate Threat (`/pth`)
 <img src="logos/PlateThreat.png" alt="PlateThreat logo" width="96">
 
