@@ -155,7 +155,7 @@ Forever hides chat text from addons inside dungeons, raids, M+ and PvP, so it on
 - `/cs autoreply`, `/cs autoinvite` turn those on or off
 - `/cs pause`, `/cs resume`; `/cs filter here|nearby|all`; `/cs zone [auto|city]`
 - `/cs add <phrase>`, `/cs list`, `/cs remove <n>`; `/cs exclude <phrase>`, `/cs excludes`, `/cs unexclude <n>`
-- `/cs earnings`, `/cs receipts [auto|prefill|off]`, `/cs theme`, `/cs sounds`
+- `/cs earnings`, `/cs receipts [auto|prefill|off]`, `/cs theme`, `/cs sounds`, `/cs soundfile <name>` (your own .ogg/.mp3 in `CraftServices\Sounds`)
 - `/cs test` add sample requests, `/cs testtrade [complete|mats|cancelled|failed]` preview a payment message, `/cs show`
 
 ## Mage
@@ -191,7 +191,7 @@ Spots people asking for portals or water in chat and lists them in a small windo
 Forever hides chat text from addons inside dungeons, raids, M+ and PvP, so it only works out in the world.
 
 - `/ms theme [dark|light]` window theme (also on the settings page)
-- `/ms sounds`, `/ms sound <number>` list and pick the alert sound (also a dropdown on the settings page)
+- `/ms sounds`, `/ms sound <number>` list and pick the alert sound (also a dropdown on the settings page); `/ms soundfile <name>` uses your own .ogg/.mp3 from `MageServices\Sounds`
 - `/ms earnings` totals (all characters, this character, this session, split into portals and food & water); `/ms earnings reset` for clearing options
 - `/ms receipts [auto|prefill|off]` how payment messages are posted
 - `/ms paidmsg`, `/ms nopaymsg`, `/ms cancelmsg`, `/ms failmsg <text>` change them (`{name}`, `{amount}`, `{reason}` are filled in)

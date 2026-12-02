@@ -35,6 +35,7 @@ local defaults = {
     -- alerts
     sound  = true,
     soundKey = "TELL_MESSAGE",
+    soundFile = "alert.ogg", -- your own sound (soundKey "CUSTOM"), in Interface\\AddOns\\CraftServices\\Sounds
     flash  = true,        -- flash the WoW icon on the taskbar
     screenMsg = true,     -- short message at the top of the screen
     edgeFlash = false,    -- flash the edges of the screen
@@ -1211,12 +1212,34 @@ function ns.SoundOptions()
     for _, s in ipairs(SOUND_LIST) do
         if SOUNDKIT and SOUNDKIT[s[1]] then opts[#opts + 1] = { value = s[1], label = s[2] } end
     end
+    opts[#opts + 1] = { value = "CUSTOM", label = "My own sound file" }
     return opts
+end
+
+-- Your own sound: a file name on its own lives in this addon's Sounds folder, a full path
+-- is used as it is. .ogg is added if there's no .ogg or .mp3 on the end.
+local SOUND_DIR = "Interface\\AddOns\\CraftServices\\Sounds\\"
+function ns.SoundPath(file)
+    file = tostring(file or ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub("/", "\\")
+    if file == "" then return nil end
+    if not file:find("\\", 1, true) then file = SOUND_DIR .. file end
+    local low = file:lower()
+    if not low:find("%.ogg$") and not low:find("%.mp3$") then file = file .. ".ogg" end
+    return file
 end
 
 function ns.PlayAlertSound(key)
     key = key or db.soundKey
-    if key == "NONE" or not (PlaySound and SOUNDKIT) then return end
+    if key == "NONE" then return end
+    if key == "CUSTOM" then
+        local path = ns.SoundPath(db.soundFile)
+        if path and PlaySoundFile then
+            local ok, willPlay = pcall(PlaySoundFile, path, "Master")
+            if ok and willPlay then return end
+        end
+        key = "TELL_MESSAGE" -- the file isn't there (or the game started before it was added)
+    end
+    if not (PlaySound and SOUNDKIT) then return end
     local id = SOUNDKIT[key] or SOUNDKIT.TELL_MESSAGE or SOUNDKIT.RAID_WARNING
     if id then PlaySound(id, "Master") end
 end
@@ -1770,6 +1793,8 @@ function ns.BuildOptions()
     add({ type = "check", key = "sound", label = "Play a sound" })
     add({ type = "dropdown", key = "soundKey", label = "Sound", options = ns.SoundOptions,
           onSelect = function(v) ns.PlayAlertSound(v) end, preview = function(v) ns.PlayAlertSound(v) end })
+    add({ type = "text", key = "soundFile", label = "My own sound file (for \"My own sound file\")", default = "alert.ogg",
+          preview = function(t) return (ns.SoundPath(t) or "") .. "  |cff999999(.ogg or .mp3; restart the game after adding a file)|r" end })
     add({ type = "check", key = "flash", label = "Flash the WoW icon on the taskbar" })
     add({ type = "check", key = "screenMsg", label = "Show a message at the top of the screen" })
     add({ type = "check", key = "edgeFlash", label = "Flash the edges of the screen" })
@@ -1851,6 +1876,7 @@ function ns.BuildOptions()
         title = "Craft Services",
         updateNotice = true,
         changes = {
+            { "1.2.0", "Your own alert sound: pick \"My own sound file\" and put an .ogg or .mp3 in Interface\\AddOns\\CraftServices\\Sounds (restart the game after adding it). If it can't be played, the whisper sound plays instead" },
             { "1.1.3", "Lighter on CPU: reading chat is about two and a half times faster (same matches as before)" },
             { "1.1.2", "Settings page: long labels no longer run into their buttons" },
             { "1.1.1", "Mats always show by name (\"short on 1 Coarse Stone\", not \"item 2836\")" },
@@ -1978,7 +2004,13 @@ SlashCmdList.CRAFTSERVICES = function(msg)
         for i, o in ipairs(ns.SoundOptions()) do
             Print(i .. ". " .. o.label .. (o.value == db.soundKey and "  |cff33ff33(current)|r" or ""))
         end
-        Print("pick one with /cs sound <number>")
+        Print("pick one with /cs sound <number>; your own file with /cs soundfile <name>")
+    elseif cmd == "soundfile" then
+        local file = (rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if file ~= "" then db.soundFile = file end
+        db.soundKey = "CUSTOM"
+        Print("sound: your own file, " .. tostring(ns.SoundPath(db.soundFile)))
+        ns.PlayAlertSound()
     elseif cmd == "sound" and n then
         local o = ns.SoundOptions()[n]
         if o then db.soundKey = o.value; ns.PlayAlertSound(); Print("sound: " .. o.label) end

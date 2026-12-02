@@ -42,7 +42,7 @@ Made for **World of Warcraft: Forever**. Works on any class, built for mages.
 
 ### Hard to miss
 - The matching Portal or Conjure button on your action bars glows (Blizzard bars, Bartender4, ElvUI).
-- Message at the top of the screen, screen-edge flash and a sound of your choice from the game's own sounds.
+- Message at the top of the screen, screen-edge flash and a sound of your choice: one of the game's, or your own .ogg or .mp3.
 
 ### Payments and earnings
 - After a trade with a customer, posts the result in party chat, or whispers them if they've left: payment received, no payment, cancelled or failed with the reason. The gold amount is left out by default so your prices stay private. Send automatically, have it typed for you, or turn it off.

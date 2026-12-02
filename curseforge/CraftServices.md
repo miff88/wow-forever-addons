@@ -51,7 +51,7 @@ A panel beside the trade window:
 - **Optional group tidy-up:** customers who've paid are removed from your group after a short wait. Only people you invited, only while you lead, never in combat.
 
 ### Hard to miss
-- Message at the top of the screen, screen-edge flash and a sound of your choice.
+- Message at the top of the screen, screen-edge flash and a sound of your choice: one of the game's, or your own .ogg or .mp3.
 - Dark and light themes, a full settings page under Options > AddOns, and an entry on the minimap's addon button.
 
 ## Commands

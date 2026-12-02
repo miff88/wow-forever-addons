@@ -1777,6 +1777,26 @@ if addonName == "RealReminder" then
     db.effects = "all"
 end
 
+if addonName == "MageServices" or addonName == "CraftServices" then
+    print(addonName .. ": your own alert sound")
+    local played = {}
+    PlaySound = function(id) played[#played + 1] = "kit " .. tostring(id) end
+    local have = { ["Interface\\AddOns\\" .. addonName .. "\\Sounds\\alert.ogg"] = true }
+    PlaySoundFile = function(path) played[#played + 1] = "file " .. path; return have[path] or false end
+    local db = _G[addonName .. "DB"]
+    local opts = ns.SoundOptions()
+    print("  last choice in the list:", opts[#opts].label, opts[#opts].value)
+    db.soundKey, db.soundFile = "CUSTOM", "alert.ogg"; ns.PlayAlertSound()
+    print("  my own file:", played[#played])
+    db.soundFile = "nope"; ns.PlayAlertSound()
+    print("  not there:", played[#played - 1], "-> fell back to", played[#played])
+    local key
+    for k in pairs(SlashCmdList) do key = k end
+    SlashCmdList[key]("soundfile ding.mp3")
+    print("  slash command:", db.soundKey, db.soundFile, played[#played])
+    db.soundKey = "TELL_MESSAGE"; ns.PlayAlertSound(); print("  back to a game sound:", played[#played])
+end
+
 -- "What's new" list on the settings page
 for _, r in ipairs(REGIONS) do
     local t = rawget(r, "_text")
