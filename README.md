@@ -53,12 +53,14 @@ Tells you who in your group is crowd controlled, and shouts when it's the healer
 - **A small list** of group members who are stunned, feared, polymorphed, asleep, silenced, mind controlled or banished, with the spell's icon, in class colours. Slows never count; roots only if you turn them on.
 - **The healer can't heal:** a big red warning and a sound ("Healer silenced!", "Healer stunned!", "Healer locked out!") for as long as it lasts. Silences and spell lockouts count. The healer is whoever has the healer role, or the one you pick (`/pcc healer` with them targeted), or, in a group with no roles, the only healing class.
 - **Tell your group when you're CC'd:** "Healer stunned (Hammer of Justice)!" or "I'm feared!" in party, raid or instance chat. On by default when you're the healer, and can be set to always or never. The game blocks addon chat during boss fights, so those aren't posted.
+- **Battlegrounds:** off there by default (no list, warning or chat). Untick "Turn off in battlegrounds" in settings, or `/pcc bg on`, to use it there.
 
 How it works on Forever: the game hides most aura details from addons in combat. Party CC asks the game's loss of control data first, then its crowd control filter (which says "this is CC" even when it won't say which spell), then the debuff names when they're shown, then whether someone is mind controlled. When the game hides which spell it is, the warning says "Healer CC'd!" with the spell's icon. `/pcc probe` shows what the game is telling addons right now.
 
 - `/pcc test`, `/pcc move` / `/pcc lock` / `/pcc reset` to place the warning and the list
 - `/pcc healer` (your target), `/pcc healer <name>`, `/pcc healer auto`
 - `/pcc announce healer|always|off`, `/pcc on|off`, `/pcc status`, `/pcc probe`, `/pcc debug`
+- `/pcc bg on|off` use it in battlegrounds (off there by default)
 
 ### Plate Threat (`/pth`)
 <img src="logos/PlateThreat.png" alt="PlateThreat logo" width="96">

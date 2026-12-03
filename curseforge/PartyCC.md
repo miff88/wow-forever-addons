@@ -10,6 +10,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 - **No noise from slows.** Hamstring, Frostbolt and the like never count. Roots are optional.
 - **Tell your group when you're CC'd:** "Healer stunned (Hammer of Justice)!" or "I'm feared!" in party, raid or instance chat. On by default when you're the healer, and you can set it to always or never, or write your own message.
 - **Finds the healer for you:** whoever has the healer role, or, in a group with no roles, the only healing class. Or target them and pick them yourself.
+- **Off in battlegrounds** by default, so it stays out of the way in PvP. One tick turns it back on there.
 - Your choice of sound, sizes for the warning and the list, and a settings page under Options > AddOns.
 
 ## Commands
@@ -22,6 +23,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 | `/pcc healer` | Make your target the healer (`/pcc healer <name>`, `/pcc healer auto`) |
 | `/pcc announce healer` / `always` / `off` | When to say in chat that you're CC'd |
 | `/pcc on` / `/pcc off` | Turn the list and the warning on or off |
+| `/pcc bg on` / `/pcc bg off` | Use it in battlegrounds, or not (off there by default) |
 | `/pcc status` | Who's the healer and who's CC'd |
 | `/pcc probe` | What the game is telling addons about CC right now |
 | `/pcc help` | All commands |

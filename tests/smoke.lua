@@ -2029,6 +2029,31 @@ if addonName == "PartyCC" then
     print("  CC over:", rows(), banner())
     assert(rows() == "(none)" and not ns.banner._shown, "everything clears when the CC ends")
 
+    -- battlegrounds: off by default
+    local zone = "none"
+    IsInInstance = function() return zone ~= "none", zone end
+    zone = "pvp"
+    db.offInBattlegrounds = true
+    AURAS.party1 = { { name = "Polymorph", cc = true } }
+    AURAS.party2 = { { name = "Silence", cc = true } }
+    ns.Update()
+    print("  in a battleground, turned off:", rows(), banner())
+    assert(rows() == "(none)" and not ns.banner._shown, "nothing in battlegrounds with the setting on")
+    db.offInBattlegrounds = false
+    ns.Update()
+    print("  in a battleground, turned on:", rows(), banner())
+    assert(rows():find("Frosty") and ns.banner._shown)
+    db.offInBattlegrounds = true
+    ns.Update()
+    print("  setting back on mid-CC:", rows(), banner())
+    assert(rows() == "(none)" and not ns.banner._shown)
+    zone = "party"
+    ns.Update()
+    print("  in a dungeon, setting on:", rows(), banner())
+    assert(rows():find("Frosty") and ns.banner._shown, "dungeons aren't battlegrounds")
+    AURAS.party1, AURAS.party2 = {}, {}
+    ns.Update()
+
     -- in combat: the game hides the names, but its CC filter still answers
     hide = true
     AURAS.party2 = { { name = "Psychic Scream", cc = true } }
@@ -2084,6 +2109,16 @@ if addonName == "PartyCC" then
     print("  I'm silenced, spell hidden:", said())
     assert(said() == "PARTY Healer silenced!")
     LOC[1] = nil; ns.Update()
+    -- a battleground: nothing posted
+    zone = "pvp"
+    before = #SENT_CHAT
+    clock = clock + 10
+    LOC[1] = { locType = "STUN" }
+    ns.Update()
+    print("  stunned in a battleground:", #SENT_CHAT == before and "not posted" or said())
+    assert(#SENT_CHAT == before)
+    LOC[1] = nil; ns.Update()
+    zone = "party"
     -- a boss fight: the game locks chat, so nothing is posted
     C_ChatInfo.InChatMessagingLockdown = function() return true end
     before = #SENT_CHAT

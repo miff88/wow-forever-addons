@@ -33,6 +33,7 @@ local defaults = {
     listScale = 1,             -- the party list's size
     point = nil,               -- healer warning position
     listPoint = nil,           -- party list position
+    offInBattlegrounds = true, -- turn everything off in battlegrounds
     debug = false,
 }
 
@@ -316,6 +317,25 @@ local healerUnit, healerWhy = nil, "no healer"
 local function Grouped()
     return IsInGroup and IsInGroup() and true or false
 end
+
+local function InBattleground()
+    if IsInInstance then
+        local ok, inside, kind = pcall(IsInInstance)
+        if ok and not IsSecret(kind) and kind == "pvp" then return true end
+    end
+    if C_PvP and C_PvP.IsBattleground then
+        local ok, v = pcall(C_PvP.IsBattleground)
+        if ok and not IsSecret(v) and v then return true end
+    end
+    return false
+end
+ns.InBattleground = InBattleground
+
+-- off for now (in a battleground, with that setting on)
+local function Paused()
+    return db and db.offInBattlegrounds and InBattleground()
+end
+ns.Paused = Paused
 
 local function Rebuild()
     wipe(roster)
@@ -663,7 +683,7 @@ end
 ns.AnnounceOn = AnnounceOn
 
 local function Announce(cc)
-    if not AnnounceOn() then return end
+    if not AnnounceOn() or Paused() then return end
     local ct = ChatType()
     if not ct then return end
     if GetTime() - lastAnnounce < 3 then return end
@@ -680,6 +700,11 @@ end
 
 local function Draw()
     local testing = GetTime() < testUntil
+    if Paused() and not testing then
+        for i = 1, #rows do rows[i]:Hide() end
+        if not moving then HideBanner() end
+        return
+    end
     local source = testing and testState or active
     local n = 0
     for _, u in ipairs(testing and { "party1", "party2" } or units) do
@@ -723,6 +748,11 @@ end
 -- look at everyone; start and end alerts as CC comes and goes
 local function Update()
     if not db then return end
+    if Paused() then
+        wipe(active)
+        Draw()
+        return
+    end
     for _, u in ipairs(units) do
         local was = active[u]
         local cc = Scan(u)
@@ -900,6 +930,7 @@ function ns.BuildOptions()
         title = "Party CC",
         updateNotice = true,
         changes = {
+            { "1.1.0", "Turned off in battlegrounds by default (no list, warning or chat there). Untick \"Turn off in battlegrounds\" or /pcc bg on to use it there" },
             { "1.0.0", "Shows who in your group is stunned, feared, polymorphed, silenced or mind controlled",
                        "A big warning and a sound when the healer can't heal, silences and spell lockouts included",
                        "Tells your group when you're CC'd. On by default when you're the healer" },
@@ -916,6 +947,7 @@ function ns.BuildOptions()
             Draw()
         end,
         controls = {
+            { type = "check", key = "offInBattlegrounds", label = "Turn off in battlegrounds (no list, warning or chat there)" },
             { type = "header", label = "Healer" },
             { type = "check", key = "healerAlert", label = "Big warning when the healer is CC'd or silenced" },
             { type = "check", key = "healerSound", label = "Play a sound with it" },
@@ -1029,6 +1061,7 @@ SlashCmdList.PARTYCC = function(msg)
         Rebuild()
         Update()
         Print(HealerLine())
+        if Paused() then Print("off: you're in a battleground (/pcc bg on to use it here)") end
         Print(("watching: %d (you%s)"):format(#units, #units > 1 and (" and " .. (#units - 1) .. " more") or ""))
         Print(("say in chat when I'm CC'd: %s, right now %s"):format(db.announce, AnnounceOn() and "on" or "off"))
         local n = 0
@@ -1037,6 +1070,13 @@ SlashCmdList.PARTYCC = function(msg)
             Print(("  %s: %s via %s"):format(roster[u] and roster[u].name or u, KIND_TEXT[cc.kind] or "CC'd", cc.how))
         end
         if n == 0 then Print("nobody's CC'd right now") end
+    elseif cmd == "bg" or cmd == "battlegrounds" then
+        local r = rest:lower()
+        if r == "on" then db.offInBattlegrounds = false
+        elseif r == "off" then db.offInBattlegrounds = true
+        else db.offInBattlegrounds = not db.offInBattlegrounds end
+        Update()
+        Print("in battlegrounds: " .. (db.offInBattlegrounds and "off" or "on"))
     elseif cmd == "probe" then
         Probe()
     elseif cmd == "debug" then
@@ -1049,6 +1089,7 @@ SlashCmdList.PARTYCC = function(msg)
         Print("/pcc healer - make your target the healer (/pcc healer <name>, /pcc healer auto)")
         Print("/pcc announce healer | always | off - say in chat when you're CC'd")
         Print("/pcc on | off, /pcc status")
+        Print("/pcc bg on | off - use it in battlegrounds (now " .. (db.offInBattlegrounds and "off" or "on") .. ")")
         Print("/pcc probe - what the game tells addons about CC right now (try it while CC'd)")
         Print("/pcc debug - each CC in chat, with how it was seen")
     end

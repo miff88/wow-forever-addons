@@ -2,6 +2,9 @@
 
 ## 2026-12-03
 
+Party CC 1.1.0
+- Turned off in battlegrounds by default: no list, healer warning or chat there. Untick "Turn off in battlegrounds" on the settings page, or `/pcc bg on`, to use it there.
+
 Party CC 1.0.0 (new)
 - A list of who in your group is stunned, feared, polymorphed, asleep, silenced, mind controlled or banished. Slows never count; roots only if you turn them on.
 - A big warning and a sound while the healer can't heal: CC'd, silenced, locked out or mind controlled.
