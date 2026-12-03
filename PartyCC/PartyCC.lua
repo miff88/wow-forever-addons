@@ -815,9 +815,13 @@ local function Test()
     Draw()
     if db.healerAlert and db.healerSound then PlayChoice(db.soundChoice) end
     local line = AnnounceText({ kind = "stun", name = "Hammer of Justice" })
-    Print(("test: when you're CC'd, %s says |cffffd100%s|r %s"):format(
-        AnnounceOn() and "it" or "it would say (announcing is off for you right now)", line,
-        AnnounceOn() and ("in " .. (ChatType() or "group chat (you're not in a group)")) or ""))
+    if AnnounceOn() then
+        local where = ({ PARTY = "party", RAID = "raid", INSTANCE_CHAT = "instance" })[ChatType() or ""]
+        Print(("test: when you're CC'd it says |cffffd100%s|r in %s chat"):format(line,
+            where or "group (you're not in a group right now)"))
+    else
+        Print(("test: when you're CC'd it would say |cffffd100%s|r, but telling the group is off for you right now"):format(line))
+    end
 end
 
 local function Probe()
@@ -930,6 +934,7 @@ function ns.BuildOptions()
         title = "Party CC",
         updateNotice = true,
         changes = {
+            { "1.1.1", "Fixed the wording of the chat line /pcc test prints" },
             { "1.1.0", "Turned off in battlegrounds by default (no list, warning or chat there). Untick \"Turn off in battlegrounds\" or /pcc bg on to use it there" },
             { "1.0.0", "Shows who in your group is stunned, feared, polymorphed, silenced or mind controlled",
                        "A big warning and a sound when the healer can't heal, silences and spell lockouts included",

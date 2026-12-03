@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04
+
+Party CC 1.1.1
+- Fixed the wording of the chat line `/pcc test` prints.
+
 ## 2026-12-03
 
 Party CC 1.1.0

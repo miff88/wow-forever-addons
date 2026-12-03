@@ -2185,6 +2185,13 @@ if addonName == "PartyCC" then
     local key
     for k in pairs(SlashCmdList) do key = k end
     AURAS.party1 = { { name = "Polymorph", cc = true } }
+    SlashCmdList[key]("test")
+    print("  /pcc test, not the healer:", (tostring(log[#log]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    assert(tostring(log[#log]):find("would say") and not tostring(log[#log]):find("says"))
+    MEMBERS.party1[2] = "MAGE"; MEMBERS.player[3], MEMBERS.party2[3] = "HEALER", "DAMAGER"; ns.Rebuild()
+    SlashCmdList[key]("test")
+    print("  /pcc test, the healer:", (tostring(log[#log]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    assert(tostring(log[#log]):find("in party chat"))
     SlashCmdList[key]("probe")
     SlashCmdList[key]("status")
     for i = #log - 6, #log do if log[i] then print("   ", (tostring(log[i]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end end
