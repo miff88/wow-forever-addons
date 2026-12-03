@@ -20,12 +20,15 @@ The line under a player's name in the group finder is what they're queued for, l
 - For a group, shows where the leader is.
 - In battlegrounds and arenas the game hides where players are from addons, so the zone shows in white there and gets its colour back when you leave.
 - Delisted entries are greyed out like the rest of the listing.
-- Works for players listed on their own as well as groups:
-
-![Players listed on their own for Scholomance: The Hinterlands and Western Plaguelands in green, Azshara in yellow, Orgrimmar in red](PLAYERS_URL)
 - Settings page under Options > AddOns, with an entry on the minimap's addon button.
 
-![The LFG Whereabouts settings page](SETTINGS_URL)
+Players listed on their own show where they are too:
+
+![Players listed on their own for Scholomance: The Hinterlands and Western Plaguelands in green, Azshara in yellow, Orgrimmar in red](https://media.forgecdn.net/attachments/2329/17/lfgwhereabouts_players-jpg.jpg)
+
+The settings page:
+
+![The LFG Whereabouts settings page](https://media.forgecdn.net/attachments/2329/18/lfgwhereabouts_settings-jpg.jpg)
 
 ## Commands
 
