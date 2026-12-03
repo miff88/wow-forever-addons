@@ -12,6 +12,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 - **Leave the dungeon** without one and it lists the bosses you missed in chat.
 - **Close the loot window** with the Real still in it and it tells you.
 - **No false alarms**: quiet when you're at the Real cap, when you've already had that boss's Real today, and when the corpse has no Real in it.
+- **Mini bosses don't nag**: click the banner away and it's not brought up again, and the next boss's kill replaces the last reminder. Once a boss's corpse has had no Real on two runs, it's skipped from then on.
 - Knows Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance and Stratholme, and learns any other dungeon where a Real drops.
 - **An eye-catching banner**: it pops in, the coin glows and bobs, and light sweeps across it. Tone the effects down or off, and set its size.
 - **Your choice of sound**: raid warning, ready check, alarm clock, coins, epic or legendary loot, boss whisper, queue pop or whisper, or your own .ogg or .mp3 file.
@@ -26,6 +27,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 | `/real move` / `/real lock` / `/real reset` | Place the banner |
 | `/real on` / `/real off` | Turn reminders on or off |
 | `/real status` | Your Reals, what's waiting to be looted, and what you've looted today |
+| `/real forget` | Forget the bosses it's learned have no Real |
 | `/real help` | All commands |
 
 ## More WoW Forever addons

@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+Loot the Real 1.3.0
+- Mini bosses with no Real stop nagging. Clicking the reminder away means those bosses aren't brought up again (not on the next pull, and not in the list when you leave). And when the next boss dies, its reminder replaces the last one's instead of adding to it, unless the last one is a boss you've seen drop a Real.
+- Learns which bosses have no Real: once a boss's corpse has been empty on two runs, it's skipped from then on. `/real status` lists them and `/real forget` clears them.
+- Notices the corpse you loot by mouse-over too, not just your target.
+
 Loot the Real 1.2.2
 - Fixed the coin flying off the screen a second after the reminder pops up (which is why it looked like an empty box). The bob and the light sweep are now moved by hand each frame instead of with the game's Translation animations, which misbehave on this client. The coin still bobs, but stays in its box, and the sweep stays inside the banner.
 

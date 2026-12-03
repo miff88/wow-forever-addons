@@ -1822,6 +1822,45 @@ if addonName == "LootTheReal" then
     where = "Blackmaw Hold"
     have = 42; fire("CURRENCY_DISPLAY_UPDATE", 3065, 42, 1)
     print("  a Real in a dungeon it didn't know:", lastChat(), " learned:", tostring(db.learned["blackmaw hold"]))
+    -- 1.3.0: mini bosses with no Real
+    fire("PLAYER_ENTERING_WORLD"); where = "Stratholme"; fire("PLAYER_ENTERING_WORLD")
+    db.looted = {}
+    fire("ENCOUNTER_END", 7, "Hearthsinger Forresten", 1, 5, 1)
+    fire("ENCOUNTER_END", 8, "Timmy the Cruel", 1, 5, 1)
+    print("  mini boss not looted, then the next boss dies:", banner())
+    fire("ENCOUNTER_START", 9, "Malor the Zealous", 1, 5)
+    print("  pull the next one:", banner())
+    scripts_click = b:GetScript("OnClick"); scripts_click(b)
+    fire("ENCOUNTER_START", 10, "Cannon Master Willey", 1, 5)
+    print("  after clicking it away, pull the next one:", banner())
+    local n0 = #log
+    fire("PLAYER_ENTERING_WORLD"); where = "Stormwind City"; kind = "none"; fire("PLAYER_ENTERING_WORLD")
+    print("  left: anything listed in chat?", #log > n0 and lastChat() or "no")
+    where, kind = "Stratholme", "party"; fire("PLAYER_ENTERING_WORLD")
+    -- its corpse is empty (looted by mouse-over, not targeted), on two runs: skipped from then on
+    local mouse
+    UnitExists = function(u) if u == "target" then return target ~= nil end if u == "mouseover" then return mouse ~= nil end return true end
+    UnitIsDead = function(u) return (u == "target" and target ~= nil) or (u == "mouseover" and mouse ~= nil) end
+    UnitName = function(u) if u == "target" then return target end if u == "mouseover" then return mouse end return "Mitch" end
+    for run = 1, 2 do
+        fire("ENCOUNTER_END", 7, "Hearthsinger Forresten", 1, 5, 1)
+        mouse = "Hearthsinger Forresten"; LOOT = { { name = "Linen Cloth" } }
+        fire("LOOT_OPENED"); fire("LOOT_CLOSED"); mouse = nil
+        print("  run " .. run .. ", his corpse had no Real:", banner())
+    end
+    fire("ENCOUNTER_END", 7, "Hearthsinger Forresten", 1, 5, 1)
+    print("  run 3, he dies:", banner())
+    -- a boss known to drop one stays on the reminder when the next dies, and is listed when you leave
+    db.bosses["Baron Rivendare"] = "real"
+    fire("ENCOUNTER_END", 1, "Baron Rivendare", 1, 5, 1)
+    fire("ENCOUNTER_END", 8, "Timmy the Cruel", 1, 5, 1)
+    print("  the Baron (drops one) not looted, then Timmy dies:", banner())
+    fire("PLAYER_ENTERING_WORLD"); where = "Stormwind City"; kind = "none"; fire("PLAYER_ENTERING_WORLD")
+    print("  left after moving on from the Baron:", lastChat())
+    where, kind = "Scholomance", "party"
+    SlashCmdList.LOOTTHEREAL("status")
+    for i = #log - 3, #log do print("   ", (tostring(log[i]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end
+    SlashCmdList.LOOTTHEREAL("forget"); print("   ", lastChat())
     SlashCmdList.LOOTTHEREAL("status")
     for i = #log - 2, #log do print("   ", (tostring(log[i]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end
     -- 1.1: sounds and effects

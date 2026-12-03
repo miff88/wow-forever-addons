@@ -37,6 +37,7 @@ local defaults = {
     looted = {},           -- [character] = { [boss] = daily reset it was looted in }
     realID = nil,          -- the Real's currency ID, once seen
     realIcon = nil,        -- its icon, as the loot window shows it
+    bosses = {},           -- [boss] = "real" (seen a Real in its corpse) or how many times its corpse had none
 }
 
 local db
@@ -381,10 +382,13 @@ banner:SetScript("OnDragStop", function(self)
     local p, _, rp, x, y = self:GetPoint()
     db.point = { p, rp, x, y }
 end)
+-- dismissing it means "I know": those bosses aren't brought up again this run
 banner:SetScript("OnClick", function(self)
     if moving then return end
     StopEffects()
     self:Hide()
+    wipe(pending)
+    wipe(order)
 end)
 
 local function Place()
@@ -460,14 +464,30 @@ end
 ---------------------------------------------------------------------------
 -- What happens
 ---------------------------------------------------------------------------
+-- a boss whose corpse has had no Real in it on two different runs, and never had one
+local function NoReal(boss)
+    local v = db.bosses[boss]
+    return type(v) == "number" and v >= 2
+end
+
 local function BossDown(boss)
     if not db.enabled or type(boss) ~= "string" or IsSecret(boss) then return end
     local at = Dungeon()
     if not RealDungeon(at) then return end
     if LootedToday(boss) then return end -- already had this boss's Real today
+    if NoReal(boss) then return end -- its corpse had no Real, twice: a mini boss
     if Capped() then
         Print("you're at the Real cap, so there's nothing to loot. Spend some at Pix Xizzix in Booty Bay.")
         return
+    end
+    -- you've moved on from the last one: stop reminding about it, it was probably a mini boss
+    -- with no Real. A boss known to drop one stays on the reminder.
+    for i = #order, 1, -1 do
+        local old = order[i]
+        if db.bosses[old] ~= "real" then
+            pending[old] = nil
+            table.remove(order, i)
+        end
     end
     pending[boss] = { since = GetTime(), at = at }
     order[#order + 1] = boss
@@ -491,6 +511,7 @@ local function GotReal()
         if not shown or IsSecret(shown) then shown = at end
         Print(("Reals drop in %s too: it'll remind you there from now on."):format(shown))
     end
+    if lootBoss and pending[lootBoss] then db.bosses[lootBoss] = "real" end
     local boss = (lootBoss and pending[lootBoss] and lootBoss) or order[#order]
     if boss then
         MarkLooted(boss)
@@ -520,21 +541,25 @@ local function ScanLoot()
 end
 
 -- the corpse you're looting, if it's one of the bosses waiting
+-- (your target, or the corpse under your mouse when you right-click it without targeting)
 local function LootingBoss()
-    if not (UnitExists("target") and UnitIsDead("target")) then return nil end
-    local name = UnitName("target")
-    if not name or IsSecret(name) then return nil end
-    if pending[name] then return name end
+    for _, unit in ipairs({ "target", "mouseover" }) do
+        if UnitExists(unit) and UnitIsDead(unit) then
+            local name = UnitName(unit)
+            if name and not IsSecret(name) and pending[name] then return name end
+        end
+    end
 end
 
 local function LeftDungeon()
-    if #order == 0 then return end
-    if db.onLeave then
-        Print("|cffff6666you left without the Undermine Real from:|r " .. table.concat(order, ", "))
-    end
+    local missed = {}
+    for _, b in ipairs(order) do missed[#missed + 1] = b end
     wipe(pending)
     wipe(order)
     HideBanner()
+    if #missed > 0 and db.onLeave then
+        Print("|cffff6666you left without the Undermine Real from:|r " .. table.concat(missed, ", "))
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -597,8 +622,17 @@ ev:SetScript("OnEvent", function(_, event, ...)
     elseif event == "LOOT_OPENED" then
         lootBoss = LootingBoss()
         ScanLoot()
-        -- a boss's corpse with no Real in it: nothing to remind about
-        if lootBoss and not lootHadReal then Clear(lootBoss) end
+        if lootBoss then
+            if lootHadReal then
+                db.bosses[lootBoss] = "real"
+            else
+                -- a boss's corpse with no Real in it: probably a mini boss. Twice (on different
+                -- runs, in case a drop was just missing) and it's skipped from then on
+                local v = db.bosses[lootBoss]
+                if v ~= "real" then db.bosses[lootBoss] = (type(v) == "number" and v or 0) + 1 end
+                Clear(lootBoss)
+            end
+        end
     elseif event == "LOOT_CLOSED" then
         local boss = lootBoss
         lootBoss = nil
@@ -633,6 +667,10 @@ function ns.BuildOptions()
         title = "Loot the Real",
         updateNotice = true,
         changes = {
+            { "1.3.0", "Mini bosses with no Real stop nagging: clicking the reminder away means it's not brought up again, and the next boss's kill replaces the last one's reminder instead of adding to it (a boss you've seen drop a Real stays on it)",
+                       "Learns which bosses have no Real (their corpse was empty on two runs) and skips them from then on. /real status lists them, /real forget clears them",
+                       "Notices the corpse you loot by mouse-over too, not just your target",
+                       "So the list when you leave no longer names mini bosses you walked past" },
             { "1.2.2", "Fixed the coin flying off the screen a second after the reminder pops up. It still bobs, but stays in its box" },
             { "1.2.1", "Fixed the coin icon on the reminder showing as an empty box",
                        "/real status now says which currency it found and where the icon comes from" },
@@ -722,6 +760,15 @@ SlashCmdList.LOOTTHEREAL = function(msg)
         db.enabled = cmd == "on"
         if not db.enabled then HideBanner() end
         Print(db.enabled and "reminders on" or "reminders off")
+    elseif cmd == "forget" then
+        local n = 0
+        for boss, v in pairs(db.bosses) do
+            if type(v) == "number" then
+                if v >= 2 then n = n + 1 end
+                db.bosses[boss] = nil
+            end
+        end
+        Print(("forgot %d boss%s with no Real: they'll get reminders again"):format(n, n == 1 and "" or "es"))
     elseif cmd == "status" then
         local q, max = RealCount()
         Print("Reals: " .. (q and (q .. (max and max > 0 and (" / " .. max) or "")) or "not seen yet"))
@@ -732,6 +779,11 @@ SlashCmdList.LOOTTHEREAL = function(msg)
         Print("looted today: " .. (#list > 0 and table.concat(list, ", ") or "none"))
         local info = CurrencyInfo(RealID())
         SetIcon()
+        local none = {}
+        for boss in pairs(db.bosses) do if NoReal(boss) then none[#none + 1] = boss end end
+        table.sort(none)
+        Print("bosses with no Real (skipped): " .. (#none > 0 and table.concat(none, ", ") or "none yet")
+            .. (#none > 0 and " (|cffffd100/real forget|r to clear)" or ""))
         Print(("currency: %s (%s), banner icon from: %s"):format(tostring(db.realID),
             info and not IsSecret(info.name) and tostring(info.name) or "not found", iconUsed))
     else
@@ -740,6 +792,7 @@ SlashCmdList.LOOTTHEREAL = function(msg)
         Print("/real move, /real lock, /real reset - place the banner")
         Print("/real on | off - reminders (now " .. (db.enabled and "on" or "off") .. ")")
         Print("/real status - your Reals, what's waiting and what you've looted today")
+        Print("/real forget - forget the bosses it's learned have no Real")
     end
     if ns.RefreshOptions then ns.RefreshOptions() end
 end
