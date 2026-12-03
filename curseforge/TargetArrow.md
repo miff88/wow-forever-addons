@@ -8,7 +8,10 @@ Made for **World of Warcraft: Forever**. Works on every class.
 - A clear arrow above your current target's nameplate that follows you every time you change target.
 - Gentle bobbing animation so it catches your eye, or keep it still.
 - **A second arrow** for your focus or a raid marker (skull by default), smaller and in its own colour. Keep an eye on the kill target or a crowd-controlled mob while you tab around. It hides when it would point at your target.
-- Seven colours: red, yellow, green, blue, white, purple and orange.
+- **Pick your arrow**: the game's glowing arrow, the minimap arrow, or one of seven more: a block arrow, thin arrow, triangle, chevron, double chevron, diamond or map pin.
+- Seven colours: red, yellow, green, blue, white, purple and orange. Every arrow takes any colour.
+
+![The seven extra arrows, each shown in a different colour](STYLES_URL)
 - Adjustable size and height above the health bar.
 - Optionally only show it on enemies.
 - Sits high enough to clear Proc City's Overpower nameplate icon if you use both.
@@ -19,6 +22,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 | Command | What it does |
 |---|---|
 | `/tarrow` | Open settings |
+| `/tarrow style <glow, minimap, arrow, thin, triangle, chevron, double, diamond, pin>` | Which arrow |
 | `/tarrow colour <red, yellow, green, blue, white, purple, orange>` | Arrow colour |
 | `/tarrow focus` | Second arrow on your focus (again to turn it off) |
 | `/tarrow marker <skull, cross, square, moon, triangle, diamond, circle, star>` | Second arrow on that raid marker |

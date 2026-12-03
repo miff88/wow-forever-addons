@@ -10,6 +10,7 @@ local defaults = {
     size    = 28,
     offsetY = 54,      -- above the health bar; Overpower Plates' icon sits at 18 to 48
     colour  = "red",
+    style   = "glow",  -- which arrow: one of STYLES below
     bob     = true,
     enemiesOnly = false,
     -- a second arrow, for your focus or a raid marker
@@ -28,6 +29,37 @@ local COLOURS = {
     orange = { 1, 0.5, 0.1 },
 }
 local COLOUR_ORDER = { "red", "yellow", "green", "blue", "white", "purple", "orange" }
+
+-- The arrows to pick from. The first two are the game's own; the rest ship with the addon
+-- (white with a dark outline, so they take any colour and stand out on any background).
+local ARROWS = "Interface\\AddOns\\TargetArrow\\Arrows\\"
+local STYLES = {
+    glow     = { label = "Glowing arrow", atlas = "NPE_ArrowDown" },
+    minimap  = { label = "Minimap arrow", file = "Interface\\Minimap\\MinimapArrow", rotate = math.pi },
+    arrow    = { label = "Block arrow", file = ARROWS .. "arrow" },
+    thin     = { label = "Thin arrow", file = ARROWS .. "thin" },
+    triangle = { label = "Triangle", file = ARROWS .. "triangle" },
+    chevron  = { label = "Chevron", file = ARROWS .. "chevron" },
+    double   = { label = "Double chevron", file = ARROWS .. "double" },
+    diamond  = { label = "Diamond", file = ARROWS .. "diamond" },
+    pin      = { label = "Map pin", file = ARROWS .. "pin" },
+}
+local STYLE_ORDER = { "glow", "minimap", "arrow", "thin", "triangle", "chevron", "double", "diamond", "pin" }
+ns.STYLES, ns.STYLE_ORDER = STYLES, STYLE_ORDER
+
+local function HasAtlas(name)
+    return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
+end
+
+-- the picture for the settings list: the arrow itself, small, in front of its name
+local function StyleLabel(key)
+    local st = STYLES[key]
+    if st.atlas then
+        if HasAtlas(st.atlas) then return ("|A:%s:18:18|a %s"):format(st.atlas, st.label) end
+        return st.label
+    end
+    return ("|T%s:18:18|t %s"):format(st.file, st.label)
+end
 
 local MARKERS = { [8] = "Skull", [7] = "Cross", [6] = "Square", [5] = "Moon",
                   [4] = "Triangle", [3] = "Diamond", [2] = "Circle", [1] = "Star" }
@@ -49,15 +81,6 @@ local function MakeArrow(name)
     a.frame:Hide()
     a.tex = a.frame:CreateTexture(nil, "ARTWORK")
     a.tex:SetAllPoints()
-    -- the game's tutorial down-arrow if it exists, otherwise the minimap arrow upside down
-    local hasAtlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("NPE_ArrowDown")
-    if hasAtlas then
-        a.tex:SetAtlas("NPE_ArrowDown")
-        a.tex:SetRotation(0)
-    else
-        a.tex:SetTexture("Interface\\Minimap\\MinimapArrow")
-        a.tex:SetRotation(math.pi)
-    end
     a.bob = a.frame:CreateAnimationGroup()
     a.bob:SetLooping("BOUNCE")
     local move = a.bob:CreateAnimation("Translation")
@@ -67,12 +90,39 @@ local function MakeArrow(name)
     return a
 end
 
+-- puts the chosen arrow on a texture; anything the game can't load falls back to the
+-- glowing arrow, then the minimap arrow
+local function SetStyle(tex, key)
+    for _, k in ipairs({ key, "glow", "minimap" }) do
+        local st = STYLES[k]
+        if st then
+            local loaded
+            if st.atlas then
+                loaded = HasAtlas(st.atlas) and tex:SetAtlas(st.atlas) ~= false
+            else
+                tex:SetTexCoord(0, 1, 0, 1)
+                loaded = tex:SetTexture(st.file) ~= false
+            end
+            if loaded then
+                tex:SetRotation(st.rotate or 0)
+                tex.style = k
+                return k
+            end
+        end
+    end
+end
+ns.SetStyle = SetStyle
+
 local main = MakeArrow("TargetArrowFrame")
 local second = MakeArrow("TargetArrowSecondFrame")
 ns.main, ns.second = main, second
 
 local function ApplyLook()
     local c = COLOURS[db.colour] or COLOURS.red
+    if not STYLES[db.style] then db.style = "glow" end
+    for _, a in ipairs({ main, second }) do
+        if a.tex.style ~= db.style then SetStyle(a.tex, db.style) end
+    end
     main.frame:SetSize(db.size, db.size)
     main.tex:SetVertexColor(c[1], c[2], c[3])
     -- the second arrow is a little smaller so the two are easy to tell apart
@@ -210,6 +260,8 @@ function ns.BuildOptions()
         title = "Target Arrow",
         updateNotice = true,
         changes = {
+            { "1.4.0", "Pick your arrow: the glowing arrow, the minimap arrow, a block arrow, thin arrow, triangle, chevron, double chevron, diamond or map pin. Every one takes any colour",
+                       "/tarrow style <name> picks one from chat" },
             { "1.3.0", "A second arrow for your focus or a raid marker (skull by default), in its own colour",
                        "Purple and orange arrows" },
             { "1.2.1", "This What's new list" },
@@ -223,6 +275,11 @@ function ns.BuildOptions()
         onChange = function() Update() end,
         controls = {
             { type = "header", label = "Arrow" },
+            { type = "dropdown", key = "style", label = "Arrow", options = function()
+                local out = {}
+                for _, k in ipairs(STYLE_ORDER) do out[#out + 1] = { value = k, label = StyleLabel(k) } end
+                return out
+              end },
             { type = "choice", key = "colour", label = "Colour", values = COLOUR_ORDER },
             { type = "range", key = "size", label = "Size", min = 16, max = 64, step = 2 },
             { type = "range", key = "offsetY", label = "Height above health bar", min = 0, max = 120, step = 2 },
@@ -270,6 +327,12 @@ SlashCmdList.TARGETARROW = function(msg)
         else
             Print("colours: " .. table.concat(COLOUR_ORDER, ", "))
         end
+    elseif cmd == "style" or cmd == "arrow" then
+        if STYLES[val] then
+            db.style = val; Print("arrow: " .. STYLES[val].label)
+        else
+            Print("arrows: " .. table.concat(STYLE_ORDER, ", ") .. " (now " .. db.style .. ")")
+        end
     elseif cmd == "focus" then
         db.second = db.second == "focus" and "off" or "focus"
         Print(db.second == "focus" and "second arrow on your focus" or "second arrow off")
@@ -298,7 +361,8 @@ SlashCmdList.TARGETARROW = function(msg)
         Print("v" .. ns.version .. " commands (or just /tarrow for the settings page):")
         Print("/tarrow size <n> - arrow size (now " .. db.size .. ")")
         Print("/tarrow offset <n> - height above the health bar (now " .. db.offsetY .. ")")
-        Print("/tarrow colour <red|yellow|green|blue|white> (now " .. db.colour .. ")")
+        Print("/tarrow style <" .. table.concat(STYLE_ORDER, "|") .. "> (now " .. db.style .. ")")
+        Print("/tarrow colour <" .. table.concat(COLOUR_ORDER, "|") .. "> (now " .. db.colour .. ")")
         Print("/tarrow bob - bobbing on or off (now " .. (db.bob and "on" or "off") .. ")")
         Print("/tarrow enemies - only show on enemies (now " .. (db.enemiesOnly and "on" or "off") .. ")")
         Print("/tarrow focus - a second arrow on your focus; /tarrow marker <skull|cross|...> - on a raid marker")

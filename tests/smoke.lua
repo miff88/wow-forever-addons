@@ -1308,6 +1308,26 @@ if addonName == "TargetArrow" then
     SlashCmdList.TARGETARROW("focus"); print("  focus (same mob as target): " .. arrows(), db.second)
     SlashCmdList.TARGETARROW("second purple"); print("  second colour:", db.secondColour)
     GetRaidTargetIndex = nil; db.second = "off"; ns.Update()
+    -- 1.4.0: pick your arrow
+    local loads = {}
+    for _, a in ipairs({ ns.main, ns.second }) do
+        a.tex.SetTexture = function(self, f) self._tex = f; self._atlas = nil; return loads[f] ~= false end
+        a.tex.SetAtlas = function(self, n) self._atlas = n; self._tex = nil end
+        a.tex.SetRotation = function(self, r) self._rot = r end
+    end
+    C_Texture = { GetAtlasInfo = function(n) if n == "NPE_ArrowDown" then return {} end end }
+    print("  default arrow:", db.style)
+    for _, k in ipairs(ns.STYLE_ORDER) do
+        SlashCmdList.TARGETARROW("style " .. k)
+        local t = ns.main.tex
+        print(("  %-8s main: %-45s rotated: %-4s second: %s"):format(k, tostring(t._atlas or t._tex),
+            tostring((t._rot or 0) ~= 0), tostring(ns.second.tex.style)))
+    end
+    loads["Interface\\AddOns\\TargetArrow\\Arrows\\pin"] = false
+    ns.main.tex.style, ns.second.tex.style = nil, nil
+    ns.Update(); print("  a file that won't load falls back to:", ns.main.tex.style)
+    SlashCmdList.TARGETARROW("style banana"); print("  " .. tostring(log[#log]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    db.style = "nonsense"; ns.Update(); print("  an unknown saved arrow becomes:", db.style)
 end
 if addonName == "OverpowerPlates" then
     -- 2.0.0 Proc Plates: Revenge, Riposte, Counterattack, Mongoose Bite

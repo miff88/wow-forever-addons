@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+Target Arrow 1.4.0
+- Pick your arrow: the game's glowing arrow (still the default), the minimap arrow, or seven new ones that ship with the addon: a block arrow, thin arrow, triangle, chevron, double chevron, diamond and map pin. They're white with a dark outline, so every one takes any colour and stands out on any background. The settings page shows each one next to its name.
+- `/tarrow style <name>` picks one from chat. An arrow the game can't load falls back to the glowing arrow.
+- The second arrow (focus or raid marker) uses the same arrow.
+
 Loot the Real 1.3.0
 - Mini bosses with no Real stop nagging. Clicking the reminder away means those bosses aren't brought up again (not on the next pull, and not in the list when you leave). And when the next boss dies, its reminder replaces the last one's instead of adding to it, unless the last one is a boss you've seen drop a Real.
 - Learns which bosses have no Real: once a boss's corpse has been empty on two runs, it's skipped from then on. `/real status` lists them and `/real forget` clears them.
