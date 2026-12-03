@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0" stop-color="#3a0d0b"/>
+      <stop offset="1" stop-color="#120404"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff4444" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff4444" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cross" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9dff9a"/>
+      <stop offset="1" stop-color="#2f9e3a"/>
+    </linearGradient>
+    <linearGradient id="lock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9d9e0"/>
+      <stop offset="1" stop-color="#7c7c88"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="384" height="384" rx="76" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="170" fill="url(#glow)"/>
+
+  <!-- stun stars circling -->
+  <ellipse cx="190" cy="92" rx="112" ry="28" fill="none" stroke="#ffd23d" stroke-opacity="0.55" stroke-width="5" stroke-dasharray="14 12"/>
+  <g fill="#ffd23d" stroke="#3a0d0b" stroke-width="4" stroke-linejoin="round">
+    <polygon points="92,92 99,76 106,92 122,95 106,100 99,116 92,100 76,95"/>
+    <polygon points="196,62 203,46 210,62 226,65 210,70 203,86 196,70 180,65"/>
+    <polygon points="288,96 295,80 302,96 318,99 302,104 295,120 288,104 272,99"/>
+  </g>
+
+  <!-- the healer's cross -->
+  <path d="M 158 132 H 222 V 186 H 276 V 250 H 222 V 304 H 158 V 250 H 104 V 186 H 158 Z"
+        fill="url(#cross)" stroke="#0e2a10" stroke-width="9" stroke-linejoin="round"/>
+
+  <!-- chains across it -->
+  <g fill="none" stroke="#b9b9c4" stroke-width="10" stroke-linecap="round">
+    <path d="M 70 300 L 330 170" stroke="#2a1010" stroke-width="22"/>
+    <path d="M 70 300 L 330 170" stroke-dasharray="26 10"/>
+  </g>
+
+  <!-- padlock -->
+  <g transform="translate(276 268)">
+    <path d="M -26 -10 V -32 A 26 26 0 0 1 26 -32 V -10" fill="none" stroke="#2a1010" stroke-width="18"/>
+    <path d="M -26 -10 V -32 A 26 26 0 0 1 26 -32 V -10" fill="none" stroke="#c9c9d2" stroke-width="10"/>
+    <rect x="-44" y="-14" width="88" height="70" rx="12" fill="url(#lock)" stroke="#2a1010" stroke-width="7"/>
+    <circle cx="0" cy="14" r="10" fill="#2a1010"/>
+    <rect x="-4" y="16" width="8" height="22" rx="3" fill="#2a1010"/>
+  </g>
+
+  <rect x="8" y="8" width="384" height="384" rx="76" fill="none" stroke="#ff4444" stroke-width="10"/>
+</svg>

@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+Party CC 1.0.0 (new)
+- A list of who in your group is stunned, feared, polymorphed, asleep, silenced, mind controlled or banished. Slows never count; roots only if you turn them on.
+- A big warning and a sound while the healer can't heal: CC'd, silenced, locked out or mind controlled.
+- Says in chat when you're CC'd ("Healer stunned (Hammer of Justice)!"). On by default when you're the healer; can be set to always or never.
+- `/pcc probe` shows what the game tells addons about CC right now, to check how much of it Forever lets through in combat.
+
 Target Arrow 1.4.0
 - Pick your arrow: the game's glowing arrow (still the default), the minimap arrow, or seven new ones that ship with the addon: a block arrow, thin arrow, triangle, chevron, double chevron, diamond and map pin. They're white with a dark outline, so every one takes any colour and stands out on any background. The settings page shows each one next to its name.
 - `/tarrow style <name>` picks one from chat. An arrow the game can't load falls back to the glowing arrow.

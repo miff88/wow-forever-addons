@@ -1937,6 +1937,228 @@ if addonName == "LootTheReal" then
     db.realID = 3065
 end
 
+if addonName == "PartyCC" then
+    print("Party CC: who's crowd controlled, the healer warning, and telling the group")
+    local clock = 1000
+    GetTime = function() clock = clock + 5; return clock end
+    local db = PartyCCDB
+    local inGroup, instanceGroup = true, false
+    IsInGroup = function(cat) if cat then return instanceGroup end return inGroup end
+    IsInRaid = function() return false end
+    local MEMBERS = {
+        player = { "Mitch", "WARRIOR", "DAMAGER" },
+        party1 = { "Frosty", "MAGE", "DAMAGER" },
+        party2 = { "Healbot", "PRIEST", "HEALER" },
+    }
+    UnitExists = function(u) return MEMBERS[u] ~= nil or u == "target" end
+    UnitName = function(u) return MEMBERS[u] and MEMBERS[u][1] or "Nobody" end
+    UnitClass = function(u) local m = MEMBERS[u]; return m and m[2], m and m[2] end
+    UnitGroupRolesAssigned = function(u) return MEMBERS[u] and MEMBERS[u][3] or "NONE" end
+    UnitIsDeadOrGhost = function() return false end
+    UnitIsCharmed = function() return false end
+    RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 }, PRIEST = { r = 1, g = 1, b = 1 }, WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
+    AuraUtil = { AuraFilters = { CrowdControl = "CROWD_CONTROL" } }
+    local AURAS = { player = {}, party1 = {}, party2 = {} }
+    local hide = false -- the game hiding aura names (in combat)
+    C_UnitAuras = {
+        GetAuraDataByIndex = function(u, i, filter)
+            local out = {}
+            for _, a in ipairs(AURAS[u] or {}) do
+                if not filter:find("CROWD_CONTROL", 1, true) or a.cc then out[#out + 1] = a end
+            end
+            local a = out[i]
+            if not a then return nil end
+            return { name = hide and "SECRET" or a.name, icon = "icon-" .. a.name, expirationTime = hide and "SECRET" or clock + 6, auraInstanceID = i }
+        end,
+    }
+    issecretvalue = function(v) return v == "SECRET" end
+    local LOC = {}
+    C_LossOfControl = {
+        GetActiveLossOfControlDataCount = function() return #LOC end,
+        GetActiveLossOfControlData = function(i) return LOC[i] end,
+    }
+    SPELLS = { [853] = "Hammer of Justice" }
+    local sound = #PLAYED
+    local function rows()
+        local out = {}
+        for _, r in ipairs(ns.rows) do
+            if r._shown then out[#out + 1] = tostring(r.name._text) .. " " .. tostring(r.what._text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+        end
+        return #out > 0 and table.concat(out, ", ") or "(none)"
+    end
+    local function banner() return ns.banner._shown and (tostring(ns.banner.text._text) .. " " .. tostring(ns.banner.name._text) .. " " .. tostring(ns.banner.spell._text)) or "(no warning)" end
+    local function said() return SENT_CHAT[#SENT_CHAT] or "(nothing)" end
+
+    db.enabled, db.healerAlert, db.healerSound, db.partySound, db.roots, db.showSelf = true, true, true, false, false, false
+    db.healer, db.announce, db.channel, db.announceMsg = nil, "healer", "auto", "{who} {cc}{spell}!"
+    ns.Rebuild()
+    local hu, why = ns.Healer()
+    print("  healer:", hu, why)
+    assert(hu == "party2", "the healer role should make party2 the healer")
+
+    AURAS.party1 = { { name = "Hamstring", cc = true } }
+    ns.Update()
+    print("  a slow (the game's CC filter includes slows):", rows())
+    assert(rows() == "(none)", "slows aren't CC")
+
+    AURAS.party1 = { { name = "Frost Nova", cc = true } }
+    ns.Update()
+    print("  a root, roots off:", rows())
+    assert(rows() == "(none)")
+    db.roots = true; ns.Update()
+    print("  a root, roots on:", rows())
+    assert(rows():find("rooted"))
+    db.roots = false
+
+    AURAS.party1 = { { name = "Polymorph", cc = true } }
+    ns.Update()
+    print("  party member polymorphed:", rows(), " warning:", banner())
+    assert(rows():find("Frosty polymorphed"), "the polymorphed mage should be listed")
+    assert(not ns.banner._shown, "no healer warning for a DPS")
+
+    AURAS.party2 = { { name = "Silence", cc = true } }
+    ns.Update()
+    print("  healer silenced:", banner(), " sound played:", #PLAYED > sound)
+    assert(banner():find("Healer silenced!") and banner():find("Healbot"), "the healer warning should show")
+    assert(#PLAYED > sound, "the healer warning should play a sound")
+    print("  list:", rows())
+
+    AURAS.party2 = {}
+    AURAS.party1 = {}
+    ns.Update()
+    print("  CC over:", rows(), banner())
+    assert(rows() == "(none)" and not ns.banner._shown, "everything clears when the CC ends")
+
+    -- in combat: the game hides the names, but its CC filter still answers
+    hide = true
+    AURAS.party2 = { { name = "Psychic Scream", cc = true } }
+    ns.Update()
+    print("  healer CC'd, names hidden:", banner(), " via", ns.active.party2 and ns.active.party2.how)
+    assert(banner():find("Healer CC'd!"))
+    AURAS.party2 = { { name = "Weakened Soul", cc = false } }
+    ns.Update()
+    print("  a hidden debuff that isn't CC:", banner())
+    assert(not ns.banner._shown)
+    -- no CC filter at all on this client: hidden names can't be told apart, so nothing
+    local filters = AuraUtil
+    AuraUtil = nil
+    AURAS.party2 = { { name = "Psychic Scream", cc = true } }
+    ns.Update()
+    print("  no CC filter, names hidden:", banner())
+    assert(not ns.banner._shown)
+    AuraUtil = filters
+    hide = false
+    AURAS.party2 = {}
+    ns.Update()
+
+    -- mind control
+    UnitIsCharmed = function(u) return u == "party2" end
+    ns.Update()
+    print("  healer mind controlled:", banner())
+    assert(banner():find("mind controlled"))
+    UnitIsCharmed = function() return false end
+    ns.Update()
+
+    -- telling the group: you're not the healer, so off by default
+    local before = #SENT_CHAT
+    LOC[1] = { locType = "STUN_MECHANIC", spellID = 853, startTime = clock, duration = 5 }
+    ns.Update()
+    print("  I'm stunned, not the healer, default setting:", #SENT_CHAT == before and "not announced" or said())
+    assert(#SENT_CHAT == before, "no announcement unless you're the healer (by default)")
+    LOC[1] = nil; ns.Update()
+
+    -- you're the healer: on by default
+    MEMBERS.player[3], MEMBERS.party2[3] = "HEALER", "DAMAGER"
+    ns.Rebuild()
+    print("  healer now:", ns.Healer())
+    LOC[1] = { locType = "STUN_MECHANIC", spellID = 853, startTime = clock, duration = 5 }
+    ns.Update()
+    print("  I'm stunned, I'm the healer:", said())
+    assert(said() == "PARTY Healer stunned (Hammer of Justice)!", "the healer's stun should be announced in party")
+    assert(not ns.banner._shown, "no big warning about yourself")
+    LOC[1] = nil; ns.Update()
+    -- silenced, with the spell hidden
+    clock = clock + 10
+    LOC[1] = { locType = "SILENCE", spellID = "SECRET" }
+    ns.Update()
+    print("  I'm silenced, spell hidden:", said())
+    assert(said() == "PARTY Healer silenced!")
+    LOC[1] = nil; ns.Update()
+    -- a boss fight: the game locks chat, so nothing is posted
+    C_ChatInfo.InChatMessagingLockdown = function() return true end
+    before = #SENT_CHAT
+    clock = clock + 10
+    LOC[1] = { locType = "FEAR" }
+    ns.Update()
+    print("  feared during a boss fight:", #SENT_CHAT == before and "not posted (chat locked)" or said())
+    assert(#SENT_CHAT == before)
+    LOC[1] = nil; ns.Update()
+    C_ChatInfo.InChatMessagingLockdown = nil
+    -- not the healer, but set to always
+    MEMBERS.player[3], MEMBERS.party2[3] = "DAMAGER", "HEALER"
+    ns.Rebuild()
+    db.announce = "always"
+    clock = clock + 10
+    LOC[1] = { locType = "CONFUSE", spellID = 853 }
+    ns.Update()
+    print("  announce always, not the healer:", said())
+    assert(said() == "PARTY I'm incapacitated (Hammer of Justice)!")
+    LOC[1] = nil; ns.Update()
+    db.announce = "healer"
+    -- a raid
+    IsInRaid = function() return true end
+    MEMBERS.player[3], MEMBERS.party2[3] = "HEALER", "DAMAGER"
+    ns.Rebuild()
+    clock = clock + 10
+    LOC[1] = { locType = "STUN" }
+    ns.Update()
+    print("  in a raid:", said())
+    assert(said():find("^RAID Healer stunned!"))
+    LOC[1] = nil; ns.Update()
+    IsInRaid = function() return false end
+    -- a group from the dungeon finder: instance chat
+    instanceGroup = true
+    clock = clock + 10
+    LOC[1] = { locType = "STUN" }
+    ns.Update()
+    print("  dungeon finder group:", said())
+    assert(said():find("^INSTANCE_CHAT Healer stunned!"))
+    LOC[1] = nil; ns.Update()
+    instanceGroup = false
+
+    -- no roles: the only healing class is the healer
+    MEMBERS.player[3], MEMBERS.party1[3], MEMBERS.party2[3] = "NONE", "NONE", "NONE"
+    ns.Rebuild()
+    print("  no roles:", ns.Healer())
+    assert(ns.Healer() == "party2")
+    -- picked by hand wins
+    db.healer = "Frosty"; ns.Rebuild()
+    print("  picked by hand:", ns.Healer())
+    assert(ns.Healer() == "party1")
+    db.healer = nil; ns.Rebuild()
+    -- two healing classes and no roles: no guessing
+    MEMBERS.party1[2] = "DRUID"; ns.Rebuild()
+    print("  two healing classes, no roles:", ns.Healer() or "no healer", " ", (ns.HealerLine():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    assert(ns.Healer() == nil)
+
+    -- the message template
+    db.announceMsg = "{cc}{spell}, need a hand!"
+    print("  own message:", ns.AnnounceText({ kind = "silence", name = "Silence" }))
+    db.announceMsg = "{who} {cc}{spell}!"
+
+    -- probe and status, with and without a group
+    local key
+    for k in pairs(SlashCmdList) do key = k end
+    AURAS.party1 = { { name = "Polymorph", cc = true } }
+    SlashCmdList[key]("probe")
+    SlashCmdList[key]("status")
+    for i = #log - 6, #log do if log[i] then print("   ", (tostring(log[i]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end end
+    inGroup = false
+    ns.Rebuild(); ns.Update()
+    print("  out of the group:", rows())
+    assert(rows() == "(none)")
+end
+
 if addonName == "MageServices" or addonName == "CraftServices" then
     print(addonName .. ": your own alert sound")
     local played = {}

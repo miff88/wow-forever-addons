@@ -1,0 +1,46 @@
+# Party CC
+
+**Know the moment your healer can't heal.** Party CC lists who in your group is crowd controlled, puts up a big warning when it's the healer (silences included), and can tell your group when you're CC'd.
+
+Made for **World of Warcraft: Forever**. Works on every class.
+
+## Features
+- **The healer can't heal:** a big red warning and a sound for as long as it lasts: "Healer silenced!", "Healer stunned!", "Healer feared!", "Healer locked out!", "Healer mind controlled!"
+- **Who's CC'd:** a small, movable list of group members who are stunned, feared, polymorphed, asleep, silenced, mind controlled or banished, with the spell's icon and a timer when the game gives one.
+- **No noise from slows.** Hamstring, Frostbolt and the like never count. Roots are optional.
+- **Tell your group when you're CC'd:** "Healer stunned (Hammer of Justice)!" or "I'm feared!" in party, raid or instance chat. On by default when you're the healer, and you can set it to always or never, or write your own message.
+- **Finds the healer for you:** whoever has the healer role, or, in a group with no roles, the only healing class. Or target them and pick them yourself.
+- Your choice of sound, sizes for the warning and the list, and a settings page under Options > AddOns.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/pcc` | Open settings |
+| `/pcc test` | Show a test list and healer warning |
+| `/pcc move` / `/pcc lock` / `/pcc reset` | Place the warning and the list |
+| `/pcc healer` | Make your target the healer (`/pcc healer <name>`, `/pcc healer auto`) |
+| `/pcc announce healer` / `always` / `off` | When to say in chat that you're CC'd |
+| `/pcc on` / `/pcc off` | Turn the list and the warning on or off |
+| `/pcc status` | Who's the healer and who's CC'd |
+| `/pcc probe` | What the game is telling addons about CC right now |
+| `/pcc help` | All commands |
+
+## Good to know
+- WoW Forever hides most aura details from addons in combat. Party CC asks the game's loss of control data, its crowd control filter, the debuff names and whether someone is mind controlled, and uses whichever answers. When the game won't say which spell it is, the warning says "Healer CC'd!" with the spell's icon.
+- The game doesn't let addons post in chat during boss fights, so CC in those isn't announced.
+- In a raid it watches your own group (party 1 to 4).
+
+## More WoW Forever addons
+- **[Proc City](https://www.curseforge.com/wow/addons/proc-city)**: your procs as a row of icons for every class, even in combat: Overpower on the mob that dodged you, Clearcasting, Shadow Trance, Spearing Strike on Giants and more.
+- **[Plate Threat](https://www.curseforge.com/wow/addons/plate-threat)**: your threat on every enemy nameplate, and a group warning that marks the mob you're losing or about to pull.
+- **[Kick Tally](https://www.curseforge.com/wow/addons/kick-tally)**: announces your successful interrupts and counts your group's kicks.
+- **[Kill Clock](https://www.curseforge.com/wow/addons/kill-clock)**: how long until your target dies, and until it reaches execute range.
+- **[Loot the Real](https://www.curseforge.com/wow/addons/loot-the-real)**: reminds you to loot the Tarnished Undermine Real from every dungeon boss.
+- **[LFG Whereabouts](https://www.curseforge.com/wow/addons/lfg-whereabouts)**: each player's current zone in the group finder, coloured by how far they are from the dungeon they're queued for.
+- **[Target Arrow](https://www.curseforge.com/wow/addons/target-arrow)**: an arrow over your target so you can find it in any crowd.
+- **[Buff Notice](https://www.curseforge.com/wow/addons/battle-shout-notice)**: an icon when a buff your class keeps up is missing or about to run out.
+- **[Mage Services](https://www.curseforge.com/wow/addons/mage-services)**: catches portal, food and water requests in chat, with one-click invite, whisper and portal.
+- **[Craft Services](https://www.curseforge.com/wow/addons/craft-services)**: catches enchant, craft and lockbox requests in chat, checks your recipes and mats, and follows each customer to payment.
+
+Created by Miff, supported by Claude. Source and changelog: [github.com/miff88/wow-forever-addons](https://github.com/miff88/wow-forever-addons)

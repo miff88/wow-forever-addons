@@ -45,6 +45,21 @@ Reminds you to loot the Tarnished Undermine Real from every dungeon boss. Reals 
 - `/real on|off`, `/real status` (your Reals, what's waiting, what you've looted today)
 - Settings: the sound (nine of the game's, or your own .ogg/.mp3 in `LootTheReal\Sounds`), the banner's effects (pop in, glow, shine) and size
 
+### Party CC (`/pcc`)
+<img src="logos/PartyCC.png" alt="Party CC logo" width="96">
+
+Tells you who in your group is crowd controlled, and shouts when it's the healer.
+
+- **A small list** of group members who are stunned, feared, polymorphed, asleep, silenced, mind controlled or banished, with the spell's icon, in class colours. Slows never count; roots only if you turn them on.
+- **The healer can't heal:** a big red warning and a sound ("Healer silenced!", "Healer stunned!", "Healer locked out!") for as long as it lasts. Silences and spell lockouts count. The healer is whoever has the healer role, or the one you pick (`/pcc healer` with them targeted), or, in a group with no roles, the only healing class.
+- **Tell your group when you're CC'd:** "Healer stunned (Hammer of Justice)!" or "I'm feared!" in party, raid or instance chat. On by default when you're the healer, and can be set to always or never. The game blocks addon chat during boss fights, so those aren't posted.
+
+How it works on Forever: the game hides most aura details from addons in combat. Party CC asks the game's loss of control data first, then its crowd control filter (which says "this is CC" even when it won't say which spell), then the debuff names when they're shown, then whether someone is mind controlled. When the game hides which spell it is, the warning says "Healer CC'd!" with the spell's icon. `/pcc probe` shows what the game is telling addons right now.
+
+- `/pcc test`, `/pcc move` / `/pcc lock` / `/pcc reset` to place the warning and the list
+- `/pcc healer` (your target), `/pcc healer <name>`, `/pcc healer auto`
+- `/pcc announce healer|always|off`, `/pcc on|off`, `/pcc status`, `/pcc probe`, `/pcc debug`
+
 ### Plate Threat (`/pth`)
 <img src="logos/PlateThreat.png" alt="PlateThreat logo" width="96">
 

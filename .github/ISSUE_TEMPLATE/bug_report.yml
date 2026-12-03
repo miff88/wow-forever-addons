@@ -16,6 +16,9 @@ body:
         - Proc City
         - Kick Tally
         - Kill Clock
+        - Loot the Real
+        - LFG Whereabouts
+        - Party CC
     validations:
       required: true
   - type: input
