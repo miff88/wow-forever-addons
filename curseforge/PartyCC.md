@@ -4,6 +4,8 @@
 
 Made for **World of Warcraft: Forever**. Works on every class.
 
+![The Party CC healer warning, "Healer silenced!", and the list of who's CC'd](https://media.forgecdn.net/attachments/2329/100/partycc-jpg.jpg)
+
 ## Features
 - **The healer can't heal:** a big red warning and a sound for as long as it lasts: "Healer silenced!", "Healer stunned!", "Healer feared!", "Healer locked out!", "Healer mind controlled!"
 - **Who's CC'd:** a small, movable list of group members who are stunned, feared, polymorphed, asleep, silenced, mind controlled or banished, with the spell's icon and a timer when the game gives one.
@@ -12,6 +14,10 @@ Made for **World of Warcraft: Forever**. Works on every class.
 - **Finds the healer for you:** whoever has the healer role, or, in a group with no roles, the only healing class. Or target them and pick them yourself.
 - **Off in battlegrounds** by default, so it stays out of the way in PvP. One tick turns it back on there.
 - Your choice of sound, sizes for the warning and the list, and a settings page under Options > AddOns.
+
+![Party CC settings: the healer warning and the party list](https://media.forgecdn.net/attachments/2329/101/partycc_settings-jpg.jpg)
+
+![Party CC settings: telling your group when you're CC'd](https://media.forgecdn.net/attachments/2329/102/partycc_settings2-jpg.jpg)
 
 ## Commands
 
