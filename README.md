@@ -50,12 +50,13 @@ Reminds you to loot the Tarnished Undermine Real from every dungeon boss. Reals 
 
 Tells you who in your group is crowd controlled, and shouts when it's the healer.
 
-- **A small list** of group members who are stunned, feared, polymorphed, asleep, silenced, mind controlled or banished, with the spell's icon, in class colours. Slows never count; roots only if you turn them on.
-- **The healer can't heal:** a big red warning and a sound ("Healer silenced!", "Healer stunned!", "Healer locked out!") for as long as it lasts. Silences and spell lockouts count. The healer is whoever has the healer role, or the one you pick (`/pcc healer` with them targeted), or, in a group with no roles, the only healing class.
+- **Only loss of control counts:** stuns, fears, incapacitates (polymorph, sap, gouge...), sleeps, mind control, silences, banishes and interrupts. Slows, roots, disarms and anything the game won't name never count.
+- **A small list** of group members under one of those, with the spell's icon, in class colours.
+- **The healer can't heal:** a big red warning and a sound ("Healer silenced!", "Healer stunned!", "Healer interrupted!") for as long as it lasts. An interrupt counts when the game says someone stopped their cast; moving or cancelling doesn't. The healer is whoever has the healer role, or the one you pick (`/pcc healer` with them targeted), or, in a group with no roles, the only healing class.
 - **Tell your group when you're CC'd:** "Healer stunned (Hammer of Justice)!" or "I'm feared!" in party, raid or instance chat. On by default when you're the healer, and can be set to always or never. The game blocks addon chat during boss fights, so those aren't posted.
 - **Battlegrounds:** off there by default (no list, warning or chat). Untick "Turn off in battlegrounds" in settings, or `/pcc bg on`, to use it there.
 
-How it works on Forever: the game hides most aura details from addons in combat. Party CC asks the game's loss of control data first, then its crowd control filter (which says "this is CC" even when it won't say which spell), then the debuff names when they're shown, then whether someone is mind controlled. When the game hides which spell it is, the warning says "Healer CC'd!" with the spell's icon. `/pcc probe` shows what the game is telling addons right now.
+How it works on Forever: the game hides most aura details from addons in combat. Party CC uses the game's loss of control data (which says "Stunned", "Silenced", "Interrupted"), the debuff's name when it's shown, whether someone is mind controlled, and whether someone's cast was interrupted. If the game won't say what an effect is, Party CC stays quiet rather than guess. `/pcc probe` shows what the game is telling addons right now.
 
 - `/pcc test`, `/pcc move` / `/pcc lock` / `/pcc reset` to place the warning and the list
 - `/pcc healer` (your target), `/pcc healer <name>`, `/pcc healer auto`

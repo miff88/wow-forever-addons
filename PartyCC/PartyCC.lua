@@ -5,13 +5,19 @@
 -- pulling. It can also tell your group when you're CC'd, which is on by default when
 -- you're the healer.
 --
--- How it sees CC on WoW Forever: the game hides most aura details from addons in
--- combat, so Party CC asks in several ways and uses the first that answers:
---   1. loss of control: the game's own "Stunned / Silenced" data (exact type)
---   2. the game's crowd control aura filter (it says "this is CC" even when it won't
---      say which spell)
---   3. the debuff's name, when the game shows it (out of combat, or not hidden)
---   4. mind control (the unit is charmed)
+-- It only reacts to loss of control: stuns, fears, horrors, incapacitates (polymorph,
+-- sap, gouge, sleep...), mind control, silences, banishes and interrupts (spell
+-- lockouts). Slows, roots, disarms and anything it can't confirm is one of those never
+-- count.
+--
+-- How it knows: the game hides most aura details from addons in combat, so Party CC
+-- asks in four ways and uses the first that answers:
+--   1. loss of control: the game's own "Stunned / Silenced / Interrupted" data, with its type
+--   2. the debuff's name, when the game shows it, from a list of known CC spells
+--   3. mind control (the unit is charmed)
+--   4. an interrupt: their cast stopped and the game says someone interrupted it (moving
+--      or cancelling a cast doesn't count)
+-- If the game won't say what an effect is, Party CC stays quiet rather than guess.
 -- /pcc probe shows which of these the game answers right now, for every group member.
 
 local ADDON_NAME, ns = ...
@@ -21,7 +27,6 @@ local defaults = {
     enabled = true,            -- the party list
     showSelf = false,          -- include yourself in the list
     partySound = false,        -- a sound when a party member is CC'd
-    roots = false,             -- count roots (Frost Nova, Entangling Roots) as CC
     healerAlert = true,        -- the big warning when the healer is CC'd or silenced
     healerSound = true,
     soundChoice = "raid",      -- one of ns.SOUNDS
@@ -70,13 +75,14 @@ end
 local KIND_TEXT = {
     stun = "stunned", fear = "feared", horror = "horrified", incap = "incapacitated",
     poly = "polymorphed", sleep = "asleep", charm = "mind controlled", silence = "silenced",
-    lockout = "locked out", banish = "banished", root = "rooted", cc = "CC'd",
+    lockout = "interrupted", banish = "banished",
 }
 ns.KIND_TEXT = KIND_TEXT
 
 -- kinds that stop a healer casting
+-- (every kind Party CC reacts to is loss of control, and all of them stop a healer)
 local STOPS_CASTING = { stun = true, fear = true, horror = true, incap = true, poly = true, sleep = true,
-                        charm = true, silence = true, lockout = true, banish = true, cc = true }
+                        charm = true, silence = true, lockout = true, banish = true }
 
 local NAMES = {
     -- stuns
@@ -106,25 +112,17 @@ local NAMES = {
     ["soul burn"] = "silence",
     -- banish
     ["banish"] = "banish", ["cyclone"] = "banish",
-    -- roots (only counted with the roots setting)
-    ["frost nova"] = "root", ["entangling roots"] = "root", ["improved hamstring"] = "root", ["net"] = "root",
-    ["web"] = "root", ["freeze"] = "root", ["ensnare"] = "root", ["frostbite"] = "root",
-    ["improved wing clip"] = "root", ["entrapment"] = "root", ["web spray"] = "root", ["ensnaring moss"] = "root",
-    -- slows: never counted (the game's crowd control filter can include them)
-    ["hamstring"] = "slow", ["frostbolt"] = "slow", ["chilled"] = "slow", ["frost shock"] = "slow",
-    ["cone of cold"] = "slow", ["wing clip"] = "slow", ["concussive shot"] = "slow", ["crippling poison"] = "slow",
-    ["mind flay"] = "slow", ["slow"] = "slow", ["thunder clap"] = "slow", ["thunderclap"] = "slow",
-    ["piercing howl"] = "slow", ["curse of exhaustion"] = "slow", ["dazed"] = "slow", ["infected wound"] = "slow",
-    ["blast wave"] = "slow", ["earthbind"] = "slow", ["frostbrand attack"] = "slow", ["curse of tongues"] = "slow",
-    ["mind-numbing poison"] = "slow", ["mind numbing poison"] = "slow",
+    -- more from dungeons and raids
+    ["crystallize"] = "stun", ["petrify"] = "stun", ["stunning blow"] = "stun", ["knockout"] = "stun",
+    ["intimidating roar"] = "fear", ["frightening shout"] = "fear", ["terrifying roar"] = "fear",
+    ["dominate"] = "charm", ["mind control: possessed"] = "charm",
 }
 local PATTERNS = {
     { "polymorph", "poly" }, { "silence", "silence" }, { "stun", "stun" }, { "fear", "fear" },
     { "terrif", "fear" }, { "sleep", "sleep" }, { "slumber", "sleep" }, { "mind control", "charm" },
-    { "slow", "slow" }, { "chill", "slow" }, { "daze", "slow" }, { "root", "root" },
 }
 
--- the kind of CC a debuff name means, or nil if it isn't one we know
+-- the kind of loss of control a debuff name means, or nil if it isn't one
 local function Classify(name)
     if type(name) ~= "string" or IsSecret(name) then return nil end
     local n = name:lower()
@@ -136,26 +134,20 @@ end
 ns.Classify = Classify
 
 -- the game's loss of control types
+-- (roots, disarms and pacifies are in the game's list too, but you're still in control)
 local LOC_KINDS = {
     STUN = "stun", STUN_MECHANIC = "stun", FEAR = "fear", FEAR_MECHANIC = "fear", CHARM = "charm",
     POSSESS = "charm", CONFUSE = "incap", SILENCE = "silence", PACIFYSILENCE = "silence",
-    SCHOOL_INTERRUPT = "lockout", ROOT = "root",
+    SCHOOL_INTERRUPT = "lockout",
 }
 
 local function Counts(kind)
-    if not kind or kind == "slow" then return false end
-    if kind == "root" then return db.roots end
-    return true
+    return kind ~= nil and STOPS_CASTING[kind] == true
 end
 
 ---------------------------------------------------------------------------
 -- Asking the game
 ---------------------------------------------------------------------------
-local function CCFilter()
-    local f = AuraUtil and AuraUtil.AuraFilters and AuraUtil.AuraFilters.CrowdControl
-    if type(f) == "string" and not IsSecret(f) then return f end
-end
-
 local function Expires(exp)
     exp = Plain(exp)
     if type(exp) == "number" and exp > 0 then return exp end
@@ -193,8 +185,7 @@ local function ByLossOfControl(unit, why)
         if type(d) == "table" then
             local t = Plain(d.locType)
             local kind = t and LOC_KINDS[t]
-            if t == nil then kind = "cc" end
-            if why then why[#why + 1] = "loss of control: " .. tostring(t or "type hidden") end
+            if why then why[#why + 1] = "loss of control: " .. tostring(t or "type hidden (ignored)") end
             if Counts(kind) then
                 local name = Plain(d.displayText)
                 local spell = Plain(d.spellID)
@@ -234,32 +225,8 @@ local function AuraAt(unit, i, filter)
     return false
 end
 
--- 2. the game's crowd control filter
-local function ByFilter(unit, why)
-    local f = CCFilter()
-    if not f then return nil end
-    for i = 1, 40 do
-        local a = AuraAt(unit, i, "HARMFUL|" .. f)
-        if a == false then if why then why[#why + 1] = "cc filter: hidden" end return nil end
-        if a == nil then
-            if why and i == 1 then why[#why + 1] = "cc filter: none" end
-            return nil
-        end
-        local name = Plain(a.name)
-        local kind = name and Classify(name)
-        if why then why[#why + 1] = "cc filter: " .. tostring(name or "name hidden") end
-        if not name then
-            return { kind = "cc", icon = a.icon, expires = Expires(a.expirationTime), how = "cc filter" }
-        elseif kind ~= "slow" and (kind ~= "root" or db.roots) then
-            return { kind = kind or "cc", name = name, icon = a.icon, expires = Expires(a.expirationTime), how = "cc filter" }
-        end
-    end
-end
-
--- 3. debuff names (and, where a name is hidden, the game's per-aura crowd control check)
+-- 2. debuff names, from the list of known CC spells
 local function ByName(unit, why)
-    local f = CCFilter()
-    local canCheck = f and C_UnitAuras and C_UnitAuras.IsAuraFilteredOutByInstanceID
     local hidden = 0
     for i = 1, 40 do
         local a = AuraAt(unit, i, "HARMFUL")
@@ -274,20 +241,12 @@ local function ByName(unit, why)
             end
         else
             hidden = hidden + 1
-            local id = Plain(a.auraInstanceID)
-            if canCheck and id then
-                local ok, out = pcall(C_UnitAuras.IsAuraFilteredOutByInstanceID, unit, id, "HARMFUL|" .. f)
-                if ok and Plain(out) == false then
-                    if why then why[#why + 1] = "aura check: crowd control" end
-                    return { kind = "cc", icon = a.icon, expires = Expires(a.expirationTime), how = "aura check" }
-                end
-            end
         end
     end
-    if why then why[#why + 1] = ("debuffs: nothing (%d hidden)"):format(hidden) end
+    if why then why[#why + 1] = ("debuffs: no loss of control (%d hidden)"):format(hidden) end
 end
 
--- 4. mind control
+-- 3. mind control
 local function ByCharm(unit, why)
     if not UnitIsCharmed then return nil end
     local ok, v = pcall(UnitIsCharmed, unit)
@@ -297,12 +256,42 @@ local function ByCharm(unit, why)
 end
 
 -- what CC the unit is under, or nil. why (a table) collects what each way said
+-- 4. interrupts: their cast was stopped by someone (the game says who, or that it's
+-- hiding who). Spell lockouts last 2 to 8 seconds, so it counts for LOCKOUT seconds,
+-- or until they start or land another cast.
+local LOCKOUT = 4
+local kicked = {}   -- [unit] = { untilT, spell }
+ns.kicked = kicked
+
+local function OnInterrupted(unit, spellID, by)
+    if by == nil then return end -- moved, cancelled, or the cast just ended
+    if not IsSecret(by) then
+        if by == "" then return end
+        local ok, own = pcall(UnitGUID, unit)
+        if ok and not IsSecret(own) and own == by then return end -- they stopped it themselves
+    end
+    local name
+    if not IsSecret(spellID) and spellID and C_Spell and C_Spell.GetSpellName then
+        local ok, sn = pcall(C_Spell.GetSpellName, spellID)
+        if ok then name = Plain(sn) end
+    end
+    kicked[unit] = { untilT = GetTime() + LOCKOUT, spell = name }
+end
+ns.OnInterrupted = OnInterrupted
+
+local function ByInterrupt(unit, why)
+    local k = kicked[unit]
+    if k and GetTime() >= k.untilT then kicked[unit], k = nil, nil end
+    if why then why[#why + 1] = "interrupted: " .. (k and "yes" or "no") end
+    if k then return { kind = "lockout", name = k.spell, how = "interrupted" } end
+end
+
 local function Scan(unit, why)
     if UnitIsDeadOrGhost then
         local ok, dead = pcall(UnitIsDeadOrGhost, unit)
-        if ok and not IsSecret(dead) and dead then return nil end
+        if ok and not IsSecret(dead) and dead then kicked[unit] = nil return nil end
     end
-    return ByLossOfControl(unit, why) or ByFilter(unit, why) or ByName(unit, why) or ByCharm(unit, why)
+    return ByLossOfControl(unit, why) or ByName(unit, why) or ByCharm(unit, why) or ByInterrupt(unit, why)
 end
 ns.Scan = Scan
 
@@ -617,9 +606,8 @@ ns.active = active
 
 local function HealerText(kind)
     if kind == "silence" then return "Healer silenced!" end
-    if kind == "lockout" then return "Healer locked out!" end
+    if kind == "lockout" then return "Healer interrupted!" end
     if kind == "charm" then return "Healer mind controlled!" end
-    if kind == "cc" then return "Healer CC'd!" end
     return "Healer " .. (KIND_TEXT[kind] or "CC'd") .. "!"
 end
 ns.HealerText = HealerText
@@ -831,15 +819,12 @@ local function Probe()
         local ok, v = pcall(C_Secrets.ShouldAurasBeSecret)
         hidden = not ok and "error" or IsSecret(v) and "hidden" or tostring(v)
     end
-    Print(("probe: auras hidden right now: %s, cc filter: %s, loss of control for others: %s, aura check: %s"):format(
-        hidden,
-        CCFilter() and "yes" or "no",
-        (C_LossOfControl and C_LossOfControl.GetActiveLossOfControlDataByUnit) and "yes" or "no",
-        (C_UnitAuras and C_UnitAuras.IsAuraFilteredOutByInstanceID) and "yes" or "no"))
+    Print(("probe: auras hidden right now: %s, loss of control data for others: %s"):format(
+        hidden, (C_LossOfControl and C_LossOfControl.GetActiveLossOfControlDataByUnit) and "yes" or "no"))
     for _, u in ipairs(units) do
         local why = {}
         -- ask every way, not just until one answers
-        ByLossOfControl(u, why); ByFilter(u, why); ByName(u, why); ByCharm(u, why)
+        ByLossOfControl(u, why); ByName(u, why); ByCharm(u, why); ByInterrupt(u, why)
         local cc = Scan(u)
         Print(("%s%s: %s  |cff999999[%s]|r"):format(roster[u].name or u, u == healerUnit and " (healer)" or "",
             cc and ((KIND_TEXT[cc.kind] or "CC'd") .. (cc.name and (" - " .. cc.name) or "") .. " via " .. cc.how) or "free",
@@ -853,7 +838,9 @@ end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE",
                      "PLAYER_ROLES_ASSIGNED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "UNIT_AURA",
-                     "LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE", "UNIT_FLAGS" }) do
+                     "LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE", "UNIT_FLAGS",
+                     "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_START",
+                     "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_SUCCEEDED" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 
@@ -880,6 +867,16 @@ ev:SetScript("OnEvent", function(_, event, ...)
     if event == "UNIT_AURA" or event == "UNIT_FLAGS" then
         local unit = ...
         if IsSecret(unit) or not roster[unit] then return end
+        Update()
+    elseif event == "UNIT_SPELLCAST_INTERRUPTED" or event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+        local unit, _, spellID, by = ...
+        if IsSecret(unit) or not roster[unit] then return end
+        OnInterrupted(unit, spellID, by)
+        Update()
+    elseif event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_SUCCEEDED" then
+        local unit = ...
+        if IsSecret(unit) or not roster[unit] or not kicked[unit] then return end
+        kicked[unit] = nil -- casting again, so not locked out (of that school at least)
         Update()
     elseif event == "LOSS_OF_CONTROL_ADDED" or event == "LOSS_OF_CONTROL_UPDATE" then
         Update()
@@ -934,6 +931,9 @@ function ns.BuildOptions()
         title = "Party CC",
         updateNotice = true,
         changes = {
+            { "1.2.0", "Only reacts to loss of control: stuns, fears, incapacitates, sleeps, mind control, silences, banishes and interrupts",
+                       "Slows, roots and effects the game won't name no longer count. The roots setting is gone",
+                       "Interrupts count for everyone in the group: \"Healer interrupted!\" when the healer is kicked" },
             { "1.1.1", "Fixed the wording of the chat line /pcc test prints" },
             { "1.1.0", "Turned off in battlegrounds by default (no list, warning or chat there). Untick \"Turn off in battlegrounds\" or /pcc bg on to use it there" },
             { "1.0.0", "Shows who in your group is stunned, feared, polymorphed, silenced or mind controlled",
@@ -968,7 +968,9 @@ function ns.BuildOptions()
             { type = "check", key = "enabled", label = "List group members who are CC'd" },
             { type = "check", key = "showSelf", label = "Include me in the list" },
             { type = "check", key = "partySound", label = "A short sound when anyone in the group is CC'd" },
-            { type = "check", key = "roots", label = "Count roots as CC (Frost Nova, Entangling Roots). Slows never count" },
+            { type = "info", height = 30, lines = function()
+                return "|cff999999Only loss of control counts: stuns, fears, incapacitates, sleeps, mind control, silences, "
+                    .. "banishes and interrupts. Slows and roots never do.|r" end },
             { type = "range", key = "listScale", label = "List size", min = 0.6, max = 2, step = 0.1 },
             { type = "header", label = "Tell my group" },
             { type = "dropdown", key = "announce", label = "Say in chat when I'm CC'd", options = function() return {

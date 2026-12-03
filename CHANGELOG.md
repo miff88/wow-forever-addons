@@ -2,6 +2,10 @@
 
 ## 2026-12-04
 
+Party CC 1.2.0
+- Only reacts to loss of control: stuns, fears, incapacitates, sleeps, mind control, silences, banishes and interrupts. Slows, roots, disarms and effects the game won't name no longer count, and the roots setting is gone.
+- Interrupts count for everyone in the group: "Healer interrupted!" when the healer is kicked, and "Healer interrupted (Greater Heal)!" in chat when it's you. Moving or cancelling a cast doesn't count.
+
 Party CC 1.1.1
 - Fixed the wording of the chat line `/pcc test` prints.
 

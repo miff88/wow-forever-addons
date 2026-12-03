@@ -7,9 +7,9 @@ Made for **World of Warcraft: Forever**. Works on every class.
 ![The Party CC healer warning, "Healer silenced!", and the list of who's CC'd](https://media.forgecdn.net/attachments/2329/100/partycc-jpg.jpg)
 
 ## Features
-- **The healer can't heal:** a big red warning and a sound for as long as it lasts: "Healer silenced!", "Healer stunned!", "Healer feared!", "Healer locked out!", "Healer mind controlled!"
-- **Who's CC'd:** a small, movable list of group members who are stunned, feared, polymorphed, asleep, silenced, mind controlled or banished, with the spell's icon and a timer when the game gives one.
-- **No noise from slows.** Hamstring, Frostbolt and the like never count. Roots are optional.
+- **The healer can't heal:** a big red warning and a sound for as long as it lasts: "Healer silenced!", "Healer stunned!", "Healer feared!", "Healer interrupted!", "Healer mind controlled!"
+- **Who's CC'd:** a small, movable list of group members who are stunned, feared, polymorphed, asleep, silenced, interrupted, mind controlled or banished, with the spell's icon and a timer when the game gives one.
+- **Only loss of control counts.** Slows, roots and disarms never do, and neither does a cast stopped by moving.
 - **Tell your group when you're CC'd:** "Healer stunned (Hammer of Justice)!" or "I'm feared!" in party, raid or instance chat. On by default when you're the healer, and you can set it to always or never, or write your own message.
 - **Finds the healer for you:** whoever has the healer role, or, in a group with no roles, the only healing class. Or target them and pick them yourself.
 - **Off in battlegrounds** by default, so it stays out of the way in PvP. One tick turns it back on there.
@@ -35,7 +35,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 | `/pcc help` | All commands |
 
 ## Good to know
-- WoW Forever hides most aura details from addons in combat. Party CC asks the game's loss of control data, its crowd control filter, the debuff names and whether someone is mind controlled, and uses whichever answers. When the game won't say which spell it is, the warning says "Healer CC'd!" with the spell's icon.
+- WoW Forever hides most aura details from addons in combat. Party CC uses the game's loss of control data, the debuff names, whether someone is mind controlled and whether someone's cast was interrupted. If the game won't say what an effect is, Party CC stays quiet rather than guess.
 - The game doesn't let addons post in chat during boss fights, so CC in those isn't announced.
 - In a raid it watches your own group (party 1 to 4).
 

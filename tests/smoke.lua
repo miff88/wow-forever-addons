@@ -2003,12 +2003,12 @@ if addonName == "PartyCC" then
 
     AURAS.party1 = { { name = "Frost Nova", cc = true } }
     ns.Update()
-    print("  a root, roots off:", rows())
+    print("  a root:", rows())
+    assert(rows() == "(none)", "roots aren't loss of control")
+    AURAS.party1 = { { name = "Wing Buffet", cc = true } }
+    ns.Update()
+    print("  a debuff the game calls CC but isn't a known loss of control:", rows())
     assert(rows() == "(none)")
-    db.roots = true; ns.Update()
-    print("  a root, roots on:", rows())
-    assert(rows():find("rooted"))
-    db.roots = false
 
     AURAS.party1 = { { name = "Polymorph", cc = true } }
     ns.Update()
@@ -2054,27 +2054,56 @@ if addonName == "PartyCC" then
     AURAS.party1, AURAS.party2 = {}, {}
     ns.Update()
 
-    -- in combat: the game hides the names, but its CC filter still answers
+    -- in combat the game can hide the names: without the type, nothing is guessed
     hide = true
     AURAS.party2 = { { name = "Psychic Scream", cc = true } }
     ns.Update()
-    print("  healer CC'd, names hidden:", banner(), " via", ns.active.party2 and ns.active.party2.how)
-    assert(banner():find("Healer CC'd!"))
-    AURAS.party2 = { { name = "Weakened Soul", cc = false } }
-    ns.Update()
-    print("  a hidden debuff that isn't CC:", banner())
-    assert(not ns.banner._shown)
-    -- no CC filter at all on this client: hidden names can't be told apart, so nothing
-    local filters = AuraUtil
-    AuraUtil = nil
-    AURAS.party2 = { { name = "Psychic Scream", cc = true } }
-    ns.Update()
-    print("  no CC filter, names hidden:", banner())
-    assert(not ns.banner._shown)
-    AuraUtil = filters
+    print("  healer CC'd, names hidden, no loss of control data:", banner())
+    assert(not ns.banner._shown, "nothing it can't confirm is loss of control")
     hide = false
     AURAS.party2 = {}
     ns.Update()
+
+    -- interrupts (the clock only moves when the test moves it)
+    local ticking = GetTime
+    GetTime = function() return clock end
+    UnitGUID = function(u) return "GUID-" .. u end
+    ns.OnInterrupted("party2", 2060, nil); ns.Update()
+    print("  healer's cast stopped by moving:", banner())
+    assert(not ns.banner._shown)
+    ns.OnInterrupted("party2", 2060, "GUID-party2"); ns.Update()
+    print("  healer cancelled their own cast:", banner())
+    assert(not ns.banner._shown)
+    SPELLS[2060] = "Greater Heal"
+    ns.OnInterrupted("party2", 2060, "Creature-0-1-2-3-4"); ns.Update()
+    print("  healer kicked by a mob:", banner(), " list:", rows())
+    assert(banner():find("Healer interrupted!") and banner():find("Greater Heal"))
+    assert(rows():find("Healbot interrupted"))
+    fire("UNIT_SPELLCAST_START", "party2", "cast-2", 2061)
+    print("  healer casting again:", banner())
+    assert(not ns.banner._shown, "a new cast means they're not locked out")
+    ns.OnInterrupted("party2", 2060, "SECRET"); ns.Update()
+    print("  kicked, the game hiding who did it:", banner())
+    assert(banner():find("Healer interrupted!"))
+    clock = clock + 10; ns.Update()
+    print("  a few seconds later:", banner())
+    assert(not ns.banner._shown, "the lockout runs out")
+    fire("UNIT_SPELLCAST_INTERRUPTED", "party1", "cast-3", 116, "Creature-0-1-2-3-5")
+    print("  the mage kicked (event):", rows())
+    assert(rows():find("Frosty interrupted"))
+    clock = clock + 10; ns.Update()
+    -- the game's own loss of control types: roots and disarms don't count, hidden types aren't guessed
+    LOC[1] = { locType = "ROOT" }; ns.Update()
+    LOC[2] = nil
+    print("  me rooted (loss of control data):", ns.active.player and ns.active.player.kind or "nothing")
+    assert(not ns.active.player)
+    LOC[1] = { locType = "DISARM" }; ns.Update()
+    assert(not ns.active.player)
+    LOC[1] = { locType = "SECRET" }; ns.Update()
+    print("  me, type hidden:", ns.active.player and ns.active.player.kind or "nothing")
+    assert(not ns.active.player)
+    LOC[1] = nil; ns.Update()
+    GetTime = ticking
 
     -- mind control
     UnitIsCharmed = function(u) return u == "party2" end
