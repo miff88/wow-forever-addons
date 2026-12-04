@@ -4,6 +4,8 @@
 
 Made for **World of Warcraft: Forever**. Every class.
 
+![Proc City: the row of icons with time left, Overpower on the nameplates of mobs that dodged, and the buttons to press lit](https://media.forgecdn.net/attachments/2330/648/proccity-jpg.jpg)
+
 ## Features
 
 - **Warriors:** Overpower after a mob dodges you (every charge, Bloodthrill procs included), Revenge after you block, dodge or parry, and Victory Rush after a kill.
@@ -21,6 +23,10 @@ Made for **World of Warcraft: Forever**. Every class.
 - **Button glow:** the spell to press lights up (Overpower, Shadow Bolt during Shadow Trance, Pyroblast with Heating Up...), on Blizzard bars, Bartender4, ElvUI and Dominos.
 - **Pinned:** pin the ones you build around and they keep their place, greyed out while they're down.
 - Icons grow to the right or left, with an optional clock sweep and sound. Drag it anywhere; test mode shows sample icons.
+
+![Proc City settings: what's new and the row's layout](https://media.forgecdn.net/attachments/2330/649/proccity_settings-jpg.jpg)
+
+![Proc City settings: what to show, button glow and the Overpower nameplate icon](https://media.forgecdn.net/attachments/2330/650/proccity_settings2-jpg.jpg)
 
 ## How it works in combat
 WoW Forever hides your buffs from addons in combat. Proc City doesn't need them: it sees each proc through what it does to your spells, which Forever doesn't hide. Clearcasting makes your next spell cost nothing, Shadow Trance makes Shadow Bolt instant, Heating Up makes Pyroblast cast faster. It learns each spell's normal cost and cast time for your character, so it works with your ranks and talents.
