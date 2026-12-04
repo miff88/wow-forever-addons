@@ -25,6 +25,11 @@ Made for **World of Warcraft: Forever**. Every class.
 ### Food and flasks
 - Optional: in dungeons and raids, a reminder when you're not Well Fed or have no flask or elixir.
 
+### Argent Dawn trinket
+- Entering Scholomance or Stratholme without your Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on in place of your bottom trinket.
+- Entering any other dungeon or raid with one still on, a box warns you, with a button to put your old trinket back.
+- Both can be dismissed, show once a visit and wait until you're out of combat. Turn them off on the settings page.
+
 ### Shows up when it matters
 - Red and pulsing when a buff is missing, gold with a countdown when it's running out.
 - Short buffs warn at 10 seconds, long ones at 60. Both are adjustable.
@@ -48,6 +53,7 @@ Made for **World of Warcraft: Forever**. Every class.
 | `/bsn size <n>` | Icon size |
 | `/bsn sound` | Turn the sound on or off |
 | `/bsn reset` | Put the icons back in their default spot |
+| `/bsn argent` | Show the Argent Dawn trinket box (`/bsn argent on` or `off`) |
 | `/bsn help` | All commands |
 
 ## Good to know

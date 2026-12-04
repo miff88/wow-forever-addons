@@ -1583,6 +1583,86 @@ if addonName == "ProcCity" then
     UnitClass, C_Spell.GetSpellInfo, C_Spell.GetSpellPowerCost, IsPlayerSpell, C_Spell.GetSpellName = oldClass, oldInfo, oldCost, oldKnown, oldName
     fire("PLAYER_ENTERING_WORLD"); fire("PLAYER_LOGIN")
 end
+-- Buff Notice 2.2: the Argent Dawn trinket
+if addonName == "BattleShoutReminder" then
+    print("Buff Notice: Argent Dawn trinket in Scholomance and Stratholme")
+    local old = { GetInstanceInfo, GetInventoryItemID, C_Item, EquipItemByName, UnitAffectingCombat }
+    local ZONE, KIND = "Orgrimmar", "none"
+    GetInstanceInfo = function() return ZONE, KIND end
+    local WORN = { [13] = 1111, [14] = 2222 }
+    GetInventoryItemID = function(_, slot) return WORN[slot] end
+    local BAGS = { [12846] = 1 }
+    local NAMES = { [12846] = "Argent Dawn Commission", [13209] = "Seal of the Dawn", [1111] = "Hand of Justice", [2222] = "Blackhand's Breadth" }
+    C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end, GetItemNameByID = function(id) return NAMES[id] end }
+    EquipItemByName = function(id, slot)
+        local was = WORN[slot]
+        WORN[slot] = id
+        BAGS[id] = nil
+        if was then BAGS[was] = 1 end
+    end
+    UnitAffectingCombat = function() return false end
+    BattleShoutReminderDB.argent = true
+    local function box() return ns.argentShown and (ns.argentShown .. ": " .. tostring(ns.argentText):gsub("\n\n", " ")) or "(no box)" end
+    local function enter(zone, kind) ZONE, KIND = zone, kind or "party"; ns.CheckArgent() end
+
+    enter("Orgrimmar", "none")
+    print("  in a city:", box())
+    assert(not ns.argentShown)
+    enter("Blackrock Depths")
+    print("  another dungeon, not wearing it:", box())
+    assert(not ns.argentShown)
+    enter("Stratholme - Main Gate")
+    print("  Stratholme, not wearing it:", box())
+    assert(ns.argentShown == "BUFFNOTICE_ARGENT_ON" and ns.argentText:find("Argent Dawn Commission"))
+    ns.PutOnArgent(); ns.CheckArgent()
+    print("  'Put it on':", WORN[13], WORN[14], " box:", box(), " remembered:", BattleShoutReminderDB.argentSwapped)
+    assert(WORN[14] == 12846 and not ns.argentShown and BattleShoutReminderDB.argentSwapped == 2222)
+    enter("Orgrimmar", "none"); enter("Blackrock Depths")
+    print("  next dungeon, still wearing it:", box())
+    assert(ns.argentShown == "BUFFNOTICE_ARGENT_OFF" and ns.argentText:find("Blackhand's Breadth"))
+    ns.PutBackTrinket(); ns.CheckArgent()
+    print("  'Put it back':", WORN[13], WORN[14], " box:", box())
+    assert(WORN[14] == 2222 and not ns.argentShown)
+    -- dismissed: once a visit
+    enter("Orgrimmar", "none"); enter("Scholomance")
+    assert(ns.argentShown == "BUFFNOTICE_ARGENT_ON")
+    ns.argentShown = nil -- dismissed
+    ns.CheckArgent()
+    print("  dismissed, looked again in the same visit:", box())
+    assert(not ns.argentShown)
+    -- the quest's Seal counts, and is the one offered first
+    enter("Orgrimmar", "none"); BAGS[13209] = 1; enter("Scholomance")
+    print("  Seal of the Dawn in the bags too:", box())
+    assert(ns.argentText:find("Seal of the Dawn"))
+    -- wearing it by hand closes the box
+    WORN[13] = 13209; BAGS[13209] = nil; ns.CheckArgent()
+    print("  put on by hand:", box())
+    assert(not ns.argentShown)
+    WORN[13] = 1111; BAGS[13209] = 1
+    -- none in the bags at all
+    enter("Orgrimmar", "none"); BAGS = { }; enter("Stratholme")
+    print("  none in the bags:", box())
+    assert(ns.argentText:find("isn't an Argent Dawn"))
+    -- in combat: waits for the fight to end
+    enter("Orgrimmar", "none"); UnitAffectingCombat = function() return true end; enter("Scholomance")
+    print("  zoned in fighting:", box())
+    assert(not ns.argentShown)
+    UnitAffectingCombat = function() return false end; fire("PLAYER_REGEN_ENABLED")
+    print("  fight over:", box())
+    assert(ns.argentShown == "BUFFNOTICE_ARGENT_ON")
+    -- turned off
+    enter("Orgrimmar", "none"); BattleShoutReminderDB.argent = false; enter("Stratholme")
+    print("  turned off:", box())
+    assert(not ns.argentShown)
+    BattleShoutReminderDB.argent = true
+    -- a worn trinket Forever gave a new ID, known by name
+    NAMES[777] = "Rune of the Dawn"; WORN[13] = 777; enter("Orgrimmar", "none"); enter("Molten Core", "raid")
+    print("  Rune of the Dawn (new ID) in a raid:", box())
+    assert(ns.argentShown == "BUFFNOTICE_ARGENT_OFF" and ns.argentText:find("Rune of the Dawn"))
+    ns.TestArgent()
+    enter("Orgrimmar", "none")
+    GetInstanceInfo, GetInventoryItemID, C_Item, EquipItemByName, UnitAffectingCombat = old[1], old[2], old[3], old[4], old[5]
+end
 -- Proc City 2.2: abilities your target is weak to
 if addonName == "ProcCity" then
     local old = { C_Spell.GetSpellInfo, IsPlayerSpell, UnitCreatureType, UnitCanAttack, UnitExists, UnitIsDead }

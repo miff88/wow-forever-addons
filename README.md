@@ -132,8 +132,9 @@ Formerly Battle Shout Notice. Shows an icon when a buff your class keeps up is m
 - Red and pulsing: missing. Gold with seconds: running out (10 seconds for short buffs, 60 for long ones, both adjustable).
 - Blue with a number: that many party or raid members nearby are missing your group buff (Intellect and Spirit skip warriors and rogues).
 - Optional food and flask/elixir reminder in dungeons and raids.
+- Argent Dawn trinket: entering Scholomance or Stratholme without your Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on; entering any other dungeon or raid with one still on, a box offers to put your old trinket back. Both can be dismissed and show once a visit.
 - Quiet in cities and inns. Forever hides buffs from addons in combat, so it checks them out of combat and times them from your own casts in between.
-- `/bsn unlock`, `/bsn lock` move the icons, `/bsn test`, `/bsn list` the buffs it watches, `/bsn time <n>`, `/bsn size <n>`, `/bsn sound`, `/bsn reset`
+- `/bsn unlock`, `/bsn lock` move the icons, `/bsn test`, `/bsn list` the buffs it watches, `/bsn time <n>`, `/bsn size <n>`, `/bsn sound`, `/bsn reset`, `/bsn argent` (test the trinket box, `/bsn argent on|off`)
 
 ## Professions
 

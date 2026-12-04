@@ -23,6 +23,7 @@ local defaults = {
     party     = true,  -- count party and raid members missing your group buffs
     consumables = false, -- food and flask/elixir in dungeons and raids
     quietRested = true,  -- no reminders in cities and inns
+    argent    = true,  -- Argent Dawn trinket: on in Scholomance and Stratholme, off everywhere else (Argent.lua)
     point     = { "CENTER", "CENTER", 0, 160 },
     on        = {},    -- [key] = true/false to override a buff's default
     durations = {},    -- [key] = real length seen out of combat
@@ -539,6 +540,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, _, arg3)
             end
         end
         db = BattleShoutReminderDB
+        ns.db = db
         -- 1.3.x kept Battle Shout's length in db.duration
         if db.duration and not db.durations.shout then db.durations.shout = db.duration end
         db.duration = nil
@@ -621,6 +623,7 @@ function ns.BuildOptions()
     end
     controls[#controls + 1] = { type = "check", key = "party", label = "Show how many party and raid members are missing your group buffs" }
     controls[#controls + 1] = { type = "check", key = "consumables", label = "In dungeons and raids, remind me about food and a flask or elixir" }
+    controls[#controls + 1] = { type = "check", key = "argent", label = "Argent Dawn trinket: remind me to put it on in Scholomance and Stratholme, and warn me if it's still on in any other dungeon or raid" }
     controls[#controls + 1] = { type = "header", label = "When" }
     controls[#controls + 1] = { type = "range", key = "threshold", label = "Short buffs: warn at", min = 0, max = 60, step = 5, suffix = "s" }
     controls[#controls + 1] = { type = "range", key = "longThreshold", label = "Long buffs: warn at", min = 0, max = 300, step = 30, suffix = "s" }
@@ -659,6 +662,9 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.2.0", "Entering Scholomance or Stratholme without an Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on",
+                       "Entering any other dungeon or raid with one still on, a box warns you, with a button to put your old trinket back",
+                       "Both can be dismissed, show once a visit, and can be turned off on this page (/bsn argent tests them)" },
             { "2.1.0", "Battle Shout works again: 2.0.0 only checked rank 1 of each buff, so higher ranks were missed",
                        "A sweep on the icon as a buff runs out, and this page shows which of your buffs it's watching",
                        "Tidier settings page" },
@@ -699,6 +705,13 @@ SlashCmdList.BATTLESHOUTREMINDER = function(msg)
     elseif cmd == "lock" then
         SetUnlocked(false)
         Print("locked")
+    elseif cmd == "argent" then
+        if val == "on" or val == "off" then
+            db.argent = val == "on"
+            Print("Argent Dawn trinket reminders " .. val)
+        elseif ns.TestArgent then
+            ns.TestArgent()
+        end
     elseif cmd == "test" then
         SetTest(not testMode)
         Print("test icons " .. (testMode and "on" or "off"))
@@ -734,6 +747,7 @@ SlashCmdList.BATTLESHOUTREMINDER = function(msg)
         Print("/bsn size <n> - icon size (now " .. db.size .. ")")
         Print("/bsn sound - sound when a buff drops off in combat (now " .. (db.sound and "on" or "off") .. ")")
         Print("/bsn reset - put the icons back in the default spot")
+        Print("/bsn argent - test the Argent Dawn trinket boxes, /bsn argent on|off (now " .. (db.argent and "on" or "off") .. ")")
     end
     Update()
     if ns.RefreshOptions then ns.RefreshOptions() end

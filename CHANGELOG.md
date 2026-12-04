@@ -2,6 +2,11 @@
 
 ## 2026-12-04
 
+Buff Notice 2.2.0
+- Entering Scholomance or Stratholme without an Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on in place of your bottom trinket.
+- Entering any other dungeon or raid with one still on, a box warns you, with a button to put back the trinket it replaced.
+- Both can be dismissed, show once a visit, wait until you're out of combat and can be turned off. `/bsn argent` shows the box.
+
 Proc City 2.2.4
 - Spearing Strike, and the other abilities your target is weak to, now count as known when the game reports a talent through any of its spell checks, not just one. It wasn't lighting up on Dragonkin.
 - `/proc debug` now says, for each of them, whether you know it, whether your target matches, and whether it's on cooldown.

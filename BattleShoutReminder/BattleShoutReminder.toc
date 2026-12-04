@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: |cff33ccffBuff|r Notice
-## Notes: Reminds you when your class buffs, poisons or weapon imbues are missing or running out, and counts party members missing your group buffs. Every class.
+## Notes: Reminds you when your class buffs, poisons or weapon imbues are missing or running out, and counts party members missing your group buffs. Reminds you to wear your Argent Dawn trinket in Scholomance and Stratholme, and to take it off everywhere else. Every class.
 ## Author: Mitch Brindle
-## Version: 2.1.0
+## Version: 2.2.0
 ## IconTexture: Interface\Icons\Spell_Holy_WordFortitude
 ## Category: Combat
 ## X-Website: https://github.com/miff88/wow-forever-addons
@@ -13,3 +13,4 @@ Options.lua
 VersionCheck.lua
 Buffs.lua
 BattleShoutReminder.lua
+Argent.lua
