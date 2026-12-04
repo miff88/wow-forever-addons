@@ -7,13 +7,14 @@ Made for **World of Warcraft: Forever**. Every class.
 ## Features
 
 - **Warriors:** Overpower after a mob dodges you (every charge, Bloodthrill procs included), Revenge after you block, dodge or parry, and Victory Rush after a kill.
+- **Spearing Strike:** Forever's new Arms ability lights up while you're targeting a Giant or Dragonkin, where it hits for an extra 80% weapon damage, and goes out when it's on cooldown.
 - **Rogues:** Riposte. **Hunters:** Counterattack and Mongoose Bite.
 - **Mages:** Clearcasting, Presence of Mind, and Forever's Heating Up and Missile Barrage.
 - **Druids:** Clearcasting (Omen of Clarity), Nature's Swiftness, Nature's Grace and Forever's Eclipse.
 - **Shamans:** Clearcasting, Nature's Swiftness and Forever's Maelstrom Weapon.
 - **Warlocks:** Shadow Trance (Nightfall) and Forever's Decimation. **Priests:** Inner Focus. **Paladins:** Forever's Infusion of Light.
 - **Anything else the game lights up** on your action bars shows too, with its own icon.
-- **Abilities your target is weak to:** Spearing Strike on Giants and Dragonkin, Exorcism and Holy Wrath on Undead and Demons, Turn Undead and Shackle Undead, Banish and Enslave Demon, Hibernate and Soothe Animal, Scare Beast. They show while you're targeting that type of enemy, with their buttons lit.
+- **More abilities your target is weak to:** Exorcism and Holy Wrath on Undead and Demons, Turn Undead and Shackle Undead, Banish and Enslave Demon, Hibernate and Soothe Animal, Scare Beast. They show while you're targeting that type of enemy, with their buttons lit.
 - **Only when you can press it:** an ability on cooldown stays out of the row and off your bars until it's ready again. The global cooldown doesn't count.
 - **Overpower on the right mob:** an Overpower icon sits above the nameplate of the mob that dodged you, including white swings your target dodges and Whirlwind and Cleave dodges on mobs you aren't targeting. Dodges against other players are ignored.
 - **Doesn't drop early:** a second dodge or parry restarts the timer, and Overpower, Riposte, Revenge, Counterattack and Mongoose Bite stay up for as long as the game says you can still cast them, even if the dodge or parry itself wasn't seen.
