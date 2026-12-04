@@ -2,6 +2,10 @@
 
 ## 2026-12-04
 
+Proc City 2.2.4
+- Spearing Strike, and the other abilities your target is weak to, now count as known when the game reports a talent through any of its spell checks, not just one. It wasn't lighting up on Dragonkin.
+- `/proc debug` now says, for each of them, whether you know it, whether your target matches, and whether it's on cooldown.
+
 Party CC 1.2.0
 - Only reacts to loss of control: stuns, fears, incapacitates, sleeps, mind control, silences, banishes and interrupts. Slows, roots, disarms and effects the game won't name no longer count, and the roots setting is gone.
 - Interrupts count for everyone in the group: "Healer interrupted!" when the healer is kicked, and "Healer interrupted (Greater Heal)!" in chat when it's you. Moving or cancelling a cast doesn't count.

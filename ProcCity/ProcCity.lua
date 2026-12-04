@@ -137,6 +137,17 @@ local function Ready(p)
 end
 ns.Ready = Ready
 
+-- /proc debug: what the game says about an ability's cooldown
+function ns.CooldownDebug(p)
+    local spell = CooldownSpell(p)
+    if not (C_Spell and C_Spell.GetSpellCooldown) then return "no cooldown info" end
+    local ok, info = pcall(C_Spell.GetSpellCooldown, spell)
+    if not ok then return "cooldown: error" end
+    if type(info) ~= "table" or IsSecret(info) then return "cooldown: hidden" end
+    local function v(x) return IsSecret(x) and "hidden" or tostring(x) end
+    return ("cooldown running %s, global %s"):format(v(info.isActive), v(info.isOnGCD))
+end
+
 -- SPELL_UPDATE_COOLDOWN: the one moment isOnGCD can be trusted
 local function RefreshCooldowns()
     local changed = false
@@ -671,6 +682,8 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.2.4", "Spearing Strike (and the other abilities your target is weak to) now finds talents the game doesn't report the usual way, so it lights up on Giants and Dragonkin",
+                       "/proc debug says why each of them is or isn't lit for your current target" },
             { "2.2.3", "Overpower is much more reliable, especially after a white swing is dodged: a dodge with no matching nameplate goes on your target's plate, a second dodge restarts the 5 seconds, and it stays up while you still hold a charge",
                        "Overpower also starts when the game says it's castable or lights it on your bars, even if the dodge itself wasn't seen",
                        "Riposte, Revenge, Counterattack and Mongoose Bite get the same backups: they start when they become castable, a second parry or dodge restarts the timer, and they stay up while the game still says you can cast them. Being short on energy or rage no longer hides them",
@@ -828,6 +841,7 @@ SlashCmdList.PROCCITY = function(msg)
             if ns.ReactiveDebug then for _, line in ipairs(ns.ReactiveDebug()) do Print(line) end end
             if ns.SignalDebug then for _, line in ipairs(ns.SignalDebug()) do Print(line) end end
             if ns.TargetType then Print("your target is: " .. tostring(ns.TargetType() or "not an enemy, or no type")) end
+            if ns.TargetDebug then for _, line in ipairs(ns.TargetDebug()) do Print(line) end end
             if ns.GlowDebug then
                 for _, p in ipairs(Mine()) do Print(ns.GlowDebug(p.name, p.ids)) end
             end

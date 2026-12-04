@@ -1607,6 +1607,21 @@ if addonName == "ProcCity" then
     print("  targeting a Dragonkin:", row(), " icon", a and a.icon)
     TYPE = "Giant"; fire("PLAYER_TARGET_CHANGED")
     print("  targeting a Giant:", row())
+    -- 2.2.4: a talent the game doesn't report through IsPlayerSpell
+    IsPlayerSpell = function() return false end
+    IsSpellKnown = function(id) return id == 1300001 end
+    fire("SPELLS_CHANGED")
+    print("  talent known only to IsSpellKnown, on a Giant:", row())
+    assert(ns.Active().spearingstrike, "Spearing Strike should light up when only IsSpellKnown knows it")
+    for _, line in ipairs(ns.TargetDebug()) do print("    debug:", line) end
+    IsSpellKnown = function() return false end
+    fire("SPELLS_CHANGED")
+    print("  nobody knows it:", row())
+    assert(not ns.Active().spearingstrike)
+    for _, line in ipairs(ns.TargetDebug()) do print("    debug:", line) end
+    IsSpellKnown = nil
+    IsPlayerSpell = function(id) return id == 1300001 end
+    fire("SPELLS_CHANGED")
     UnitIsDead = function() return true end; fire("UNIT_HEALTH", "target")
     print("  Giant dies:", row())
     UnitIsDead = function() return false end

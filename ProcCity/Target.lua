@@ -12,23 +12,42 @@ end
 
 local mine = {}
 
--- you know the ability (by any of its IDs, or by name for ones new in Forever)
+-- every way the game can say you know a spell; talents (like Spearing Strike) don't
+-- always answer the first one, so ask them all
+local CHECKS = {
+    { "IsPlayerSpell", function(id) return IsPlayerSpell and IsPlayerSpell(id) end },
+    { "IsSpellKnown", function(id) return IsSpellKnown and IsSpellKnown(id) end },
+    { "IsSpellKnownOrOverridesKnown", function(id) return IsSpellKnownOrOverridesKnown and IsSpellKnownOrOverridesKnown(id) end },
+    { "C_SpellBook.IsSpellKnown", function(id) return C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(id) end },
+    { "spellbook", function(id)
+        if C_SpellBook and C_SpellBook.FindSpellBookSlotForSpell then return C_SpellBook.FindSpellBookSlotForSpell(id) ~= nil end
+        if FindSpellBookSlotBySpellID then return FindSpellBookSlotBySpellID(id) ~= nil end
+    end },
+}
+
+local function KnowsID(id)
+    for _, c in ipairs(CHECKS) do
+        local ok, k = pcall(c[2], id)
+        if ok and not IsSecret(k) and k then return c[1] end
+    end
+end
+
+-- you know the ability (by any of its IDs, or by name for ones new in Forever).
+-- Returns true/false and, for /proc debug, how it was found.
 local function Known(p)
-    if IsPlayerSpell then
-        for _, id in ipairs(p.ids or {}) do
-            local ok, k = pcall(IsPlayerSpell, id)
-            if ok and not IsSecret(k) and k then return true end
-        end
+    for _, id in ipairs(p.ids or {}) do
+        local how = KnowsID(id)
+        if how then return true, ("spell %d, %s"):format(id, how) end
     end
     if C_Spell and C_Spell.GetSpellInfo then
         local ok, info = pcall(C_Spell.GetSpellInfo, p.name)
         if ok and type(info) == "table" and not IsSecret(info.spellID) and info.spellID then
-            if not IsPlayerSpell then return true end
-            local okK, k = pcall(IsPlayerSpell, info.spellID)
-            return okK and not IsSecret(k) and k and true or false
+            local how = KnowsID(info.spellID)
+            if how then return true, ("spell %d, %s"):format(info.spellID, how) end
+            return false, ("spell %d, but the game says you don't know it"):format(info.spellID)
         end
     end
-    return false
+    return false, "the game doesn't know a spell by that name"
 end
 
 -- the target's creature type, if it's an enemy and the game will say
@@ -71,10 +90,27 @@ local function Learn()
     wipe(mine)
     for _, p in ipairs(ns.PROCS) do
         if p.vs and (not p.class or p.class[class]) then
-            p.known = Known(p)
+            p.known, p.knownHow = Known(p)
             mine[#mine + 1] = p
         end
     end
+end
+
+-- /proc debug: why each of these is or isn't lit right now
+function ns.TargetDebug()
+    local lines = {}
+    local t = TargetType()
+    for _, p in ipairs(mine) do
+        local match = false
+        for _, v in ipairs(p.vs) do if v == t then match = true end end
+        local a = ns.Active()[p.key]
+        lines[#lines + 1] = ("%s: you know it %s (%s); turned on %s; your target %s; showing %s; ready %s%s"):format(
+            p.name, p.known and "yes" or "NO", tostring(p.knownHow), ns.Wanted(p) and "yes" or "NO",
+            match and ("is " .. t) or ("isn't " .. table.concat(p.vs, " or ")),
+            a and "yes" or "no", (not ns.Ready or ns.Ready(p)) and "yes" or "NO",
+            ns.CooldownDebug and (" (" .. ns.CooldownDebug(p) .. ")") or "")
+    end
+    return lines
 end
 
 local f = CreateFrame("Frame")
