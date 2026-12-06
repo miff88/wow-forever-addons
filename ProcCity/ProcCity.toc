@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: |cffff8000Proc|r City
-## Notes: Procs for every class, even in combat: Overpower on the mob that dodged you, Revenge, Victory Rush, Riposte, Clearcasting, Shadow Trance, Presence of Mind, Nature's Swiftness, Heating Up and more, as a row of icons.
+## Notes: Procs for every class, even in combat: Overpower on the mob that dodged you, Revenge, Victory Rush, Riposte, Clearcasting, Shadow Trance, Presence of Mind, Nature's Swiftness, Heating Up and more, as a row of icons. Your choice of sound (SharedMedia too) and optional big text across the screen.
 ## Author: Mitch Brindle
 ## Version: 2.3.1
 ## IconTexture: Interface\Icons\Spell_Holy_BlessingOfStrength

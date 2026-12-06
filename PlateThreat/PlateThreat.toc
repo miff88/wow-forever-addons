@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: |cffff4444Plate|r Threat
-## Notes: Shows your threat percentage on every enemy nameplate and on the target frame in combat, and warns you about aggro in a group. Any class.
+## Notes: Shows your threat percentage on every enemy nameplate and on the target frame in combat, warns you about aggro in a group, and can list your group's threat on your target. Any class.
 ## Author: Mitch Brindle
 ## Version: 1.7.1
 ## IconTexture: Interface\Icons\Ability_Warrior_Challange

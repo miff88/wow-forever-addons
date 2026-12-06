@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: |cffff8000Kill|r Clock
-## Notes: A countdown beside the target frame showing roughly how long until your target dies, to time your cooldowns. Any class.
+## Notes: A countdown beside the target frame showing roughly how long until your target dies and until it reaches execute range, to time your cooldowns. Optionally on every enemy nameplate too. Any class.
 ## Author: Mitch Brindle
 ## Version: 1.2.0
 ## IconTexture: Interface\Icons\Spell_Holy_BorrowedTime
