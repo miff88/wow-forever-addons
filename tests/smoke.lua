@@ -2107,6 +2107,72 @@ if addonName == "ProcCity" then
     print("  plate reused for a Humanoid:", lit())
     assert(not lit(), "a reused plate forgets its last mob")
     hideType, hideName, hideGUID = false, false, false
+    -- 2.3.3: what really happens in a dungeon fight: type, name and ID all hidden in combat,
+    -- readable out of combat (Sunken Temple, 7 Dec)
+    print("Proc City 2.3.3: learning before the pull")
+    local fighting = false
+    local oldACombat, oldLock, oldIsUnit, oldPlates = UnitAffectingCombat, InCombatLockdown, UnitIsUnit, C_NamePlate.GetNamePlates
+    UnitAffectingCombat = function() return fighting end
+    InCombatLockdown = function() return fighting end
+    local function dungeon(on) hideType, hideName, hideGUID = on, on, on end
+    local function onScreen(list)
+        local out = {}
+        for _, token in ipairs(list) do out[#out + 1] = { namePlateUnitToken = token } end
+        C_NamePlate.GetNamePlates = function() return out end
+    end
+    fire("PLAYER_ENTERING_WORLD")
+    db.creatureTypes = nil
+    PLATES = {}
+    -- the plates appear mid-fight (pulled from out of sight): nothing can be learned then
+    fighting = true; dungeon(true)
+    mob("nameplate6", "Nightmare Drake", "Dragonkin", 90006, "G7")
+    mob("nameplate7", "Nightmare Drake", "Dragonkin", 90006, "G8")
+    PLATES.nameplate6 = { namePlateUnitToken = "nameplate6" }
+    PLATES.nameplate7 = { namePlateUnitToken = "nameplate7" }
+    onScreen({ "nameplate6", "nameplate7" })
+    fire("NAME_PLATE_UNIT_ADDED", "nameplate6"); fire("NAME_PLATE_UNIT_ADDED", "nameplate7")
+    target("nameplate6")
+    print("  plates first seen mid-fight:", lit())
+    assert(not lit())
+    -- the fight ends; out of combat the game says again, and the once-a-second scan learns them
+    fighting = false; dungeon(false)
+    ns.ScanPlates()
+    -- the next pull: everything hidden again
+    fighting = true; dungeon(true)
+    target("nameplate7")
+    print("  learned between pulls, now in combat:", lit(), "|", ns.TargetWhy())
+    assert(lit(), "the scan out of combat learned the plates")
+    -- the game won't say which plate is the target that way: it's found by comparing units
+    C_NamePlate.GetNamePlateForUnit = function() return nil end
+    UnitIsUnit = function(a, b) return UNITS[a] ~= nil and UNITS[b] ~= nil and UNITS[a].guid == UNITS[b].guid end
+    target("nameplate6")
+    print("  target's plate found by comparing units:", lit(), "|", ns.TargetWhy():match("your target's: [^.]*"))
+    assert(lit())
+    -- neither works: the target picked before the pull is kept
+    UnitIsUnit = nil
+    fighting = false; dungeon(false)
+    mob("nameplate8", "Nightmare Drake", "Dragonkin", 90007, "H9")
+    target("nameplate8")
+    fighting = true; dungeon(true)
+    ns.UpdateTarget()
+    print("  targeted before the pull, plate not findable:", lit(), "|", ns.TargetWhy():match("your target: [^.]*"))
+    assert(lit(), "kept from before the pull")
+    -- switching target mid-fight to something unknown drops it
+    mob("nameplate9", "Atal'ai Slave", "Humanoid", 5271, "I1")
+    target("nameplate9")
+    print("  switched mid-fight to an unknown mob:", lit())
+    assert(not lit())
+    -- /proc debug counts what was readable where
+    local why = ns.TargetWhy()
+    print("  debug:", why:match("Types read.*"))
+    assert(why:find("out of combat %d+, hidden 0; in combat read 0, hidden %d+"))
+    fighting = false; dungeon(false)
+    UnitAffectingCombat, InCombatLockdown, UnitIsUnit, C_NamePlate.GetNamePlates = oldACombat, oldLock, oldIsUnit, oldPlates
+    C_NamePlate.GetNamePlateForUnit = function(u)
+        for token, plate in pairs(PLATES) do
+            if UNITS[token] and UNITS[u] and UNITS[token].guid == UNITS[u].guid then return plate end
+        end
+    end
     -- the world, where the game says: still straight from the game
     mob("nameplate5", "Cliff Giant", "Giant", 2253, "F6")
     target("nameplate5")

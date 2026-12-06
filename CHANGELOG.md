@@ -2,6 +2,10 @@
 
 ## 2026-12-07
 
+Proc City 2.3.3
+- Spearing Strike in dungeons, take two. Once you're fighting, the game hides a mob's type, name and ID from addons, so it has to be learned before the pull: Proc City now checks every nameplate on screen once a second while you're out of combat, keeps your target's type through the pull until you change target, and finds your target's nameplate more ways.
+- `/proc debug` counts how many types the game showed out of combat and hid in combat where you are.
+
 Proc City 2.3.2
 - Spearing Strike (and the other abilities your target is weak to) lights up in dungeons too. The game hides a mob's creature type there, so Proc City learns it from nameplates as mobs come into view, your target and your mouseover, and remembers each kind of mob between sessions. Sunken Temple's dragonkin are known from the start.
 - `/proc debug` says what the game will and won't tell about your target.

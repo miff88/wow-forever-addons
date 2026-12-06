@@ -5,10 +5,12 @@
 -- English names.
 --
 -- Out in the world the game tells addons a target's creature type, in combat too. Inside
--- dungeons it can hide it. So the type is learned whenever the game does say (from
--- nameplates as mobs come into view, which is usually before the pull, your target and
--- your mouseover) and remembered: for that mob on screen, for that kind of mob (by its
--- ID and name, kept between sessions), plus a starting list for dungeons below.
+-- dungeons, once you're in combat, it hides a mob's type, name and ID (seen in Sunken
+-- Temple). So types are learned before the pull, while the game still says: every
+-- nameplate on screen (checked once a second out of combat), your target and your
+-- mouseover. In the fight the target is matched to what was learned: the same target as
+-- before the pull, its nameplate, or (where the game still gives them) its ID or name,
+-- which are kept between sessions, plus a starting list for dungeons below.
 
 local _, ns = ...
 
@@ -32,6 +34,20 @@ local wantedTypes = {}  -- the types any of your abilities care about
 local plateTypes = {}   -- [nameplate unit] = type, for the mob on that plate now
 local guidTypes = {}    -- [GUID] = type, this session
 local guidCount = 0
+local targetKept        -- your target's type, learned before the pull (until you change target)
+local seen = { outRead = 0, outHidden = 0, inRead = 0, inHidden = 0 } -- for /proc debug, this zone
+
+local function InFight()
+    if InCombatLockdown then
+        local ok, v = pcall(InCombatLockdown)
+        if ok and v then return true end
+    end
+    if UnitAffectingCombat then
+        local ok, v = pcall(UnitAffectingCombat, "player")
+        if ok and not (issecretvalue and issecretvalue(v)) and v then return true end
+    end
+    return false
+end
 
 local function Readable(v)
     return v ~= nil and not IsSecret(v)
@@ -59,6 +75,10 @@ end
 -- learn a unit's type while the game will say it
 local function Remember(unit)
     local t = SafeCall(UnitCreatureType, unit)
+    if t ~= nil then
+        local k = (InFight() and "in" or "out") .. (Readable(t) and "Read" or "Hidden")
+        seen[k] = seen[k] + 1
+    end
     if not Readable(t) or t == "" then return nil end
     if type(unit) == "string" and unit:match("^nameplate%d+$") then plateTypes[unit] = t end
     local guid = SafeCall(UnitGUID, unit)
@@ -96,13 +116,45 @@ local function Recall(unit)
         if store["n:" .. name] then return store["n:" .. name], "seen one before" end
         if KNOWN[name] then return KNOWN[name], "known dungeon mob" end
     end
+    local token = ns.PlateOf(unit)
+    if token and plateTypes[token] then return plateTypes[token], "its nameplate" end
+end
+
+-- which nameplate is this unit on (nil if the game won't say)
+function ns.PlateOf(unit)
     if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
         local plate = SafeCall(C_NamePlate.GetNamePlateForUnit, unit)
         local token = type(plate) == "table" and (plate.namePlateUnitToken
             or (type(plate.UnitFrame) == "table" and plate.UnitFrame.unit))
-        if Readable(token) and plateTypes[token] then return plateTypes[token], "its nameplate" end
+        if Readable(token) and type(token) == "string" then return token, "GetNamePlateForUnit" end
+    end
+    if UnitIsUnit then
+        for token in pairs(plateTypes) do
+            local same = SafeCall(UnitIsUnit, unit, token)
+            if Readable(same) and same then return token, "UnitIsUnit" end
+        end
     end
 end
+
+local function PlateTokens()
+    local out = {}
+    if not (C_NamePlate and C_NamePlate.GetNamePlates) then return out end
+    local plates = SafeCall(C_NamePlate.GetNamePlates)
+    for _, plate in ipairs(type(plates) == "table" and plates or {}) do
+        local token = type(plate) == "table" and (plate.namePlateUnitToken
+            or (type(plate.UnitFrame) == "table" and plate.UnitFrame.unit))
+        if Readable(token) and type(token) == "string" then out[#out + 1] = token end
+    end
+    return out
+end
+
+-- out of combat: learn every nameplate on screen (ones that appeared mid-fight, or before
+-- the game would say)
+local function Scan()
+    if InFight() then return end
+    for _, token in ipairs(PlateTokens()) do Remember(token) end
+end
+ns.ScanPlates = Scan
 
 -- every way the game can say you know a spell; talents (like Spearing Strike) don't
 -- always answer the first one, so ask them all
@@ -153,7 +205,10 @@ local function TargetType()
     if okD and not IsSecret(dead) and dead then return nil end
     local t = Remember("target")
     if t then return t, "the game says" end
-    return Recall("target")
+    local how
+    t, how = Recall("target")
+    if t then return t, how end
+    if targetKept then return targetKept, "known before the pull" end
 end
 ns.TargetType = TargetType
 
@@ -164,13 +219,20 @@ function ns.TargetWhy()
     local inInstance, kind = false, nil
     if IsInInstance then inInstance, kind = IsInInstance() end
     local t, how = TargetType()
-    return ("your target: %s (%s). The game says: enemy %s, type %s, name %s, ID %s. In %s, %s"):format(
+    local tokens, known = PlateTokens(), 0
+    for _, token in ipairs(tokens) do if plateTypes[token] then known = known + 1 end end
+    local plate, plateHow = ns.PlateOf("target")
+    return ("your target: %s (%s). The game says: enemy %s, type %s, name %s, ID %s. In %s, %s. "
+        .. "Nameplates: %d on screen, %d with a known type; your target's: %s. "
+        .. "Types read here out of combat %d, hidden %d; in combat read %d, hidden %d"):format(
         tostring(t or "no type found"), tostring(how or "-"),
         show(SafeCall(UnitCanAttack, "player", "target")), show(SafeCall(UnitCreatureType, "target")),
         Readable(SafeCall(UnitName, "target")) and "yes" or "hidden",
         Readable(SafeCall(UnitGUID, "target")) and "yes" or "hidden",
         inInstance and (tostring(kind) .. " instance") or "the world",
-        (UnitAffectingCombat and UnitAffectingCombat("player")) and "in combat" or "out of combat")
+        InFight() and "in combat" or "out of combat",
+        #tokens, known, plate and (plate .. " via " .. plateHow) or "not found",
+        seen.outRead, seen.outHidden, seen.inRead, seen.inHidden)
 end
 
 local function Update()
@@ -238,9 +300,18 @@ f:SetScript("OnEvent", function(_, event, unit)
         Learn()
         if #mine == 0 then return end -- nothing for this class
         for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "SPELLS_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
-                             "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "UPDATE_MOUSEOVER_UNIT" }) do
+                             "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "UPDATE_MOUSEOVER_UNIT",
+                             "PLAYER_ENTERING_WORLD" }) do
             pcall(f.RegisterEvent, f, e)
         end
+        -- once a second out of combat, learn the nameplates on screen
+        local since = 0
+        f:SetScript("OnUpdate", function(_, elapsed)
+            since = since + elapsed
+            if since < 1 then return end
+            since = 0
+            Scan()
+        end)
         RegisterTargetEvent("UNIT_FLAGS")
         RegisterTargetEvent("UNIT_HEALTH")
     elseif event == "SPELLS_CHANGED" then
@@ -254,6 +325,18 @@ f:SetScript("OnEvent", function(_, event, unit)
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
         Remember("mouseover")
         return
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        wipe(plateTypes)
+        for k in pairs(seen) do seen[k] = 0 end
+        targetKept = nil
+        return
+    elseif event == "PLAYER_TARGET_CHANGED" then
+        -- a new target: what the game says about it now (nothing, mid-fight), or its plate
+        targetKept = Remember("target")
+        if not targetKept then
+            local token = ns.PlateOf("target")
+            targetKept = token and plateTypes[token] or nil
+        end
     elseif (event == "UNIT_HEALTH" or event == "UNIT_FLAGS") and unit ~= "target" then
         return
     end

@@ -702,6 +702,8 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.3.3", "Spearing Strike in dungeons, take two: once you're fighting, the game hides a mob's type, name and ID, so Proc City now learns every nameplate on screen while you're out of combat, keeps your target's type through the pull, and finds your target's nameplate more ways",
+                       "/proc debug counts what the game showed out of combat and hid in combat" },
             { "2.3.2", "Spearing Strike (and the other abilities your target is weak to) lights up in dungeons too. The game hides a mob's creature type there, so Proc City learns it from nameplates as mobs come into view, your target and your mouseover, and remembers each kind of mob. Sunken Temple's dragonkin are known from the start",
                        "/proc debug says what the game will and won't tell about your target" },
             { "2.3.1", "Turning big text on or off while the icons are unlocked shows or hides it to drag straight away" },
