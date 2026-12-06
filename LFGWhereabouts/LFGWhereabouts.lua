@@ -16,6 +16,7 @@ local defaults = {
     closeYards = 4000,    -- green within this many yards of the dungeon (about the next zone over)
     fade     = "none",    -- fade listings that are far away: "none", "red" (another continent), "notgreen"
     fadeAlpha = 35,       -- how faint, in %
+    lfgForever = true,    -- colour the zones in LFG Forever's list too (LFGForever.lua)
 }
 
 local COLOURS = {
@@ -23,6 +24,8 @@ local COLOURS = {
     [2] = { 1, 0.85, 0.1 },  -- same continent, further away
     [3] = { 1, 0.3, 0.3 },   -- another continent
 }
+
+ns.COLOURS = COLOURS
 
 local db
 local labels = setmetatable({}, { __mode = "k" }) -- [listing frame] = our zone text
@@ -82,6 +85,9 @@ local function DungeonCloseness(area, info)
 end
 ns.DungeonCloseness = DungeonCloseness
 
+ns.ZoneOf = ZoneOf
+ns.DungeonCloseness = DungeonCloseness
+
 -- is that zone where you are? (false when the game won't let the addon compare it)
 local function WhereYouAre(area)
     if IsSecret(area) then return false end
@@ -128,6 +134,7 @@ local function Fade(entry, close)
     end
 end
 ns.IsFaded = function(entry) return faded[entry] == true end
+ns.Fade = Fade
 
 local function Decorate(entry)
     if not db or type(entry) ~= "table" then return end
@@ -228,6 +235,7 @@ function ns.BuildOptions()
         title = "LFG Whereabouts",
         updateNotice = true,
         changes = {
+            { "1.4.0", "Works with LFG Forever: the zones in its players list get the same distance colours (and the fade, if you use it). Turn it off on this page" },
             { "1.3.0", "Fade listings that are far away, so the close ones stand out: just the ones on another continent, or everyone who isn't close. Off unless you turn it on",
                        "Listed under Group Finder in the AddOns list, with the other group finder addons" },
             { "1.2.0", "Now called LFG Whereabouts (the same addon, new name). /where still works, and /lfgw too",
@@ -246,7 +254,7 @@ function ns.BuildOptions()
         credit = "Created by Miff, supported by Claude",
         slash = "/where",
         db = db,
-        onChange = function() RefreshAll() end,
+        onChange = function() RefreshAll(); if ns.RefreshLFGForever then ns.RefreshLFGForever() end end,
         controls = {
             { type = "header", label = "Group finder" },
             { type = "check", key = "enabled", label = "Show each player's zone on their listing" },
@@ -263,6 +271,7 @@ function ns.BuildOptions()
                 { value = "notgreen", label = "Fade all but the close ones (yellow and red)" },
               } end },
             { type = "range", key = "fadeAlpha", label = "How faint", min = 10, max = 80, step = 5, suffix = "%" },
+            { type = "check", key = "lfgForever", label = "Colour the zones in LFG Forever's list too (if you use LFG Forever)" },
             { type = "info", height = 88, lines = function()
                 return "|cff4dff4dGreen|r: close to the dungeon they're queued for (in its zone, or about the next zone over).\n"
                     .. "|cffffd91aYellow|r: further away on the same continent.\n"

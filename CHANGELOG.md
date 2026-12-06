@@ -2,6 +2,9 @@
 
 ## 2026-12-06
 
+LFG Whereabouts 1.4.0
+- Works with LFG Forever: the zones it shows in its players list get the same distance colours (green close to their dungeon, yellow further on the same continent, red on another continent), and the fade if it's on. Delisted rows and zones the game hides keep LFG Forever's grey. Nothing of LFG Forever's is changed, and it can be turned off on the settings page.
+
 Buff Notice 2.3.1
 - Click to cast never tries a buff you can't cast yourself (another paladin's Blessing of Kings, another mage's Arcane Brilliance): it casts your own instead.
 

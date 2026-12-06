@@ -34,6 +34,8 @@ The zone is coloured by how far they are from the dungeon they're queued for: gr
 
 Optionally fade the listings that are far away so the close ones stand out: only those on another continent, or everyone who isn't close (settings page, off by default).
 
+Works with LFG Forever: the zones LFG Forever shows in its own players list get the same distance colours (and the fade, if it's on). Nothing of LFG Forever's is changed; it can be turned off on the settings page.
+
 - `/where` opens the settings, `/where on|off`, `/where groups`
 - `/where dungeon|you|none` colours by distance to their dungeon, green if they're in your zone, or no colour
 - `/where list` prints each listing's zone and how far it is from their dungeon, in yards; `/where debug` shows what the map data gave

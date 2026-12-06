@@ -2,7 +2,7 @@
 ## Title: |cff33ccffLFG|r Whereabouts
 ## Notes: Shows where each player in the group finder is right now (their current zone) in the top right of their listing, coloured by how far they are from the dungeon they're queued for. Any class.
 ## Author: Mitch Brindle
-## Version: 1.3.0
+## Version: 1.4.0
 ## IconTexture: Interface\Icons\INV_Misc_Map_01
 ## Category: Group Finder
 ## X-Website: https://github.com/miff88/wow-forever-addons
@@ -13,3 +13,4 @@ Options.lua
 VersionCheck.lua
 Places.lua
 LFGWhereabouts.lua
+LFGForever.lua

@@ -2183,6 +2183,115 @@ if addonName == "LFGWhereabouts" then
           " entrance pins", (function() local n = 0 for _ in pairs(ns.World().entrances) do n = n + 1 end return n end)())
 end
 
+-- LFG Whereabouts 1.4: LFG Forever's players list
+if addonName == "LFGWhereabouts" then
+    print("LFG Whereabouts 1.4: colours in LFG Forever's list")
+    local db = LFGWhereaboutsDB
+    db.enabled, db.colourBy, db.fade, db.lfgForever, db.closeYards = true, "dungeon", "none", true, 3500
+    -- hooksecurefunc on an object, as the game has it
+    local oldHook = hooksecurefunc
+    hooksecurefunc = function(a, b, c)
+        if type(a) == "table" then
+            local orig = a[b]
+            rawset(a, b, function(...) local r = { orig(...) }; c(...); return unpack(r) end)
+        else
+            return oldHook(a, b)
+        end
+    end
+    -- the listings: by result ID
+    local ZONES = { [1] = "Westfall", [2] = "Un'Goro Crater", [3] = "Tirisfal Glades", [4] = "Westfall" }
+    C_LFGList.GetSearchResultInfo = function(id) return ZONES[id] and { numMembers = 1, activityIDs = { 1 } } end
+    C_LFGList.GetSearchResultPlayerInfo = function(id) return { areaName = ZONES[id] } end
+    -- LFG Forever's rows redraw like its UpdateRow: zone text, then its grey on the zone
+    local rows = {}
+    local function redraw(row)
+        row.LFGFZone:SetText("| " .. tostring(ZONES[row.resultID]))
+        row.LFGFZone:SetTextColor(0.5, 0.5, 0.5)
+    end
+    local function newRow(id)
+        local row = CreateFrame("Button")
+        rawset(row, "resultID", id)
+        rawset(row, "LFGFZone", row:CreateFontString())
+        row.LFGFZone:Show()
+        rows[#rows + 1] = row
+        return row
+    end
+    for id = 1, 3 do newRow(id) end
+    local box = { ForEachFrame = function(self, fn) for _, r in ipairs(rows) do fn(r) end end }
+    local function colour(i)
+        local c = rows[i].LFGFZone._color or {}
+        if c[1] == 0.3 and c[2] == 1 then return "GREEN" end
+        if c[1] == 1 and c[2] == 0.85 then return "YELLOW" end
+        if c[1] == 1 and c[2] == 0.3 then return "RED" end
+        return "their grey"
+    end
+    -- LFG Forever is installed, its window not built yet
+    C_AddOns.IsAddOnLoaded = function(n) return n == "LFGForever" end
+    fire("PLAYER_LOGIN")
+    print("  window not built yet, attached:", tostring(ns.AttachLFGForever()))
+    assert(not ns.AttachLFGForever())
+    -- first time it's opened
+    LFGForeverFrame = CreateFrame("Frame")
+    rawset(LFGForeverFrame, "Content", { ListPanel = { ScrollBox = box } })
+    assert(ns.AttachLFGForever(), "finds the window once it exists")
+    LFGForeverFrame:Show()
+    ns.RefreshLFGForever()
+    print("  opened: Westfall", colour(1), " Un'Goro", colour(2), " Tirisfal", colour(3))
+    assert(colour(1) == "GREEN" and colour(2) == "RED" and colour(3) == "YELLOW")
+    -- LFG Forever redraws a row (a new search result in it): our colour goes straight back on
+    rawset(rows[1], "resultID", 2); ZONES[2] = "Un'Goro Crater"; redraw(rows[1])
+    print("  row redrawn for another player:", colour(1))
+    assert(colour(1) == "RED")
+    rawset(rows[1], "resultID", 1); redraw(rows[1])
+    assert(colour(1) == "GREEN")
+    -- a new row (scrolling) is picked up by the next sweep
+    newRow(4); redraw(rows[4])
+    print("  new row before the sweep:", colour(4))
+    ns.RefreshLFGForever()
+    print("  after the sweep:", colour(4))
+    assert(colour(4) == "GREEN")
+    -- delisted keeps their grey
+    rawset(rows[2], "isDelisted", true); redraw(rows[2])
+    print("  delisted:", colour(2))
+    assert(colour(2) == "their grey")
+    rawset(rows[2], "isDelisted", nil); redraw(rows[2])
+    -- a zone the game hides: left as it is
+    issecretvalue = function(v) return v == "SECRET" end
+    ZONES[3] = "SECRET"; redraw(rows[3])
+    print("  hidden zone:", colour(3))
+    assert(colour(3) == "their grey")
+    issecretvalue = nil; ZONES[3] = "Tirisfal Glades"; redraw(rows[3])
+    -- the fade works on its rows too
+    db.fade = "red"; ns.RefreshLFGForever()
+    print("  fade red: Un'Goro row alpha", rows[2]._alpha, " Westfall", rows[1]._alpha or 1)
+    assert(rows[2]._alpha == 0.35 and (rows[1]._alpha or 1) == 1)
+    db.fade = "none"; ns.RefreshLFGForever()
+    assert(rows[2]._alpha == 1, "fade undone")
+    -- turned off on the settings page: LFG Forever's own colour stays
+    db.lfgForever = false
+    for _, r in ipairs(rows) do redraw(r) end
+    print("  turned off:", colour(1), colour(2), colour(3))
+    assert(colour(1) == "their grey" and colour(2) == "their grey")
+    db.lfgForever = true
+    -- colour by your zone
+    db.colourBy = "you"; GetRealZoneText = function() return "Westfall" end
+    for _, r in ipairs(rows) do redraw(r) end
+    print("  green if in your zone: Westfall", colour(1), " Un'Goro", colour(2))
+    assert(colour(1) == "GREEN" and colour(2) == "their grey")
+    db.colourBy = "dungeon"
+    -- a hook can't loop: our own SetTextColor doesn't set it off again
+    local calls = 0
+    local fs = rows[1].LFGFZone
+    local inner = rawget(fs, "SetTextColor")
+    rawset(fs, "SetTextColor", function(...) calls = calls + 1; return inner(...) end)
+    redraw(rows[1])
+    print("  colour sets for one redraw:", calls)
+    assert(calls <= 3)
+    LFGForeverFrame:Hide()
+    LFGForeverFrame = nil
+    hooksecurefunc = oldHook
+end
+
 if addonName == "LootTheReal" then
     print("Loot the Real: reminders to loot the Undermine Real")
     C_Timer.After = function(_, f) f() end -- run the delayed reminder straight away
