@@ -23,7 +23,7 @@ Made for **World of Warcraft: Forever**. Every class.
 - Intellect and Spirit skip warriors and rogues, who don't use mana.
 
 ### Click to cast
-- Click a reminder icon to cast the missing buff (the rank you last cast), or to use your sleeping bag. Out of combat only: the game doesn't let addons cast from new buttons in combat.
+- Click a reminder icon to cast the missing buff (the version you last had, if it's yours to cast), or to use your sleeping bag. Out of combat only: the game doesn't let addons cast from new buttons in combat.
 
 ### Food and flasks
 - Optional: in dungeons and raids, a reminder when you're not Well Fed or have no flask or elixir.
