@@ -24,6 +24,7 @@ Made for **World of Warcraft: Forever**. Works on any class, built for mages.
 
 ### One-click service
 - **Portal button:** casts the requested portal (or Conjure Water) for the selected request. Click a row to pick another. Bindable to a key.
+- **Trade** on water requests: opens a trade with them and puts your conjured water in (and food, if you like). When a water customer opens a trade with you, the water goes in by itself. You still click Trade to finish.
 - **Invite** and **Whisper** on every request. Whisper opens a ready-made reply aimed at the player's full two-part Forever name ("Hi Lil, I can port you to Undercity..."), so you just press Enter.
 - Edit the replies on the settings page, with a live example. `{name}`, `{dest}` and `{zone}` are filled in.
 - **Optional automatic reply** for people who whisper you directly. Never for Trade or General posts, at most once per player every few minutes, and a separate polite reply when you can't help (a portal you don't have, or they're somewhere else).

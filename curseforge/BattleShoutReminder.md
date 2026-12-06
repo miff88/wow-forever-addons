@@ -22,8 +22,14 @@ Made for **World of Warcraft: Forever**. Every class.
 - For group buffs (Intellect, Fortitude, Spirit, Mark of the Wild) the icon shows how many nearby party or raid members are missing yours.
 - Intellect and Spirit skip warriors and rogues, who don't use mana.
 
+### Click to cast
+- Click a reminder icon to cast the missing buff (the rank you last cast), or to use your sleeping bag. Out of combat only: the game doesn't let addons cast from new buttons in combat.
+
 ### Food and flasks
 - Optional: in dungeons and raids, a reminder when you're not Well Fed or have no flask or elixir.
+
+### Levelling
+- While levelling, a reminder for Well Fed and for the Cozy Sleeping Bag's Well Rested XP bonus, out of combat and only if you carry the food or the bag. Can be turned off.
 
 ### Argent Dawn trinket
 - Entering Scholomance or Stratholme without your Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on in place of your bottom trinket.

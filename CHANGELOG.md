@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-06
+
+Buff Notice 2.3.0
+- Click a reminder icon to cast the missing buff (the rank you last cast), or to use your Cozy Sleeping Bag. Out of combat only, since the game doesn't let addons cast from new buttons in combat.
+- While levelling: reminders for Well Fed and the sleeping bag's Well Rested, out of combat and only if you carry the food or the bag. Both can be turned off on the settings page.
+
+Proc City 2.3.0
+- Pick the alert sound: the game's own, or any SharedMedia sound you have (from BigWigs, WeakAuras or a SharedMedia pack). The Overpower dodge has its own choice.
+- Optional big text across the screen when a proc lights up ("OVERPOWER!"), with its size and position your choice.
+
+LFG Whereabouts 1.3.0
+- Fade listings that are far away so the close ones stand out: just the ones on another continent, or everyone who isn't close. Off unless you turn it on.
+- Listed under Group Finder in the AddOns list.
+
+Mage Services 2.3.0
+- A Trade button on water requests: it opens a trade with them and puts your conjured water (and food, if you like) in it.
+- When a water customer opens a trade with you, the water goes in by itself. You still click Trade to finish.
+
+Party CC 1.3.0
+- The CC's icon and time left on each party member's frame as well as the list, with a red edge for the healer. Can be turned off.
+
+Kick Tally 1.5.0
+- A green tick on everyone whose interrupt is ready (warriors, rogues, mages and shamans, plus anyone once they've used one).
+- The window title says who's up next: the ready kicker who used theirs longest ago.
+
+Plate Threat 1.7.0
+- Optional threat list for your target: everyone in your group on its threat list as bars, highest first, with the tank marked. Shows in combat in a group. Turn it on under Threat list, or `/pth list`.
+
+Kill Clock 1.2.0
+- Optional time to die on enemy nameplates: every mob you're fighting gets its own small countdown, below its health bar or to one side. Turn it on under Nameplates, or `/kclock plates`.
+
 ## 2026-12-04
 
 Buff Notice 2.2.0

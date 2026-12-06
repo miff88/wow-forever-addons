@@ -72,7 +72,11 @@ local defaults = {
     -- runes and your group (Group.lua)
     runeCount = true,     -- rune counts at the bottom right of the window
     runeLow = 5,          -- warn when Runes of Portals fall below this
-    kickAfterPort = false,-- remove customers from the group once they've gone through your portal
+    kickAfterPort = false,
+    tradeButton = true,   -- a Trade button on water requests (Trade.lua)
+    tradeWater = 2,       -- stacks of conjured water to put in the trade
+    tradeFood = 0,        -- stacks of conjured food
+    tradeTheirs = true,   -- also fill the trade when a water customer opens one with you-- remove customers from the group once they've gone through your portal
     -- your own advert (the Advertise button, /ms ad or a key binding)
     adMsg     = "Mage in {zone} selling {services}. Whisper me!",
     adChannel = "trade",  -- trade, general, say or yell
@@ -282,6 +286,7 @@ local function KnowsSpell(name)
     return known
 end
 
+ns.KnowsSpell = KnowsSpell
 function ns.SpellsChanged() wipe(knownCache) end
 
 -- Returns nil if you can help, or the reason you can't.
@@ -798,6 +803,10 @@ local function MakeRow(i)
         GameTooltip:Show()
     end)
     row.all:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    row.trade = FlatButton(row, 44, 20, "Trade")
+    row.trade:Hide()
+    Tooltip(row.trade, "Trade them water", "Opens a trade (they need to be close by) and puts your conjured water in it. Set how much on the settings page.")
+    row.trade:SetScript("OnClick", function() if row.req and ns.TradeWater then ns.TradeWater(row.req) end end)
     row.where = FlatButton(row, 20, 20, "?")
     row.where:SetPoint("RIGHT", row.invite, "LEFT", -3, 0)
     Tooltip(row.where, "Where are they?", "Runs a /who on this player and re-ranks the request by their zone.")
@@ -951,8 +960,16 @@ Refresh = function()
                 local together = #row.trip >= 2
                 row.all:SetShown(together)
                 if together then row.all.text:SetText("All " .. #row.trip) end
+                local left = together and row.all or row.invite
+                local canTrade = req.info.kind == "water" and ns.db.tradeButton and ns.CanConjureWater and ns.CanConjureWater()
+                row.trade:SetShown(canTrade and true or false)
+                if canTrade then
+                    row.trade:ClearAllPoints()
+                    row.trade:SetPoint("RIGHT", left, "LEFT", -3, 0)
+                    left = row.trade
+                end
                 row.where:ClearAllPoints()
-                row.where:SetPoint("RIGHT", together and row.all or row.invite, "LEFT", -3, 0)
+                row.where:SetPoint("RIGHT", left, "LEFT", -3, 0)
                 row:Show()
             else
                 row.req = nil
@@ -1398,6 +1415,8 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.3.0", "Trade button on water requests: opens a trade with them and puts your conjured water (and food, if you like) in it",
+                       "When a water customer opens a trade with you, their water goes in by itself. You still click Trade to finish" },
             { "2.2.0", "Your own alert sound: pick \"My own sound file\" and put an .ogg or .mp3 in Interface\\AddOns\\MageServices\\Sounds (restart the game after adding it). If it can't be played, the whisper sound plays instead" },
             { "2.1.4", "Lighter on CPU: your group's names are worked out once instead of for every request on every refresh, and reading chat is about three times faster" },
             { "2.1.3", "Settings page: long labels no longer run into their buttons" },
@@ -1503,6 +1522,13 @@ function ns.BuildOptions()
             { type = "check", key = "runeCount", label = "Show your rune counts at the bottom of the window" },
             { type = "range", key = "runeLow", label = "Warn when Runes of Portals fall below", min = 0, max = 20, step = 1 },
             { type = "check", key = "kickAfterPort", label = "After a portal, remove customers from the group once they've gone through" },
+            { type = "header", label = "Trading water" },
+            { type = "check", key = "tradeButton", label = "A Trade button on water requests: opens a trade and puts your conjured water in it" },
+            { type = "range", key = "tradeWater", label = "Stacks of water", min = 0, max = 6, step = 1 },
+            { type = "range", key = "tradeFood", label = "Stacks of food", min = 0, max = 6, step = 1 },
+            { type = "check", key = "tradeTheirs", label = "Also fill the trade when a water customer opens one with you" },
+            { type = "info", height = 30, lines = function()
+                return "|cff999999They need to be in your group or your target to trade. Nothing is accepted for you: you still click Trade.|r" end },
             { type = "info", height = 32, lines = function()
                 return "|cff999999Only people you invited from Mage Services or who asked you in chat, and only once they've vanished from beside you after your portal. You need to be the group leader.|r" end },
             { type = "range", key = "expire", label = "Keep requests for", min = 30, max = 600, step = 30, suffix = "s" },

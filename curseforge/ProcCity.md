@@ -22,7 +22,9 @@ Made for **World of Warcraft: Forever**. Every class.
 - **Doesn't drop early:** a second dodge or parry restarts the timer, and Overpower, Riposte, Revenge, Counterattack and Mongoose Bite stay up for as long as the game says you can still cast them, even if the dodge or parry itself wasn't seen.
 - **Button glow:** the spell to press lights up (Overpower, Shadow Bolt during Shadow Trance, Pyroblast with Heating Up...), on Blizzard bars, Bartender4, ElvUI and Dominos.
 - **Pinned:** pin the ones you build around and they keep their place, greyed out while they're down.
-- Icons grow to the right or left, with an optional clock sweep and sound. Drag it anywhere; test mode shows sample icons.
+- **Your sound:** pick one of the game's sounds or any SharedMedia sound you have (BigWigs, WeakAuras and SharedMedia packs add them), with its own choice for the Overpower dodge.
+- **Big text (optional):** "OVERPOWER!" across the screen when a proc lights up, with its size and spot your choice.
+- Icons grow to the right or left, with an optional clock sweep. Drag it anywhere; test mode shows sample icons.
 
 ![Proc City settings: what's new and the row's layout](https://media.forgecdn.net/attachments/2330/649/proccity_settings-jpg.jpg)
 

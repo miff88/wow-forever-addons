@@ -9,6 +9,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 ## Features
 - **The healer can't heal:** a big red warning and a sound for as long as it lasts: "Healer silenced!", "Healer stunned!", "Healer feared!", "Healer interrupted!", "Healer mind controlled!"
 - **Who's CC'd:** a small, movable list of group members who are stunned, feared, polymorphed, asleep, silenced, interrupted, mind controlled or banished, with the spell's icon and a timer when the game gives one.
+- **On the party frames:** the CC's icon and time left on each party member's frame too, with a red edge for the healer.
 - **Only loss of control counts.** Slows, roots and disarms never do, and neither does a cast stopped by moving.
 - **Tell your group when you're CC'd:** "Healer stunned (Hammer of Justice)!" or "I'm feared!" in party, raid or instance chat. On by default when you're the healer, and you can set it to always or never, or write your own message.
 - **Finds the healer for you:** whoever has the healer role, or, in a group with no roles, the only healing class. Or target them and pick them yourself.

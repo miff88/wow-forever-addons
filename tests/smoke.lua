@@ -985,6 +985,34 @@ if addonName == "KillClock" then
     UnitIsUnit = function() return true end; ns.Update()
     print("  focus is also the target: " .. (KillClockFocusFrame._shown and "shown" or "(hidden)"))
     UnitIsUnit = nil; db.focus = false; ns.Update()
+    -- nameplate times (1.2)
+    db.plates = false; ns.Update()
+    local function plateText(i)
+        local plate = C_NamePlate.GetNamePlates()[i]
+        local c = ns.plateClocks[plate]
+        if not (c and c.frame._shown) then return "(hidden)" end
+        return rawget(c.text, "_text") or "?"
+    end
+    print("  nameplates off: " .. plateText(1) .. " / " .. plateText(2))
+    db.plates = true
+    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+        local c = ns.plateClocks[plate]
+        if c then rawset(c.text, "SetFormattedText", fmt) end
+    end
+    ns.Update()
+    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do rawset(ns.plateClocks[plate].text, "SetFormattedText", fmt) end
+    fire("UNIT_HEALTH", "nameplate2")
+    now = now + 10; share = 0.5; ns.Update()
+    print("  nameplates on, plate 2 hit 10s ago, 50%: " .. plateText(2) .. "  (expect 0:10)")
+    assert(plateText(2) == "0:10", "nameplate time to die")
+    assert(ns.plateClocks[C_NamePlate.GetNamePlates()[2]].exec._shown ~= true, "no execute line on nameplates")
+    fire("NAME_PLATE_UNIT_REMOVED", "nameplate2"); print("  plate 2 gone: " .. plateText(2))
+    assert(plateText(2) == "(hidden)", "plate clock hidden when its plate goes")
+    db.plateSide = "right"; for _, c in pairs(ns.plateClocks) do c.styled = nil end; ns.Update()
+    fire("PLAYER_REGEN_ENABLED"); print("  combat over, plates: " .. plateText(1) .. " / " .. plateText(2))
+    assert(plateText(1) == "(hidden)", "plate clocks hidden after combat")
+    db.plates = false; db.plateSide = "below"
+    fire("PLAYER_REGEN_DISABLED")
     -- colours
     SlashCmdList.KILLCLOCK("colour red"); print("  colour red ->", db.colour)
     fire("PLAYER_REGEN_ENABLED")
@@ -1179,6 +1207,51 @@ if addonName == "PlateThreat" then
     C_UnitAuras.GetPlayerAuraBySpellID = oldAura
     UnitGroupRolesAssigned, GetShapeshiftFormID, UnitThreatSituation = nil, nil, nil
     IsInGroup, GetTime = oldGroup, oldTime
+end
+
+-- Plate Threat 1.7: the group threat list
+if addonName == "PlateThreat" then
+    print("Plate Threat 1.7: group threat list")
+    local db = PlateThreatDB
+    local old = { IsInGroup, UnitExists, UnitName, UnitClass, UnitDetailedThreatSituation, issecretvalue, UnitCanAttack }
+    local list = PlateThreatList
+    local PARTY = { player = "Miff", party1 = "Tanky", party2 = "Frosty", party3 = "Healbot" }
+    local PCT = { player = 80, party1 = 100, party2 = 95, party3 = nil }
+    local TANK = { party1 = true }
+    IsInGroup = function() return true end
+    UnitExists = function(u) return PARTY[u] ~= nil or u == "target" end
+    UnitName = function(u) return u == "target" and "Defias Pillager" or PARTY[u] end
+    UnitClass = function() return "Warrior", "WARRIOR" end
+    UnitCanAttack = function() return true end
+    UnitDetailedThreatSituation = function(u) return TANK[u] or false, 1, PCT[u], PCT[u], 1000 end
+    db.list = false
+    ns.RefreshList(true, false); print("  off by default:", list:IsShown() and "shown" or "hidden")
+    db.list = true
+    ns.RefreshList(true, false)
+    local order = {}
+    for _, e in ipairs(ns.ReadThreatList()) do order[#order + 1] = PARTY[e.unit] .. "=" .. tostring(e.pct) .. (e.tank and "(tank)" or "") end
+    print("  in combat in a party:", list:IsShown() and "shown" or "hidden", "title:", list.title:GetText(), "order:", table.concat(order, " "))
+    assert(order[1] == "Tanky=100(tank)" and order[2] == "Frosty=95" and order[3] == "Miff=80" and #order == 3, "threat list order")
+    ns.RefreshList(false, false); print("  out of combat:", list:IsShown() and "shown" or "hidden")
+    assert(not list:IsShown(), "list hidden out of combat")
+    IsInGroup = function() return false end
+    ns.RefreshList(true, false); print("  solo:", list:IsShown() and "shown" or "hidden")
+    assert(not list:IsShown(), "list hidden solo")
+    IsInGroup = function() return true end
+    -- hidden values: still listed, tank first, rest in group order
+    issecretvalue = function(v) return v == "SECRET" end
+    PCT = { player = "SECRET", party1 = "SECRET", party2 = "SECRET" }
+    order = {}
+    for _, e in ipairs(ns.ReadThreatList()) do order[#order + 1] = PARTY[e.unit] .. (e.tank and "(tank)" or "") end
+    print("  hidden threat values:", table.concat(order, " "))
+    assert(order[1] == "Tanky(tank)" and #order == 3, "secret threat list")
+    ns.RefreshList(true, false)
+    assert(list:IsShown(), "list shown with secret values")
+    ns.RefreshList(false, true); print("  test mode sample:", list:IsShown() and "shown" or "hidden", list.title:GetText())
+    ns.SetListMoving(true); print("  moving:", list:IsShown() and "shown" or "hidden")
+    ns.SetListMoving(false)
+    IsInGroup, UnitExists, UnitName, UnitClass, UnitDetailedThreatSituation, issecretvalue, UnitCanAttack = unpack(old)
+    db.list = false
 end
 if addonName == "MageServices" then
     -- 2.0.0: invite everyone going to the same city, rune counts, tidy the group after a portal
@@ -1394,6 +1467,20 @@ if addonName == "KickTally" then
     local info = ns.KickInfo(999001)
     print("  unlisted Pummel ID by name:", info and info.name, info and info.kind, " unknown spell:", tostring(ns.KickInfo(999002)))
     SPELLS[999001] = nil
+    -- 1.5: who has their kick ready, and who's up next
+    KickTallyDB.showReady, KickTallyDB.cooldowns, KickTallyDB.collapsed = true, true, false
+    ns.SetTest(true)
+    local ready = table.concat(ns.readyKicks or {}, ", ")
+    print("  test window, ready:", ready, " next:", tostring(ns.nextKick))
+    assert(ready:find("Miff") and ready:find("Sally") and ready:find("Zaxx") and not ready:find("Grunk"), "Grunk's kick is on cooldown in the test")
+    assert(ns.nextKick == "Miff")
+    KickTallyDB.showReady = false; ns.Layout()
+    print("  ready ticks off:", #(ns.readyKicks or {}), tostring(ns.nextKick))
+    assert(#ns.readyKicks == 0 and ns.nextKick == nil)
+    KickTallyDB.showReady = true
+    ns.SetTest(false)
+    print("  a priest who hasn't kicked:", ns.CanKick("Holly", "PRIEST"), " a rogue:", ns.CanKick("Stabby", "ROGUE"))
+    assert(not ns.CanKick("Holly", "PRIEST") and ns.CanKick("Stabby", "ROGUE"))
 end
 -- Proc City 2.0: Overpower, Revenge, Victory Rush; buffs no longer tracked
 if addonName == "ProcCity" then
@@ -1663,7 +1750,172 @@ if addonName == "BattleShoutReminder" then
     enter("Orgrimmar", "none")
     GetInstanceInfo, GetInventoryItemID, C_Item, EquipItemByName, UnitAffectingCombat = old[1], old[2], old[3], old[4], old[5]
 end
+-- Buff Notice 2.3: click an icon to cast, levelling XP buffs
+if addonName == "BattleShoutReminder" then
+    print("Buff Notice: click to cast, levelling XP buffs")
+    local old = { UnitClass, IsPlayerSpell, C_UnitAuras, C_Secrets, UnitLevel, C_Item, UnitAffectingCombat, InCombatLockdown, GetTime, UnitExists, IsResting }
+    local now = 5000
+    GetTime = function() return now end
+    UnitAffectingCombat = function() return false end
+    UnitExists = function(u) return u ~= "target" end
+    IsResting = nil
+    C_Secrets = { ShouldAurasBeSecret = function() return false end }
+    local AURAS = {}
+    C_UnitAuras = { GetAuraDataBySpellName = function(u, name) return AURAS[u .. ":" .. name] end,
+                    GetAuraDataByIndex = function(_, i) return AURAS[i] end }
+    local db = BattleShoutReminderDB
+    db.click, db.levelling, db.consumables = true, true, false
+    if ns.SetTest then ns.SetTest(false) end
+    -- icons get a real place on screen so the click buttons can sit on them
+    local afterDraw = ns.AfterDraw
+    ns.AfterDraw = function(shows, icons)
+        for i, ic in ipairs(icons) do
+            ic.GetCenter = function() return 500 + i * 60, 400 end
+            ic.GetWidth = function() return 52 end
+            ic.GetHeight = function() return 52 end
+            ic.GetEffectiveScale = function() return 1 end
+            ic.IsShown = function(self) return self._shown end
+        end
+        return afterDraw(shows, icons)
+    end
+    UIParent.GetEffectiveScale = function() return 1 end
+    local function clicks()
+        local out = {}
+        for i, b in ipairs(ns.clickButtons) do
+            if b._shown then out[#out + 1] = i .. ":" .. tostring(b._attr and b._attr.type) .. "=" .. tostring(b._attr and b._attr[b._attr.type]) end
+        end
+        return #out > 0 and table.concat(out, " ") or "(no buttons)"
+    end
+    local function kinds()
+        local out = {}
+        for _, s in ipairs(ns.lastShows or {}) do out[#out + 1] = s.b.key .. "=" .. s.kind end
+        return #out > 0 and table.concat(out, " ") or "(nothing)"
+    end
+
+    UnitClass = function() return "Mage", "MAGE" end
+    IsPlayerSpell = function(id) return id == 1459 or id == 168 or id == 6117 end
+    SPELLS = { [1459] = "Arcane Intellect", [168] = "Frost Armor", [6117] = "Mage Armor" }
+    UnitLevel = function() return 60 end
+    ns.Rebuild()
+    AURAS["player:Arcane Intellect"] = { expirationTime = now + 1700, duration = 1800 }
+    AURAS["player:Mage Armor"] = { expirationTime = now + 1700, duration = 1800 }
+    ns.Update()
+    print("  mage at 60, everything up:", kinds(), clicks(), " armor last seen:", db.lastCast.armor)
+    assert(db.lastCast.armor == "Mage Armor")
+    AURAS["player:Mage Armor"] = nil
+    ns.Update()
+    print("  Mage Armor dropped:", kinds(), " ", clicks())
+    assert(clicks():find("spell=Mage Armor"), "clicking should cast the armor you were wearing, not the first one known")
+
+    -- levelling: Well Fed, and the sleeping bag once you carry it
+    UnitLevel = function() return 32 end
+    local BAG = 0
+    C_Item = { GetItemCount = function(id) if id == 211527 or id == "Cozy Sleeping Bag" then return BAG end return 0 end }
+    ns.Update()
+    print("  level 32, no sleeping bag:", kinds(), " ", clicks())
+    assert(kinds():find("xpfood=missing") and not kinds():find("sleepingbag"))
+    BAG = 1; ns.Update()
+    print("  carrying a Cozy Sleeping Bag:", kinds(), " ", clicks())
+    assert(kinds():find("sleepingbag=missing") and clicks():find("item=Cozy Sleeping Bag"))
+    assert(not clicks():find("Well Fed"), "food isn't clickable")
+    AURAS[1] = { name = "Well Rested", expirationTime = now + 7000 }
+    AURAS[2] = { name = "Well Fed", expirationTime = now + 900 }
+    ns.Update()
+    print("  slept and ate:", kinds(), " ", clicks())
+    assert(not kinds():find("sleepingbag") and not kinds():find("xpfood"))
+    AURAS[1], AURAS[2] = nil, nil
+    -- dungeon food reminder on, in a dungeon: no doubled Well Fed
+    db.consumables = true
+    IsInInstance = function() return true, "party" end
+    ns.Update()
+    print("  dungeon with the food reminder on:", kinds())
+    assert(not kinds():find("xpfood") and kinds():find("food=missing"))
+    db.consumables = false; IsInInstance = nil
+    -- turned off
+    db.levelling = false; ns.Update()
+    print("  levelling reminders off:", kinds())
+    assert(not kinds():find("xpfood") and not kinds():find("sleepingbag"))
+    db.levelling = true
+    UnitLevel = function() return 60 end; ns.Update()
+    print("  level 60:", kinds())
+    assert(not kinds():find("xpfood") and not kinds():find("sleepingbag"))
+
+    -- in combat the buttons can't change: it waits until after
+    InCombatLockdown = function() return true end
+    AURAS["player:Arcane Intellect"] = nil
+    ns.Update()
+    print("  in combat, Intellect dropped:", kinds(), " buttons:", clicks())
+    assert(not clicks():find("Arcane Intellect"))
+    InCombatLockdown = function() return false end
+    fire("PLAYER_REGEN_ENABLED")
+    print("  after combat:", clicks())
+    assert(clicks():find("spell=Arcane Intellect"))
+    -- turned off, and in test mode: no buttons
+    db.click = false; ns.Update()
+    print("  click turned off:", clicks())
+    assert(clicks() == "(no buttons)")
+    db.click = true
+    ns.SetTest(true)
+    print("  test icons:", clicks())
+    assert(clicks() == "(no buttons)")
+    ns.SetTest(false)
+    -- the rogue's poisons aren't clickable
+    UnitClass = function() return "Rogue", "ROGUE" end
+    IsPlayerSpell = function(id) return id == 2842 end
+    GetWeaponEnchantInfo = function() return false, 0, 0, 0, false, 0 end
+    ns.Rebuild(); ns.Update()
+    print("  rogue, no poisons:", kinds(), " ", clicks())
+    assert(not clicks():find("Poison"))
+    GetWeaponEnchantInfo = nil
+    ns.AfterDraw = afterDraw
+    UnitClass, IsPlayerSpell, C_UnitAuras, C_Secrets, UnitLevel, C_Item, UnitAffectingCombat, InCombatLockdown, GetTime, UnitExists, IsResting =
+        old[1], old[2], old[3], old[4], old[5], old[6], old[7], old[8], old[9], old[10], old[11]
+    ns.Rebuild()
+end
+
 -- Proc City 2.2: abilities your target is weak to
+if addonName == "ProcCity" then
+    print("Proc City 2.3: sound choice, SharedMedia and big text")
+    local db = ProcCityDB
+    local files = {}
+    local oldStub, oldFile = LibStub, PlaySoundFile
+    PlaySoundFile = function(path) files[#files + 1] = path end
+    LibStub = function(name, silent)
+        if name ~= "LibSharedMedia-3.0" then return nil end
+        return { List = function(_, kind) return { "None", "Bell", "Air Horn" } end,
+                 Fetch = function(_, kind, n) return "Interface\\AddOns\\Pack\\" .. n .. ".ogg" end }
+    end
+    local list = {}
+    for _, c in ipairs(ns.SoundChoices()) do list[#list + 1] = c.value end
+    print("  sounds to pick from:", table.concat(list, ", "))
+    assert(table.concat(list, ","):find("lsm:Bell") and not table.concat(list, ","):find("lsm:None"))
+    db.sound, db.soundChoice, db.bigText = true, "lsm:Bell", true
+    local op
+    for _, p in ipairs(ns.PROCS) do if p.key == "overpower" then op = p end end
+    ns.Remove("overpower")
+    ns.Start(op, "test")
+    print("  Overpower lights up:", files[#files], " big text:", ns.bigText._shown and ns.bigText.text._text)
+    assert(files[#files] and files[#files]:find("Bell") and ns.bigText.text._text == "OVERPOWER!")
+    -- a game sound
+    local before = #PLAYED
+    db.soundChoice = "raid"; ns.Remove("overpower"); ns.Start(op, "test")
+    print("  game sound:", PLAYED[#PLAYED], #PLAYED > before)
+    assert(#PLAYED > before)
+    -- the SharedMedia pack's gone: falls back to a game sound
+    LibStub = nil
+    db.soundChoice = "lsm:Bell"; before = #PLAYED
+    ns.Remove("overpower"); ns.Start(op, "test")
+    print("  pack uninstalled:", #PLAYED > before)
+    assert(#PLAYED > before)
+    -- big text off
+    ns.bigText._shown = false
+    db.bigText = false; ns.Remove("overpower"); ns.Start(op, "test")
+    print("  big text off:", ns.bigText._shown)
+    assert(not ns.bigText._shown)
+    ns.Remove("overpower")
+    LibStub, PlaySoundFile = oldStub, oldFile
+    db.sound, db.soundChoice = false, "whisper"
+end
 if addonName == "ProcCity" then
     local old = { C_Spell.GetSpellInfo, IsPlayerSpell, UnitCreatureType, UnitCanAttack, UnitExists, UnitIsDead }
     C_Spell.GetSpellInfo = function(x) if x == "Spearing Strike" then return { name = x, spellID = 1300001, castTime = 0, iconID = 555 } end end
@@ -1855,6 +2107,26 @@ if addonName == "LFGWhereabouts" then
     LFGWhereaboutsDB.colourBy = "none"
     try("Westfall", { 1 }, "colours off")
     LFGWhereaboutsDB.colourBy = "dungeon"
+    -- 1.3: fade the far ones
+    local function alpha(zone, list) where, acts = zone, list; LFGBrowseSearchEntry_Update(e); return e._alpha or 1 end
+    LFGWhereaboutsDB.fade, LFGWhereaboutsDB.fadeAlpha = "red", 35
+    print("  fade red only: Kalimdor", alpha("Un'Goro Crater", { 1 }), " far north", alpha("Tirisfal Glades", { 1 }), " Westfall", alpha("Westfall", { 1 }))
+    assert(alpha("Un'Goro Crater", { 1 }) == 0.35 and alpha("Tirisfal Glades", { 1 }) == 1 and alpha("Westfall", { 1 }) == 1)
+    LFGWhereaboutsDB.fade = "notgreen"
+    print("  fade all but close: far north", alpha("Tirisfal Glades", { 1 }), " Westfall", alpha("Westfall", { 1 }), " unknown zone", alpha("Some Subzone", { 1 }))
+    assert(alpha("Tirisfal Glades", { 1 }) == 0.35 and alpha("Westfall", { 1 }) == 1 and alpha("Some Subzone", { 1 }) == 1)
+    -- colours off still fades by distance; delisted entries are left alone
+    LFGWhereaboutsDB.colourBy = "none"
+    print("  colours off, fading on:", alpha("Un'Goro Crater", { 1 }))
+    assert(alpha("Un'Goro Crater", { 1 }) == 0.35)
+    LFGWhereaboutsDB.colourBy = "dungeon"
+    rawset(e, "isDelisted", true)
+    print("  delisted:", alpha("Un'Goro Crater", { 1 }))
+    assert(alpha("Un'Goro Crater", { 1 }) == 1)
+    rawset(e, "isDelisted", nil)
+    LFGWhereaboutsDB.fade = "none"
+    print("  fading off:", alpha("Un'Goro Crater", { 1 }))
+    assert(alpha("Un'Goro Crater", { 1 }) == 1)
     C_LFGList.GetSearchResults = function() return 2, { 1, 2 } end
     where, acts = "Elwynn Forest", { 1, 2 }
     SlashCmdList.LFGWHEREABOUTS("list")
@@ -2111,9 +2383,26 @@ if addonName == "PartyCC" then
     assert(rows():find("Frosty polymorphed"), "the polymorphed mage should be listed")
     assert(not ns.banner._shown, "no healer warning for a DPS")
 
+    -- 1.3: the icon on their party frame too
+    local pf = {}
+    for i = 1, 2 do
+        pf[i] = CreateFrame("Button"); rawset(pf[i], "unit", "party" .. i)
+        pf[i].IsVisible = function() return true end
+        _G["PartyMemberFrame" .. i] = pf[i]
+    end
+    ns.Update()
+    local m1 = ns.frameMarks.party1
+    print("  on the mage's party frame:", m1 and m1._shown, " on the healer's:", ns.frameMarks.party2 and ns.frameMarks.party2._shown)
+    assert(m1 and m1._shown and not (ns.frameMarks.party2 and ns.frameMarks.party2._shown))
     AURAS.party2 = { { name = "Silence", cc = true } }
     ns.Update()
     print("  healer silenced:", banner(), " sound played:", #PLAYED > sound)
+    print("  healer's frame icon:", ns.frameMarks.party2 and ns.frameMarks.party2._shown)
+    assert(ns.frameMarks.party2._shown)
+    db.onFrames = false; ns.Update()
+    print("  frame icons off:", ns.frameMarks.party1._shown, ns.frameMarks.party2._shown)
+    assert(not ns.frameMarks.party1._shown and not ns.frameMarks.party2._shown)
+    db.onFrames = true
     assert(banner():find("Healer silenced!") and banner():find("Healbot"), "the healer warning should show")
     assert(#PLAYED > sound, "the healer warning should play a sound")
     print("  list:", rows())
@@ -2122,6 +2411,7 @@ if addonName == "PartyCC" then
     AURAS.party1 = {}
     ns.Update()
     print("  CC over:", rows(), banner())
+    assert(not ns.frameMarks.party1._shown, "the frame icon goes when the CC ends")
     assert(rows() == "(none)" and not ns.banner._shown, "everything clears when the CC ends")
 
     -- battlegrounds: off by default
@@ -2323,6 +2613,63 @@ if addonName == "PartyCC" then
     ns.Rebuild(); ns.Update()
     print("  out of the group:", rows())
     assert(rows() == "(none)")
+end
+
+-- Mage Services 2.3: trade water
+if addonName == "MageServices" then
+    print("Mage Services 2.3: trade water to a water customer")
+    local db = MageServicesDB
+    db.tradeButton, db.tradeWater, db.tradeFood, db.tradeTheirs = true, 2, 1, true
+    local old = { C_Container, ClickTradeButton, InitiateTrade, GetUnitName, UnitFullName, UnitExists, GetTradePlayerItemInfo, TradeFrame, C_Item, InCombatLockdown, ClearCursor }
+    local BAG = { [0] = { 8079, 8079, 1205, 8076 }, [1] = { 8078, 8079 } }
+    local NAMES = { [8079] = "Conjured Crystal Water", [8078] = "Conjured Sparkling Water", [8076] = "Conjured Sweet Roll", [1205] = "Melon Juice", [9999] = "Conjured Mana Biscuit" }
+    C_Item = { GetItemNameByID = function(id) return NAMES[id] end }
+    local cursor, trade, opened = nil, {}, nil
+    C_Container = {
+        GetContainerNumSlots = function(b) return BAG[b] and #BAG[b] or 0 end,
+        GetContainerItemID = function(b, sl) return BAG[b] and BAG[b][sl] end,
+        PickupContainerItem = function(b, sl) cursor = BAG[b][sl] end,
+    }
+    ClickTradeButton = function(i) trade[i] = cursor; cursor = nil end
+    ClearCursor = function() cursor = nil end
+    GetTradePlayerItemInfo = function(i) return trade[i] and NAMES[trade[i]] end
+    InitiateTrade = function(u) opened = u end
+    local NAMEOF = { party1 = "Lil Waters", NPC = "Lil Waters" }
+    GetUnitName = function(u) return NAMEOF[u] end
+    UnitFullName = function(u) return NAMEOF[u] end
+    UnitExists = function(u) return NAMEOF[u] ~= nil end
+    InCombatLockdown = function() return false end
+    local stacks = ns.ConjuredStacks("water")
+    local names = {}
+    for _, st in ipairs(stacks) do names[#names + 1] = NAMES[st.id] end
+    print("  water in the bags, best first:", table.concat(names, ", "))
+    assert(#stacks == 4 and NAMES[stacks[1].id] == "Conjured Crystal Water", "Melon Juice isn't conjured")
+    ns.TradeWater({ sender = "Lil Waters", display = "Lil Waters", info = { kind = "water" } })
+    print("  Trade clicked: opened trade with", opened)
+    assert(opened == "party1")
+    fire("TRADE_SHOW"); ns.FillTrade()
+    local got = {}
+    for i = 1, 6 do if trade[i] then got[#got + 1] = NAMES[trade[i]] end end
+    print("  in the trade window:", table.concat(got, ", "))
+    assert(#got == 3 and got[3] == "Conjured Sweet Roll", "2 water and 1 food")
+    -- not in the group or targeted: says so
+    trade = {}; opened = nil
+    ns.TradeWater({ sender = "Far Away", display = "Far Away", info = { kind = "water" } })
+    print("  someone not nearby:", opened == nil and "no trade opened" or opened, " ", tostring(log[#log]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    assert(opened == nil)
+    -- no water left
+    local bagWas = BAG; BAG = { [0] = { 1205 } }
+    ns.TradeWater({ sender = "Lil Waters", display = "Lil Waters", info = { kind = "water" } })
+    print("  no conjured water:", tostring(log[#log]):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    BAG = bagWas
+    -- a new Forever conjured water, found by name
+    BAG[2] = { 9999 }
+    NAMES[9999] = "Conjured Mana Refreshment"
+    print("  new conjured refreshment counts as water:", #ns.ConjuredStacks("water"))
+    assert(#ns.ConjuredStacks("water") == 5)
+    BAG[2] = nil
+    C_Container, ClickTradeButton, InitiateTrade, GetUnitName, UnitFullName, UnitExists, GetTradePlayerItemInfo, TradeFrame, C_Item, InCombatLockdown, ClearCursor =
+        old[1], old[2], old[3], old[4], old[5], old[6], old[7], old[8], old[9], old[10], old[11]
 end
 
 if addonName == "MageServices" or addonName == "CraftServices" then

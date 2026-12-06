@@ -32,6 +32,8 @@ Shows where each player in the group finder is right now, in the top right of th
 
 The zone is coloured by how far they are from the dungeon they're queued for: green close by (in its zone, or about the next zone over), yellow further away on the same continent, red on another continent. For several dungeons, the closest one counts. It uses the game's own map data, so Forever's new zones (the Riverglades, Shen'dralas, Mount Hyjal, Zephras Isle) and dungeons are included, with a built-in list of which zone every dungeon and raid is in as a fallback. For a group, it shows where the leader is.
 
+Optionally fade the listings that are far away so the close ones stand out: only those on another continent, or everyone who isn't close (settings page, off by default).
+
 - `/where` opens the settings, `/where on|off`, `/where groups`
 - `/where dungeon|you|none` colours by distance to their dungeon, green if they're in your zone, or no colour
 - `/where list` prints each listing's zone and how far it is from their dungeon, in yards; `/where debug` shows what the map data gave
@@ -55,6 +57,7 @@ Tells you who in your group is crowd controlled, and shouts when it's the healer
 - **The healer can't heal:** a big red warning and a sound ("Healer silenced!", "Healer stunned!", "Healer interrupted!") for as long as it lasts. An interrupt counts when the game says someone stopped their cast; moving or cancelling doesn't. The healer is whoever has the healer role, or the one you pick (`/pcc healer` with them targeted), or, in a group with no roles, the only healing class.
 - **Tell your group when you're CC'd:** "Healer stunned (Hammer of Justice)!" or "I'm feared!" in party, raid or instance chat. On by default when you're the healer, and can be set to always or never. The game blocks addon chat during boss fights, so those aren't posted.
 - **Battlegrounds:** off there by default (no list, warning or chat). Untick "Turn off in battlegrounds" in settings, or `/pcc bg on`, to use it there.
+- **On the party frames:** the CC's icon and time left on each party member's frame, with a red edge for the healer. Can be turned off.
 
 How it works on Forever: the game hides most aura details from addons in combat. Party CC uses the game's loss of control data (which says "Stunned", "Silenced", "Interrupted"), the debuff's name when it's shown, whether someone is mind controlled, and whether someone's cast was interrupted. If the game won't say what an effect is, Party CC stays quiet rather than guess. `/pcc probe` shows what the game is telling addons right now.
 
@@ -72,8 +75,11 @@ Also adds a retail-style threat box on top of the target frame, coloured by your
 
 **Aggro warning** (in a party or raid): a big flashing message and a sound. Not tanking, it says "About to pull aggro" when you're above the tank and "You have aggro!" once a mob turns to you. Tanking, it says "Losing aggro" when someone is close to taking a mob and "Lost aggro!" when they have. With one mob it names it ("Lost aggro: Defias Thug!"), and the mob itself is marked on its nameplate with a pulsing border and a warning sign (orange while it's slipping, red once it's gone). It treats you as the tank in Defensive Stance, Bear Form or Dire Bear Form, with Righteous Fury on (read before the pull, since Forever hides buffs in combat), or with a tank role, and you can set it yourself.
 
+**Threat list** (optional, off by default): a small movable list of everyone in your group on your target's threat list, as class-coloured bars with their threat %, highest first and the tank marked. Shows in combat in a party or raid. When Forever hides the numbers the bars still fill, but the list keeps your group's order with the tank first.
+
 - `/pth test`, `/pth left`, `/pth right`, `/pth size <n>`, `/pth gap <n>`, `/pth portrait`
 - `/pth warn` aggro warning on or off, `/pth tank`, `/pth dps`, `/pth auto`, `/pth move` place the warning
+- `/pth list` the threat list on or off (place it from the settings page)
 
 ### Proc City (`/proc`)
 <img src="logos/ProcCity.png" alt="ProcCity logo" width="96">
@@ -88,6 +94,8 @@ Your procs as a movable row of icons, for every class and in combat, with the bu
 **How it works in combat.** WoW Forever hides your buffs from addons in combat, so Proc City doesn't read them. It sees each proc through what it does to your spells, which stay readable: Clearcasting makes your next spell cost nothing, Shadow Trance makes Shadow Bolt instant, Heating Up makes Pyroblast cast faster. It learns each spell's normal cost and cast time per character (and relearns when your talents change), and a "faster" proc only counts if your other spells aren't faster too, so haste doesn't fool it. The abilities after a dodge, parry, block or kill come from the game saying they can be cast. Overpower's nameplate icon only counts a dodge when your Overpower charge goes up at the same moment, so dodges against other players are ignored. Forever hides cooldown timers in combat but still says whether a cooldown is running, so an ability on cooldown stays hidden (and unlit) until you can press it.
 
 **Pinned.** Pin the ones you build around on the settings page or with `/proc pin <name>`. They keep their place, greyed out while they're down (by default only in combat).
+
+**Sounds and big text.** Pick the alert sound from the game's own or any SharedMedia sound you have (BigWigs, WeakAuras and SharedMedia packs add them), with a separate choice for the Overpower dodge. Optional big text across the screen ("OVERPOWER!") when one lights up, sized and placed where you like.
 
 **Not covered:** procs that don't change a spell (Flurry, Crusader, Enrage, trinkets). Use the game's Cooldown Manager for those: Options > Gameplay > Advanced, then Tracked Buffs.
 
@@ -107,6 +115,7 @@ How it works on Forever: your own kicks are exact. Kick Tally sees you cast the 
 
 - Announce to auto (instance, raid or party chat), party, raid, instance, say or yell (say and yell only inside instances), or only yourself. The message is editable: `{target}`, `{spell}`, `{ability}`, `{count}`.
 - Interrupt cooldowns show over the class icons, counting down: yours, and those of group members who run Kick Tally (or whose kick the game shows).
+- A green tick shows who has their kick ready, and the window's title names who's up next: the ready kicker who used theirs longest ago.
 - Drag the bottom-right corner to resize it; the mouse wheel scrolls when there are more players than fit. Show or hide the window, or only show it in a party or raid. Bar height, background and window opacity are on the settings page.
 - `/ktally test`, `/ktally report` (or `report total`) post the tally to the group, `/ktally lock|unlock`, `/ktally show|hide`, `/ktally reset` (or `reset position`); "Reset all data" is also in the window's C / O and gear menus
 - `/ktally debug` print the casts and interrupts it sees
@@ -118,11 +127,14 @@ A countdown just right of the target frame's portrait showing roughly how long u
 
 A smaller line underneath shows how long until the target reaches execute range (`20% in 0:12`), on by default for warriors and paladins; the percentage can be changed. An optional second clock sits beside the focus frame.
 
+Optional time to die on enemy nameplates: every mob you're fighting gets its own small countdown, below its health bar or to either side.
+
 How it works on Forever: the game hides enemy health from addons in combat, so they can show it but can't do maths with it. Kill Clock never reads the health. Twice a second it gives the game a lookup ("curve") from health left to time left at the current pace, and the game applies it to the hidden health and shows the answer. Keep enemy nameplates on so it knows when each mob started taking damage, even after you switch targets.
 
 - `/kclock test`, `/kclock move` (`/kclock lock` when done), `/kclock reset` (back beside the target frame)
 - `/kclock size <n>`, `/kclock colour <name>` (no name opens the colour picker), `/kclock debug`
 - `/kclock execute` the execute line on or off, `/kclock execute <n>` sets its percentage, `/kclock focus` the focus clock
+- `/kclock plates` the nameplate times on or off
 
 ### Buff Notice (`/bsn`, also `/bsr`)
 <img src="logos/BattleShoutReminder.png" alt="Buff Notice logo" width="96">
@@ -132,6 +144,8 @@ Formerly Battle Shout Notice. Shows an icon when a buff your class keeps up is m
 - Red and pulsing: missing. Gold with seconds: running out (10 seconds for short buffs, 60 for long ones, both adjustable).
 - Blue with a number: that many party or raid members nearby are missing your group buff (Intellect and Spirit skip warriors and rogues).
 - Optional food and flask/elixir reminder in dungeons and raids.
+- Click an icon to cast the missing buff, out of combat (the game doesn't allow it in combat).
+- While levelling: reminders for Well Fed and the Cozy Sleeping Bag's Well Rested, if you carry the food or the bag.
 - Argent Dawn trinket: entering Scholomance or Stratholme without your Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on; entering any other dungeon or raid with one still on, a box offers to put your old trinket back. Both can be dismissed and show once a visit.
 - Quiet in cities and inns. Forever hides buffs from addons in combat, so it checks them out of combat and times them from your own casts in between.
 - `/bsn unlock`, `/bsn lock` move the icons, `/bsn test`, `/bsn list` the buffs it watches, `/bsn time <n>`, `/bsn size <n>`, `/bsn sound`, `/bsn reset`, `/bsn argent` (test the trinket box, `/bsn argent on|off`)
@@ -202,6 +216,8 @@ Spots people asking for portals or water in chat and lists them in a small windo
 **On-screen alerts.** The matching Portal or Conjure button on your action bars glows (Blizzard bars, Bartender4, ElvUI and Dominos), a message shows at the top of the screen, and the screen edges flash. Each can be turned off.
 
 **Portal button.** A big icon at the top-left of the window casts the portal for the selected request (or Conjure Water for a water request). The top request is picked automatically; click a row to pick another. It can be bound to a key under Key Bindings > AddOns. It updates as soon as combat ends, since the game doesn't allow spell buttons to change during combat.
+
+**Trading water.** Water requests get a **Trade** button that opens a trade and puts your conjured water in (how many stacks, and food too, are on the settings page). When a water customer opens a trade with you, the water goes in by itself. You still click Trade to finish.
 
 **Payment messages.** After a trade with someone who asked (or is in your group), it posts the result: payment received (gold and any items), completed with no payment, cancelled, or failed with the reason. It uses party chat if they're still in your group, otherwise it whispers them. Choose whether it sends automatically, only types it into your chat box for you to send, or stays off.
 

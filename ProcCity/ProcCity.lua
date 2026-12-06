@@ -21,6 +21,10 @@ local defaults = {
     timer   = true,     -- seconds left on the icon
     swipe   = true,     -- clock-style sweep as it runs out
     sound   = false,
+    soundChoice = "whisper", -- the game's sounds or a SharedMedia one ("lsm:<name>"), Alerts.lua
+    bigText = false,    -- big proc name across the screen
+    bigSize = 36,
+    bigPos  = nil,
     cats    = { reactive = true, proc = true, glow = true, target = true },
     off     = {},       -- [key] = true for abilities you've turned off
     pins    = {},       -- keys always shown, greyed out while they're down, in this order
@@ -33,6 +37,7 @@ local defaults = {
     oppOffset = 18,     -- above the health bar
     oppWindow = 5,      -- seconds Overpower stays usable after a dodge
     oppSound  = true,   -- sound when a mob dodges you
+    oppSoundChoice = "raid",
     oppPop    = true,
     oppPulse  = true,
     pos     = nil,
@@ -166,9 +171,7 @@ local active, order = {}, {}
 local Layout -- defined below
 
 local function PlayProcSound()
-    if db.sound and PlaySound and SOUNDKIT and SOUNDKIT.TELL_MESSAGE then
-        pcall(PlaySound, SOUNDKIT.TELL_MESSAGE, "Master")
-    end
+    if db.sound and ns.PlaySoundChoice then ns.PlaySoundChoice(db.soundChoice) end
 end
 
 local function Remove(key)
@@ -189,6 +192,7 @@ local function Start(p, source, opts)
         active[p.key] = a
         order[#order + 1] = p.key
         PlayProcSound()
+        if ns.ShowBigText then ns.ShowBigText(p.name) end
     end
     a.icon = opts.icon or a.icon or p.icon
     a.source = source
@@ -332,6 +336,10 @@ Layout = function()
     anchor.box:SetShown(unlocked)
     anchor.label:SetShown(unlocked)
     anchor:EnableMouse(unlocked)
+    if ns.SetBigTextMoving and ns.bigMoving ~= unlocked then
+        ns.bigMoving = unlocked
+        ns.SetBigTextMoving(unlocked)
+    end
 
     -- pinned first, in the order you pinned them, then everything else that's up
     local list, seen = {}, {}
@@ -540,6 +548,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         BuildIcons()
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "Proc City") end
         PlaceAnchor()
+        if ns.PlaceBigText then ns.PlaceBigText() end
         ns.BuildOptions()
         SafeRegister("PLAYER_ENTERING_WORLD")
         SafeRegister("PLAYER_REGEN_DISABLED")
@@ -595,6 +604,12 @@ function ns.BuildOptions()
         { type = "check", key = "timer", label = "Show seconds left on the icon" },
         { type = "check", key = "swipe", label = "Show a clock sweep as it runs out" },
         { type = "check", key = "sound", label = "Play a sound when one lights up" },
+        { type = "dropdown", key = "soundChoice", label = "Sound",
+          options = function() return ns.SoundChoices() end, preview = function(v) ns.PlaySoundChoice(v) end },
+        { type = "check", key = "bigText", label = "Also flash its name in big text across the screen" },
+        { type = "range", key = "bigSize", label = "Big text size", min = 16, max = 72, step = 2 },
+        { type = "info", height = 30, lines = function()
+            return "|cff999999The sound list includes SharedMedia sounds if you have BigWigs, WeakAuras or a SharedMedia pack installed. Move the icons to move the big text too.|r" end },
         { type = "button", label = "Move the icons",
           dynamicLabel = function() return unlocked and "Lock the icons" or "Move the icons" end,
           func = function() unlocked = not unlocked; Layout() end },
@@ -623,6 +638,8 @@ function ns.BuildOptions()
         controls[#controls + 1] = { type = "check", key = "oppPop", label = "Pop the nameplate icon in" }
         controls[#controls + 1] = { type = "check", key = "oppPulse", label = "Pulse a gold glow around it" }
         controls[#controls + 1] = { type = "check", key = "oppSound", label = "Play a sound when a mob dodges you" }
+        controls[#controls + 1] = { type = "dropdown", key = "oppSoundChoice", label = "Dodge sound",
+            options = function() return ns.SoundChoices() end, preview = function(v) ns.PlaySoundChoice(v) end }
         controls[#controls + 1] = { type = "info", height = 44, lines = function()
             return "|cff999999A nameplate dodge only counts when your Overpower charge goes up at the same moment, so dodges against other players are ignored. Needs enemy nameplates on (V).|r" end }
     end
@@ -682,6 +699,8 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.3.0", "Pick the sound: the game's own, or any SharedMedia sound you have (from BigWigs, WeakAuras or a SharedMedia pack), with its own choice for the Overpower dodge",
+                       "Optional big text across the screen when one lights up (\"OVERPOWER!\"), with its size and spot your choice" },
             { "2.2.4", "Spearing Strike (and the other abilities your target is weak to) now finds talents the game doesn't report the usual way, so it lights up on Giants and Dragonkin",
                        "/proc debug says why each of them is or isn't lit for your current target" },
             { "2.2.3", "Overpower is much more reliable, especially after a white swing is dodged: a dodge with no matching nameplate goes on your target's plate, a second dodge restarts the 5 seconds, and it stays up while you still hold a charge",

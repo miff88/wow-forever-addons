@@ -14,6 +14,8 @@ local defaults = {
     sameZone = true,      -- (1.0) green when they're in the same zone as you
     colourBy = "dungeon", -- "dungeon": how far from what they're queued for; "you": your zone; "none"
     closeYards = 4000,    -- green within this many yards of the dungeon (about the next zone over)
+    fade     = "none",    -- fade listings that are far away: "none", "red" (another continent), "notgreen"
+    fadeAlpha = 35,       -- how faint, in %
 }
 
 local COLOURS = {
@@ -24,6 +26,7 @@ local COLOURS = {
 
 local db
 local labels = setmetatable({}, { __mode = "k" }) -- [listing frame] = our zone text
+local faded = setmetatable({}, { __mode = "k" })  -- [listing frame] = true while we've faded it
 local hooked = false
 
 local function IsSecret(v)
@@ -108,6 +111,24 @@ local function Label(entry)
     return fs
 end
 
+-- fade a listing that's far away (and only undo a fade we made, so the game's own
+-- look for delisted entries is left alone)
+local function Fade(entry, close)
+    local want = false
+    if close and not entry.isDelisted then
+        if db.fade == "red" then want = close == 3
+        elseif db.fade == "notgreen" then want = close > 1 end
+    end
+    if want then
+        faded[entry] = true
+        entry:SetAlpha((db.fadeAlpha or 35) / 100)
+    elseif faded[entry] then
+        faded[entry] = nil
+        entry:SetAlpha(1)
+    end
+end
+ns.IsFaded = function(entry) return faded[entry] == true end
+
 local function Decorate(entry)
     if not db or type(entry) ~= "table" then return end
     local fs = labels[entry]
@@ -115,11 +136,13 @@ local function Decorate(entry)
     if db.enabled and entry.resultID then area, group, info = ZoneOf(entry.resultID) end
     if not area then
         if fs then fs:Hide() end
+        Fade(entry, nil)
         return
     end
     fs = Label(entry)
     fs:SetText(area) -- fine even if the game hands it over as a hidden value
     local close = db.colourBy == "dungeon" and DungeonCloseness(area, info)
+    Fade(entry, (db.fade ~= "none") and (close or DungeonCloseness(area, info)) or nil)
     if entry.isDelisted then
         fs:SetTextColor(0.5, 0.5, 0.5)
     elseif close then
@@ -205,6 +228,8 @@ function ns.BuildOptions()
         title = "LFG Whereabouts",
         updateNotice = true,
         changes = {
+            { "1.3.0", "Fade listings that are far away, so the close ones stand out: just the ones on another continent, or everyone who isn't close. Off unless you turn it on",
+                       "Listed under Group Finder in the AddOns list, with the other group finder addons" },
             { "1.2.0", "Now called LFG Whereabouts (the same addon, new name). /where still works, and /lfgw too",
                        "If you had the test version called Whereabouts, delete its folder" },
             { "1.1.2", "Zones recolour as soon as you leave a battleground or arena (the game hides where players are from addons while you're in one, so they show white there)",
@@ -232,6 +257,12 @@ function ns.BuildOptions()
                 { value = "none", label = "No colour" },
               } end },
             { type = "range", key = "closeYards", label = "Green within (yards of the dungeon)", min = 1000, max = 8000, step = 500 },
+            { type = "dropdown", key = "fade", label = "Fade listings that are far away", options = function() return {
+                { value = "none", label = "Don't fade any" },
+                { value = "red", label = "Fade ones on another continent (red)" },
+                { value = "notgreen", label = "Fade all but the close ones (yellow and red)" },
+              } end },
+            { type = "range", key = "fadeAlpha", label = "How faint", min = 10, max = 80, step = 5, suffix = "%" },
             { type = "info", height = 88, lines = function()
                 return "|cff4dff4dGreen|r: close to the dungeon they're queued for (in its zone, or about the next zone over).\n"
                     .. "|cffffd91aYellow|r: further away on the same continent.\n"

@@ -40,6 +40,7 @@ local defaults = {
     reportAfterBoss = false, -- post the fight's kicks to the group after a boss
     sync       = true,       -- swap kicks with other Kick Tally users in the group
     cooldowns  = true,       -- show interrupt cooldowns on the rows
+    showReady  = true,       -- a green tick on everyone whose interrupt is ready, and who's up next
     cds        = {},         -- [spellID] = cooldown read from the game
     total      = {},         -- [name] = kicks in total
     classes    = {},         -- [name] = class token, for colours
@@ -452,6 +453,11 @@ local function Row(i)
     r.cdText = r:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     r.cdText:SetPoint("CENTER", r.icon, "CENTER", 0, 0)
     r.cdText:Hide()
+    -- their interrupt is ready: a green tick in the icon's corner
+    r.ready = r:CreateTexture(nil, "OVERLAY", nil, 2)
+    r.ready:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    r.ready:SetPoint("BOTTOMRIGHT", r.icon, "BOTTOMRIGHT", 2, -2)
+    r.ready:Hide()
     r.bar = CreateFrame("StatusBar", nil, r)
     r.bar:SetPoint("LEFT", r.icon, "RIGHT", 0, 0)
     r.bar:SetPoint("TOP", 0, -1)
@@ -549,8 +555,26 @@ local function SpellIcon(id)
     return "Interface\\Icons\\Ability_Kick"
 end
 
+-- "Kicks  next: Grunk" in the title
+function ns.ShowNext(name)
+    if not title then return end
+    local base = title.base or "Kicks"
+    title:SetText(name and (base .. "  |cff4cd964next: " .. name .. "|r") or base)
+end
+
+-- classes that have an interrupt from the start (others count once they've used one)
+local KICK_CLASSES = { WARRIOR = true, ROGUE = true, MAGE = true, SHAMAN = true }
+
+local function CanKick(name, class)
+    if not name then return false end
+    if cooldowns[name] then return true end -- seen using one
+    return class and KICK_CLASSES[class] or false
+end
+ns.CanKick = CanKick
+
 local function UpdateCooldowns()
     local now = GetTime()
+    local ready = {}
     for _, r in ipairs(rows) do
         local cd = r.who and db.cooldowns and cooldowns[r.who]
         local left = cd and cd.dur > 0 and (cd.start + cd.dur - now) or 0
@@ -562,7 +586,24 @@ local function UpdateCooldowns()
         else
             r.cd:Hide(); r.cdShade:Hide(); r.cdText:Hide()
         end
+        local up = db.showReady and r.who and r:IsShown() and left <= 0 and CanKick(r.who, r.class)
+        r.ready:SetShown(up and true or false)
+        if up then ready[#ready + 1] = r.who end
     end
+    -- who's up next: the ready kicker who's used theirs least recently
+    if db.showReady and #ready > 0 then
+        table.sort(ready, function(a, b)
+            local ta = cooldowns[a] and cooldowns[a].start or -1
+            local tb = cooldowns[b] and cooldowns[b].start or -1
+            if ta ~= tb then return ta < tb end
+            return a < b
+        end)
+        ns.nextKick = ready[1]
+    else
+        ns.nextKick = nil
+    end
+    ns.readyKicks = ready
+    if ns.ShowNext then ns.ShowNext(ns.nextKick) end
 end
 ns.UpdateCooldowns = UpdateCooldowns
 
@@ -576,6 +617,7 @@ local function Layout()
     MiniArt()
     session.label:SetText(db.mode == "total" and "O" or "C")
     title:SetText(db.mode == "total" and "Kicks (overall)" or "Kicks")
+    title.base = db.mode == "total" and "Kicks (overall)" or "Kicks"
 
     local list = {}
     if testMode then
@@ -623,10 +665,10 @@ local function Layout()
             r.name:SetText(index .. ". " .. e.name)
             r.value:SetText(sum > 0 and ("%d (%d%%)"):format(e.n, math.floor(e.n / sum * 100 + 0.5)) or "0")
             ClassIcon(r.icon, e.class)
-            r.who = e.name
+            r.who, r.class = e.name, e.class
             r:Show()
         else
-            r.who = nil
+            r.who, r.class = nil, nil
             r:Hide()
         end
     end
@@ -1207,6 +1249,8 @@ function ns.BuildOptions()
         title = "Kick Tally",
         updateNotice = true,
         changes = {
+            { "1.5.0", "Who has their kick ready: a green tick on everyone whose interrupt is off cooldown (warriors, rogues, mages and shamans, plus anyone once they've used one)",
+                       "Who's up next in the window's title: the ready kicker who used theirs longest ago" },
             { "1.4.2", "Fixed an error when the addon loads (\"attempt to index upvalue 'db'\") on clients that check the Current fight / Overall menu before your settings have loaded" },
             { "1.4.1", "Kicks are also recognised by name, so a rank or reworked spell with a new Forever ID still counts",
                        "Settings page: long labels no longer run into their buttons" },
@@ -1255,6 +1299,7 @@ function ns.BuildOptions()
             { type = "check", key = "trackGroup", label = "Count party and raid members' kicks too" },
             { type = "check", key = "sync", label = "Swap kicks with group members who run Kick Tally (more accurate counts)" },
             { type = "check", key = "cooldowns", label = "Show interrupt cooldowns over the class icons" },
+            { type = "check", key = "showReady", label = "A green tick on everyone whose interrupt is ready, and who's up next in the title" },
             { type = "range", key = "width", label = "Width (or drag the bottom-right corner)", min = 160, max = 600, step = 10 },
             { type = "range", key = "height", label = "Height", min = 60, max = 800, step = 10 },
             { type = "range", key = "barHeight", label = "Bar height", min = 12, max = 32, step = 1 },

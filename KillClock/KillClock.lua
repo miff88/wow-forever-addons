@@ -30,6 +30,9 @@ local defaults = {
     executeAt = 20,        -- the execute line, in % health
     focus     = false,     -- a second clock beside the focus frame
     focusPos  = nil,
+    plates    = false,     -- a small time on every enemy nameplate you're fighting
+    plateSize = 10,
+    plateSide = "below",   -- "below", "right" or "left" of the health bar
 }
 
 local COLOURS = {
@@ -185,7 +188,7 @@ local function BuildCurves(c, e, f0)
     -- time until it reaches the execute line k: f = (T * f0 + k * e) / (e + T)
     c.execOK = false
     local k = (db.executeAt or 20) / 100
-    if db.execute and f0 > k + 0.01 then
+    if db.execute and not c.isPlate and f0 > k + 0.01 then
         c.exMin = c.exMin or NewCurve()
         c.exSec = c.exSec or NewCurve()
         if c.exMin and c.exSec then
@@ -271,10 +274,11 @@ local function Fmt(main)
 end
 
 local function Show(c, ...)
+    local fmt = c.isPlate and "%d:%02d" or Fmt(true)
     if c.text.SetFormattedText then
-        c.text:SetFormattedText(Fmt(true), ...)
+        c.text:SetFormattedText(fmt, ...)
     else
-        c.text:SetText(string.format(Fmt(true), ...))
+        c.text:SetText(string.format(fmt, ...))
     end
     c.frame:Show()
 end
@@ -290,11 +294,12 @@ local function ShowExec(c, m, s)
 end
 
 local function Enabled(c)
+    if c.isPlate then return db.plates end
     return c.unit == "target" or db.focus
 end
 
 local function Hide(c)
-    if unlocked and Enabled(c) then
+    if unlocked and Enabled(c) and not c.isPlate then
         c.text:SetText(db.label and "Dies in 1:24" or "1:24")
         if db.execute then ShowExec(c, 0, 52) else c.exec:Hide() end
         c.frame:Show()
@@ -346,7 +351,7 @@ local function UpdateClock(c)
     if not Enabled(c) then c.frame:Hide() return end
     if testMode then
         Show(c, 1, 24)
-        if db.execute then ShowExec(c, 0, 52) else c.exec:Hide() end
+        if db.execute and not c.isPlate then ShowExec(c, 0, 52) else c.exec:Hide() end
         return
     end
     -- the focus clock stays out of the way when your focus is also your target
@@ -370,7 +375,7 @@ local function UpdateClock(c)
             if T > 1200 then T = 1200 end
             Show(c, math.floor(T / 60), T % 60)
             local k = (db.executeAt or 20) / 100
-            if db.execute and st.f0 > k + 0.01 then
+            if db.execute and not c.isPlate and st.f0 > k + 0.01 then
                 local TE = math.max(0, math.floor(e * (f - k) / (st.f0 - f)))
                 if TE > 1200 then TE = 1200 end
                 ShowExec(c, math.floor(TE / 60), TE % 60)
@@ -406,7 +411,7 @@ local function UpdateClock(c)
         c.exec:Hide()
     end
 
-    if debugMode and GetTime() - lastDebug > 2 then
+    if debugMode and not c.isPlate and GetTime() - lastDebug > 2 then
         lastDebug = GetTime()
         Debug(("%s: timing from %s, %.1f s of damage, start health %.0f%%, health %s, execute line %s%s"):format(
             unit, source, e, st.f0 * 100, IsSecret(m) and "hidden (curve used)" or "readable",
@@ -414,12 +419,90 @@ local function UpdateClock(c)
     end
 end
 
+---------------------------------------------------------------------------
+-- Nameplate clocks: a small time on each enemy nameplate (optional)
+---------------------------------------------------------------------------
+local plateClocks = {}   -- [nameplate frame] = clock
+local platesShown = false
+ns.plateClocks = plateClocks
+
+local function PlateBar(plate)
+    local uf = plate.UnitFrame
+    if type(uf) == "table" then
+        if uf.healthBar then return uf.healthBar end
+        if uf.HealthBar then return uf.HealthBar end
+    end
+    return plate
+end
+
+local function StylePlate(c)
+    local font = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+    if c.styled ~= db.plateSize .. db.plateSide .. db.colour .. tostring(db.outline) then
+        local ok = pcall(c.text.SetFont, c.text, font, db.plateSize, "OUTLINE")
+        if not ok or not c.text:GetFont() then c.text:SetFontObject("GameFontHighlightSmall") end
+        c.text:SetTextColor(Colour())
+        local f, bar = c.frame, PlateBar(c.plateFrame)
+        f:ClearAllPoints()
+        f:SetSize(db.plateSize * 4, db.plateSize + 4)
+        if db.plateSide == "right" then
+            f:SetPoint("LEFT", bar, "RIGHT", 3, 0)
+        elseif db.plateSide == "left" then
+            f:SetPoint("RIGHT", bar, "LEFT", -3, 0)
+        else
+            f:SetPoint("TOP", bar, "BOTTOM", 0, -1)
+        end
+        c.styled = db.plateSize .. db.plateSide .. db.colour .. tostring(db.outline)
+    end
+end
+
+local function PlateClock(plate)
+    local c = plateClocks[plate]
+    if c then return c end
+    c = { isPlate = true, plateFrame = plate }
+    local f = CreateFrame("Frame", nil, plate)
+    f:SetFrameStrata("HIGH")
+    f:Hide()
+    c.frame = f
+    c.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    c.text:SetPoint("CENTER")
+    c.exec = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    c.exec:Hide()
+    plateClocks[plate] = c
+    return c
+end
+
+local function UpdatePlates()
+    if not (db.plates or platesShown) then return end
+    local seen = {}
+    if db.plates and C_NamePlate and C_NamePlate.GetNamePlates then
+        local ok, plates = pcall(C_NamePlate.GetNamePlates)
+        for _, plate in ipairs(ok and plates or {}) do
+            local token = plate.namePlateUnitToken or (type(plate.UnitFrame) == "table" and plate.UnitFrame.unit)
+            if type(token) == "string" and not IsSecret(token) then
+                local c = PlateClock(plate)
+                if c.unit ~= token then c.unit, c.builtFor = token, nil end
+                StylePlate(c)
+                seen[c] = true
+                -- nothing to show until it has started losing health in this fight
+                if testMode or (inCombat and starts[token]) then UpdateClock(c) else c.frame:Hide() end
+            end
+        end
+    end
+    platesShown = false
+    for _, c in pairs(plateClocks) do
+        if not seen[c] then c.frame:Hide() end
+        if c.frame:IsShown() then platesShown = true end
+    end
+end
+ns.UpdatePlates = UpdatePlates
+
 local function Update()
     if not db then return end
     -- out of combat with nothing on screen: nothing to do
-    if not inCombat and not testMode and not unlocked
+    if not inCombat and not testMode and not unlocked and not platesShown
         and not targetClock.frame:IsShown() and not focusClock.frame:IsShown() then return end
     for _, c in ipairs(clocks) do UpdateClock(c) end
+    UpdatePlates()
 end
 ns.Update = Update
 
@@ -500,7 +583,10 @@ ev:SetScript("OnEvent", function(_, event, unit)
         if not inCombat then combatStarts.focus = nil end
         Update()
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
-        if type(unit) == "string" and not IsSecret(unit) then starts[unit] = nil end
+        if type(unit) == "string" and not IsSecret(unit) then
+            starts[unit] = nil
+            for _, c in pairs(plateClocks) do if c.unit == unit then c.frame:Hide(); c.unit = nil end end
+        end
     elseif event == "PLAYER_REGEN_DISABLED" then
         inCombat = true
         combatStart = PullStart("target")
@@ -572,6 +658,7 @@ function ns.BuildOptions()
         title = "Kill Clock",
         updateNotice = true,
         changes = {
+            { "1.2.0", "Optional time to die on enemy nameplates: every mob you're fighting gets its own small countdown, below its health bar or to one side. Turn it on under Nameplates" },
             { "1.1.2", "Lighter on CPU: the countdown's lookup tables are half the size and rebuilt less often in long fights, and other players' health changes are skipped straight away",
                        "Turning the execute line on or off shows straight away" },
             { "1.1.1", "Settings page: long labels no longer run into their buttons" },
@@ -587,7 +674,11 @@ function ns.BuildOptions()
         credit = "Created by Miff, supported by Claude",
         slash = "/kclock",
         db = db,
-        onChange = function() Style(); SetUnlocked(unlocked); Update() end,
+        onChange = function()
+            Style()
+            for _, c in pairs(plateClocks) do c.styled = nil end
+            SetUnlocked(unlocked); Update(); UpdatePlates()
+        end,
         controls = {
             { type = "header", label = "Look" },
             { type = "range", key = "size", label = "Text size", min = 10, max = 48, step = 1 },
@@ -608,6 +699,10 @@ function ns.BuildOptions()
             { type = "range", key = "executeAt", label = "Execute range starts at", min = 5, max = 50, step = 5, suffix = "%" },
             { type = "header", label = "Focus" },
             { type = "check", key = "focus", label = "A second clock beside the focus frame" },
+            { type = "header", label = "Nameplates" },
+            { type = "check", key = "plates", label = "Show the time on every enemy nameplate I'm fighting" },
+            { type = "choice", key = "plateSide", label = "Where on the nameplate", values = { "below", "right", "left" } },
+            { type = "range", key = "plateSize", label = "Nameplate text size", min = 7, max = 18, step = 1 },
             { type = "header", label = "When to show it" },
             { type = "check", key = "elites", label = "Only on elites, rares and bosses" },
             { type = "range", key = "minTime", label = "Seconds of damage before the first estimate", min = 1, max = 10, step = 1 },
@@ -671,6 +766,10 @@ SlashCmdList.KILLCLOCK = function(msg)
         db.focus = not db.focus
         SetUnlocked(unlocked); Update()
         Print(db.focus and "focus clock on." or "focus clock off.")
+    elseif cmd == "plates" then
+        db.plates = not db.plates
+        Update(); UpdatePlates()
+        Print(db.plates and "nameplate times on." or "nameplate times off.")
     elseif cmd == "debug" then
         debugMode = not debugMode
         Print(debugMode and "debug on: prints what the clock is timing from. /kclock debug again to stop." or "debug off.")
@@ -687,6 +786,7 @@ SlashCmdList.KILLCLOCK = function(msg)
         Print("/kclock size <n> - text size")
         Print("/kclock execute - the execute range line on or off; /kclock execute <n> sets it to n%")
         Print("/kclock focus - a second clock beside the focus frame")
+        Print("/kclock plates - a time on every enemy nameplate")
         Print("/kclock colour <white|yellow|orange|red|green|blue|purple|pink> - or no name for the colour picker")
         Print("/kclock debug - print what it's timing from")
     end

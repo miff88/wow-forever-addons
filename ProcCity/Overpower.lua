@@ -264,8 +264,9 @@ local function Mark(unit)
     if not Wanted() then return end
     procs[unit] = GetTime() + db.oppWindow
     recentDodges[unit] = nil
-    if db.oppSound and PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
-        PlaySound(SOUNDKIT.RAID_WARNING, "SFX")
+    if db.oppSound then
+        if ns.PlaySoundChoice then ns.PlaySoundChoice(db.oppSoundChoice or "raid")
+        elseif PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then PlaySound(SOUNDKIT.RAID_WARNING, "SFX") end
     end
     RefreshAll()
     C_Timer.After(db.oppWindow + 0.05, RefreshAll)

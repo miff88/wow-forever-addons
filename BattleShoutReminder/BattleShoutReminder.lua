@@ -22,6 +22,9 @@ local defaults = {
     sound     = true,  -- sound when a buff drops off in combat
     party     = true,  -- count party and raid members missing your group buffs
     consumables = false, -- food and flask/elixir in dungeons and raids
+    levelling = true,  -- under max level: Well Fed and the Cozy Sleeping Bag's Well Rested (XP buffs)
+    click     = true,  -- click an icon to cast the buff (out of combat; Click.lua)
+    lastCast  = {},    -- [key] = the version of a buff you last had (Mage Armor, Aspect of the Hawk...)
     quietRested = true,  -- no reminders in cities and inns
     argent    = true,  -- Argent Dawn trinket: on in Scholomance and Stratholme, off everywhere else (Argent.lua)
     point     = { "CENTER", "CENTER", 0, 160 },
@@ -118,8 +121,8 @@ local function ReadBuff(unit, names)
         elseif aura then
             local exp, dur = aura.expirationTime, aura.duration
             if IsSecret(exp) or IsSecret(dur) then return nil end -- there, but its timer is hidden: keep the last known
-            if not exp or exp == 0 then return math.huge, 0 end
-            return exp, dur
+            if not exp or exp == 0 then return math.huge, 0, name end
+            return exp, dur, name
         end
     end
     if unknown then return nil end
@@ -177,6 +180,40 @@ local function OffHandWeapon()
     return true
 end
 
+-- under the level cap (the XP buffs only matter while levelling)
+local function Levelling()
+    local level = UnitLevel and UnitLevel("player")
+    if not level or IsSecret(level) then return false end
+    local cap = 60
+    if GetMaxLevelForPlayerExpansion then
+        local ok, m = pcall(GetMaxLevelForPlayerExpansion)
+        if ok and type(m) == "number" and not IsSecret(m) and m > 0 then cap = m end
+    elseif GetMaxPlayerLevel then
+        local ok, m = pcall(GetMaxPlayerLevel)
+        if ok and type(m) == "number" and not IsSecret(m) and m > 0 then cap = m end
+    end
+    return level < cap
+end
+ns.Levelling = Levelling
+
+-- you carry this item (the sleeping bag), by ID or by name
+local function Owns(c)
+    if not c.item then return true end
+    local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if count then
+        for _, id in ipairs(c.item) do
+            local ok, n = pcall(count, id)
+            if ok and type(n) == "number" and not IsSecret(n) and n > 0 then return true end
+        end
+        if c.itemName then
+            local ok, n = pcall(count, c.itemName)
+            if ok and type(n) == "number" and not IsSecret(n) and n > 0 then return true end
+        end
+    end
+    return false
+end
+ns.Owns = Owns
+
 local function InInstance()
     if not IsInInstance then return false end
     local ok, inside, kind = pcall(IsInInstance)
@@ -216,6 +253,10 @@ local function Rebuild()
     end
     for _, c in ipairs(ns.CONSUMABLES) do
         c.consumable = true
+        buffs[#buffs + 1] = c
+    end
+    for _, c in ipairs(ns.LEVELLING) do
+        c.consumable, c.levelling = true, true
         buffs[#buffs + 1] = c
     end
     for _, b in ipairs(buffs) do state[b.key] = state[b.key] or { expires = 0, missing = 0 } end
@@ -331,6 +372,7 @@ local function Draw(shows)
         end
     end
     frame:SetShown(n > 0)
+    if ns.AfterDraw then ns.AfterDraw(shows, icons) end
 end
 
 ---------------------------------------------------------------------------
@@ -397,8 +439,9 @@ local function Refresh(b)
         st.skip = false
         exp = ReadWeapon(b.weapon)
     else
-        local e, dur = ReadBuff("player", b.realNames)
+        local e, dur, seen = ReadBuff("player", b.realNames)
         exp = e
+        if seen then db.lastCast[b.key] = seen end
         if e == math.huge then
             db.durations[b.key] = 0  -- no timer (Aspects, auras)
         elseif e and dur and dur > 0 then
@@ -455,7 +498,11 @@ local function Update()
 
     for _, b in ipairs(buffs) do
         local wanted
-        if b.consumable then
+        if b.levelling then
+            -- Well Fed for XP: not when the dungeon food reminder already covers it
+            wanted = db.levelling and Levelling() and not inCombat and Owns(b)
+                and not (b.key == "xpfood" and db.consumables and InInstance())
+        elseif b.consumable then
             wanted = db.consumables and InInstance() and not inCombat
         else
             wanted = Enabled(b)
@@ -584,6 +631,8 @@ end)
 ---------------------------------------------------------------------------
 -- Settings page (Options > AddOns) and slash command
 ---------------------------------------------------------------------------
+ns.IsMoving = function() return unlocked or testMode end
+
 local function SetUnlocked(v)
     unlocked = v
     Update()
@@ -623,6 +672,8 @@ function ns.BuildOptions()
     end
     controls[#controls + 1] = { type = "check", key = "party", label = "Show how many party and raid members are missing your group buffs" }
     controls[#controls + 1] = { type = "check", key = "consumables", label = "In dungeons and raids, remind me about food and a flask or elixir" }
+    controls[#controls + 1] = { type = "check", key = "levelling", label = "While levelling, remind me about the XP buffs: Well Fed, and Well Rested if you carry a Cozy Sleeping Bag" }
+    controls[#controls + 1] = { type = "check", key = "click", label = "Click an icon to cast that buff, or use your sleeping bag (out of combat)" }
     controls[#controls + 1] = { type = "check", key = "argent", label = "Argent Dawn trinket: remind me to put it on in Scholomance and Stratholme, and warn me if it's still on in any other dungeon or raid" }
     controls[#controls + 1] = { type = "header", label = "When" }
     controls[#controls + 1] = { type = "range", key = "threshold", label = "Short buffs: warn at", min = 0, max = 60, step = 5, suffix = "s" }
@@ -662,6 +713,9 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.3.0", "Click an icon to cast the buff that's missing, or to use your Cozy Sleeping Bag (out of combat)",
+                       "While levelling: reminders for the XP buffs, Well Fed and the sleeping bag's Well Rested (if you carry one)",
+                       "Both can be turned off on this page" },
             { "2.2.0", "Entering Scholomance or Stratholme without an Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on",
                        "Entering any other dungeon or raid with one still on, a box warns you, with a button to put your old trinket back",
                        "Both can be dismissed, show once a visit, and can be turned off on this page (/bsn argent tests them)" },

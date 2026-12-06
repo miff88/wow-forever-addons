@@ -12,6 +12,7 @@ Made for **World of Warcraft: Forever**. Every class.
 - Can be limited to elites, rares and bosses.
 - **Execute range:** a smaller line underneath shows how long until the target reaches 20% (`20% in 0:12`), so you know when Execute or Hammer of Wrath comes up. On by default for warriors and paladins, and the percentage can be changed for any class. Where the game allows it, the line turns red once the target is in range.
 - **Focus clock:** an optional second clock beside the focus frame, for keeping an eye on a second mob or a boss while you kill adds.
+- **Nameplates:** optionally, every mob you're fighting gets its own small countdown on its nameplate, below the health bar or to either side. Handy for picking which add to finish first.
 
 ## Commands
 
@@ -26,6 +27,7 @@ Made for **World of Warcraft: Forever**. Every class.
 | `/kclock execute` | Execute range line on or off |
 | `/kclock execute <n>` | Execute range at n% |
 | `/kclock focus` | Focus clock on or off |
+| `/kclock plates` | Nameplate times on or off |
 | `/kclock debug` | Print what it's timing from |
 
 ## Good to know

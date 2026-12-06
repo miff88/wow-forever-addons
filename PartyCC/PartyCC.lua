@@ -25,6 +25,7 @@ local ADDON_NAME, ns = ...
 local defaults = {
     updateNotice = true,       -- "a newer version is out" chat notice (VersionCheck.lua)
     enabled = true,            -- the party list
+    onFrames = true,           -- the CC's icon on each party member's frame too (Frames.lua)
     showSelf = false,          -- include yourself in the list
     partySound = false,        -- a sound when a party member is CC'd
     healerAlert = true,        -- the big warning when the healer is CC'd or silenced
@@ -408,6 +409,7 @@ local function SetIcon(tex, icon, kind)
     if not IsSecret(icon) and (icon == nil or icon == 0 or icon == "") then tex:SetTexture(fallback) return end
     if not Call(tex.SetTexture, tex, icon) then tex:SetTexture(fallback) end
 end
+ns.SetIcon = SetIcon
 
 ---------------------------------------------------------------------------
 -- Sounds
@@ -594,6 +596,7 @@ local function TimeLeft(exp)
     if left <= 0 then return "" end
     return left >= 10 and ("%d"):format(left) or ("%.1f"):format(left)
 end
+ns.TimeLeft = TimeLeft
 
 ---------------------------------------------------------------------------
 -- Keeping track
@@ -691,9 +694,11 @@ local function Draw()
     if Paused() and not testing then
         for i = 1, #rows do rows[i]:Hide() end
         if not moving then HideBanner() end
+        if ns.DrawFrameIcons then ns.DrawFrameIcons({}, false) end
         return
     end
     local source = testing and testState or active
+    if ns.DrawFrameIcons then ns.DrawFrameIcons(source, testing, healerUnit) end
     local n = 0
     for _, u in ipairs(testing and { "party1", "party2" } or units) do
         local cc = source[u]
@@ -931,6 +936,7 @@ function ns.BuildOptions()
         title = "Party CC",
         updateNotice = true,
         changes = {
+            { "1.3.0", "The CC's icon and time left on each party member's frame too, with a red edge for the healer. Turn it off on this page" },
             { "1.2.0", "Only reacts to loss of control: stuns, fears, incapacitates, sleeps, mind control, silences, banishes and interrupts",
                        "Slows, roots and effects the game won't name no longer count. The roots setting is gone",
                        "Interrupts count for everyone in the group: \"Healer interrupted!\" when the healer is kicked" },
@@ -967,6 +973,7 @@ function ns.BuildOptions()
             { type = "header", label = "Party" },
             { type = "check", key = "enabled", label = "List group members who are CC'd" },
             { type = "check", key = "showSelf", label = "Include me in the list" },
+            { type = "check", key = "onFrames", label = "Show the CC's icon and time left on their party frame too" },
             { type = "check", key = "partySound", label = "A short sound when anyone in the group is CC'd" },
             { type = "info", height = 30, lines = function()
                 return "|cff999999Only loss of control counts: stuns, fears, incapacitates, sleeps, mind control, silences, "

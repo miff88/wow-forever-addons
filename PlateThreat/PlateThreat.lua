@@ -30,6 +30,8 @@ local defaults = {
     warnPlates = true, -- mark the mob in question on its nameplate
     warnSize = 26,
     warnPoint = { "CENTER", "CENTER", 0, 240 },
+    list = false,      -- threat list for your target (List.lua)
+    listRows = 6,
 }
 
 local db
@@ -115,6 +117,7 @@ local function SetThreatText(fs, pct)
         pcall(fs.SetText, fs, pct)
     end
 end
+ns.SetThreatText = SetThreatText
 
 local function UpdatePlate(plate, unit)
     if not plate then return end
@@ -161,6 +164,7 @@ local function UpdatePlate(plate, unit)
 end
 
 local UpdateTargetBoxRef -- set below, once the target box code exists
+local function inFightRef() return ns.inFight end
 
 local function RefreshAll()
     if not db then return end
@@ -169,6 +173,7 @@ local function RefreshAll()
     end
     if UpdateTargetBoxRef then UpdateTargetBoxRef() end
     if ns.CheckAggro then ns.CheckAggro() end
+    if ns.RefreshList then ns.RefreshList(inFightRef(), testMode) end
 end
 
 ---------------------------------------------------------------------------
@@ -259,6 +264,7 @@ end
 local function HideAll()
     for _, f in pairs(labels) do f:Hide() end
     if box then box:Hide() end
+    if ns.RefreshList then ns.RefreshList(false, false) end
 end
 
 UpdateTargetBoxRef = UpdateTargetBox
@@ -611,6 +617,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
             end
         end
         db = PlateThreatDB
+        ns.db = db
+        if ns.PlaceList then ns.PlaceList() end
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "Plate Threat") end
         -- 1.1: move existing installs to the left so the number stops covering the level box
         if (db.v or 0) < 2 then
@@ -640,6 +648,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         local since = 0
         ev:SetScript("OnUpdate", function(_, elapsed)
             since = since + elapsed
+            ns.inFight = inFight
             if not (inFight or testMode or warnUnlocked) then return end
             if since >= 0.25 or (dirty and since >= 0.1) then
                 since, dirty = 0, false
@@ -661,10 +670,12 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 
     elseif event == "PLAYER_REGEN_DISABLED" then
         inFight = true
+        ns.inFight = true
         RefreshAll()
 
     elseif event == "PLAYER_REGEN_ENABLED" then
         inFight = false
+        ns.inFight = false
         ReadFury()
         ClearAggro()
         if testMode then RefreshAll() else HideAll() end
@@ -695,6 +706,7 @@ function ns.BuildOptions()
         title = "Plate Threat",
         updateNotice = true,
         changes = {
+            { "1.7.0", "Optional threat list for your target: everyone in your group on its threat list as bars, highest first, the tank marked. Turn it on under Threat list; it shows in combat in a group" },
             { "1.6.1", "The warning sign on a nameplate sits just past the threat number instead of on top of it",
                        "Much lighter on CPU in groups: threat changes are gathered up and redrawn at most 10 times a second, and nothing runs out of combat" },
             { "1.6.0", "The mob you're losing (or pulling) is marked on its nameplate: a pulsing border round its health bar and a warning sign, orange while it's slipping, red once it's gone",
@@ -742,6 +754,12 @@ function ns.BuildOptions()
               label = "Move the warning", func = function() warnUnlocked = not warnUnlocked; CheckAggro() end },
             { type = "button", label = "Reset warning position", func = function()
                 db.warnPoint = { unpack(defaults.warnPoint) }; LayoutWarning() end },
+            { type = "header", label = "Threat list" },
+            { type = "check", key = "list", label = "Show a threat list for my target in a party or raid" },
+            { type = "range", key = "listRows", label = "Most people listed", min = 3, max = 10, step = 1 },
+            { type = "button", dynamicLabel = function() return ns.threatList and ns.threatList.moving and "Lock the list" or "Move the list" end,
+              label = "Move the list", func = function() ns.SetListMoving(not ns.threatList.moving) end },
+            { type = "button", label = "Reset list position", func = function() db.listPoint = nil; ns.PlaceList() end },
             { type = "header", label = "Preview" },
             { type = "button", dynamicLabel = function() return testMode and "Stop test" or "Test on nameplates" end,
               label = "Test on nameplates",
@@ -786,6 +804,9 @@ SlashCmdList.PLATETHREAT = function(msg)
         db.role = cmd; RefreshAll()
         Print(cmd == "auto" and ("working out your role (now " .. (IsTank() and "tank" or "not the tank") .. ")")
             or ("aggro warning treats you as " .. (cmd == "tank" and "the tank" or "not the tank")))
+    elseif cmd == "list" then
+        db.list = not db.list; ns.RefreshList(inFight, testMode)
+        Print("threat list " .. (db.list and "on (shows in combat in a group; /pth test to preview)" or "off"))
     elseif cmd == "move" then
         warnUnlocked = not warnUnlocked; CheckAggro()
         Print(warnUnlocked and "drag the warning where you want it, then /pth move again" or "warning locked")
@@ -797,6 +818,7 @@ SlashCmdList.PLATETHREAT = function(msg)
         Print("/pth gap <n> - gap from the health bar (now " .. db.offsetX .. ")")
         Print("/pth portrait - threat box on the target frame (now " .. (db.portrait and "on" or "off") .. ")")
         Print("/pth warn - aggro warning in a group (now " .. (db.warn and "on" or "off") .. ")")
+        Print("/pth list - threat list for your target (now " .. (db.list and "on" or "off") .. ")")
         Print("/pth tank, /pth dps, /pth auto - who the warning treats you as (now " .. db.role .. ")")
         Print("/pth move - move the warning")
     end

@@ -83,3 +83,12 @@ ns.CONSUMABLES = {
     { key = "food", label = "Well Fed", match = { "Well Fed" }, icon = "Interface\\Icons\\INV_Misc_Food_14" },
     { key = "flask", label = "Flask / elixir", match = { "Flask", "Elixir" }, icon = "Interface\\Icons\\INV_Potion_97" },
 }
+
+-- while levelling: the XP buffs (WoW Forever). Cooked food's Well Fed adds kill XP, and
+-- resting on a Cozy Sleeping Bag gives Well Rested, up to 3% more XP for two hours.
+-- The sleeping bag one only shows if you carry the bag; clicking it uses the bag.
+ns.LEVELLING = {
+    { key = "xpfood", label = "Well Fed (XP)", match = { "Well Fed" }, icon = "Interface\\Icons\\INV_Misc_Food_14" },
+    { key = "sleepingbag", label = "Sleeping bag", match = { "Well Rested", "Well-Rested" },
+      item = { 211527 }, itemName = "Cozy Sleeping Bag", icon = "Interface\\Icons\\INV_Misc_Bag_EnchantedRunecloth" },
+}

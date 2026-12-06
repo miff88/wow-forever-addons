@@ -24,6 +24,11 @@ Made for **World of Warcraft: Forever**. Works on every class: damage dealers wa
 - Treats you as the tank in Defensive Stance, Bear Form or Dire Bear Form, with Righteous Fury on, or with a tank role. You can also set it yourself.
 - The early warnings and the sound can each be turned off, and the message can be moved and resized.
 
+### Threat list for your group (optional)
+- A small, movable list of everyone in your party or raid on your target's threat list: class-coloured bars with their threat %, highest first, the tank marked.
+- Shows in combat in a group. Off unless you turn it on.
+- When Forever hides the numbers, the bars still fill, and the list keeps your group's order with the tank first.
+
 ### Easy to set up
 - Full settings page under Options > AddOns, with an entry on the minimap's addon button.
 - Choose the side of the health bar, font size and gap.
@@ -42,6 +47,7 @@ Made for **World of Warcraft: Forever**. Works on every class: damage dealers wa
 | `/pth warn` | Turn the aggro warning on or off |
 | `/pth tank` / `/pth dps` / `/pth auto` | Who the warning treats you as |
 | `/pth move` | Move the warning |
+| `/pth list` | Turn the threat list on or off |
 | `/pth help` | All commands |
 
 ## Good to know
