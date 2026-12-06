@@ -336,8 +336,11 @@ Layout = function()
     anchor.box:SetShown(unlocked)
     anchor.label:SetShown(unlocked)
     anchor:EnableMouse(unlocked)
-    if ns.SetBigTextMoving and ns.bigMoving ~= unlocked then
-        ns.bigMoving = unlocked
+    -- the big text is shown to drag about while the icons are unlocked (if it's turned on;
+    -- turning it on or off while unlocked shows or hides it straight away)
+    local bigMove = (unlocked and db.bigText) and true or false
+    if ns.SetBigTextMoving and ns.bigMoving ~= bigMove then
+        ns.bigMoving = bigMove
         ns.SetBigTextMoving(unlocked)
     end
 
@@ -699,6 +702,7 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.3.1", "Turning big text on or off while the icons are unlocked shows or hides it to drag straight away" },
             { "2.3.0", "Pick the sound: the game's own, or any SharedMedia sound you have (from BigWigs, WeakAuras or a SharedMedia pack), with its own choice for the Overpower dodge",
                        "Optional big text across the screen when one lights up (\"OVERPOWER!\"), with its size and spot your choice" },
             { "2.2.4", "Spearing Strike (and the other abilities your target is weak to) now finds talents the game doesn't report the usual way, so it lights up on Giants and Dragonkin",

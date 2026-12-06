@@ -68,10 +68,14 @@ function ns.DrawFrameIcons(source, testing, healerUnit)
                 local f = FrameFor(unit)
                 if f then
                     local m = Mark(unit)
-                    local size = math.max(18, math.min(36, (f:GetHeight() or 40) - 8))
+                    -- over the portrait on the classic frames, in the middle on the raid-style ones
+                    local p = f.portrait or f.Portrait
+                    local at = (type(p) == "table" and p.GetObjectType and p:IsShown()) and p or f
+                    local h = at.GetHeight and at:GetHeight() or 40
+                    local size = math.max(18, math.min(36, (at == f) and (h - 8) or h * 0.8))
                     m:SetSize(size, size)
                     m:ClearAllPoints()
-                    m:SetPoint("CENTER", f, "CENTER", 0, 0)
+                    m:SetPoint("CENTER", at, "CENTER", 0, 0)
                     m:SetFrameLevel((f:GetFrameLevel() or 1) + 20)
                     if ns.SetIcon then ns.SetIcon(m.icon, cc.icon, cc.kind) end
                     m.timer:SetText(ns.TimeLeft and ns.TimeLeft(cc.expires) or "")

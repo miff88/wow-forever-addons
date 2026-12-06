@@ -706,6 +706,7 @@ function ns.BuildOptions()
         title = "Plate Threat",
         updateNotice = true,
         changes = {
+            { "1.7.1", "Move the list shows it to drag even while the list is turned off" },
             { "1.7.0", "Optional threat list for your target: everyone in your group on its threat list as bars, highest first, the tank marked. Turn it on under Threat list; it shows in combat in a group" },
             { "1.6.1", "The warning sign on a nameplate sits just past the threat number instead of on top of it",
                        "Much lighter on CPU in groups: threat changes are gathered up and redrawn at most 10 times a second, and nothing runs out of combat" },

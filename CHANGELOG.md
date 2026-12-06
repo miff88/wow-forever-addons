@@ -2,6 +2,24 @@
 
 ## 2026-12-06
 
+Buff Notice 2.3.1
+- Click to cast never tries a buff you can't cast yourself (another paladin's Blessing of Kings, another mage's Arcane Brilliance): it casts your own instead.
+
+Proc City 2.3.1
+- Turning big text on or off while the icons are unlocked shows or hides it to drag straight away.
+
+Mage Services 2.3.1
+- Clicking Trade again with the trade window open adds only stacks that aren't in it yet.
+
+Party CC 1.3.1
+- On the classic party frames the icon sits on the portrait instead of across the health bar.
+
+Kick Tally 1.5.1
+- "Next" in the title leaves out the realm name and stops short of the window's buttons.
+
+Plate Threat 1.7.1
+- Move the list shows it to drag even while the list is turned off.
+
 Buff Notice 2.3.0
 - Click a reminder icon to cast the missing buff (the rank you last cast), or to use your Cozy Sleeping Bag. Out of combat only, since the game doesn't let addons cast from new buttons in combat.
 - While levelling: reminders for Well Fed and the sleeping bag's Well Rested, out of combat and only if you carry the food or the bag. Both can be turned off on the settings page.

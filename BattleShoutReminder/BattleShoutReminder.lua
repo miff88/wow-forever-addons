@@ -713,6 +713,7 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.3.1", "Click to cast never tries a buff you can't cast yourself (another paladin's Blessing of Kings, another mage's Arcane Brilliance): it casts your own instead" },
             { "2.3.0", "Click an icon to cast the buff that's missing, or to use your Cozy Sleeping Bag (out of combat)",
                        "While levelling: reminders for the XP buffs, Well Fed and the sleeping bag's Well Rested (if you carry one)",
                        "Both can be turned off on this page" },

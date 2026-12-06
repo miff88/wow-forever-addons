@@ -130,7 +130,7 @@ ns.ReadThreatList = Read
 
 function ns.RefreshList(inFight, testing)
     local db = ns.db
-    if not (db and db.list) then list:Hide() return end
+    if not (db and (db.list or list.moving)) then list:Hide() return end
     local entries
     if testing or list.moving then
         entries = SAMPLE

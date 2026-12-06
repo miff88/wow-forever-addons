@@ -1415,6 +1415,7 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.3.1", "Clicking Trade again with the trade window open adds only stacks that aren't in it yet" },
             { "2.3.0", "Trade button on water requests: opens a trade with them and puts your conjured water (and food, if you like) in it",
                        "When a water customer opens a trade with you, their water goes in by itself. You still click Trade to finish" },
             { "2.2.0", "Your own alert sound: pick \"My own sound file\" and put an .ogg or .mp3 in Interface\\AddOns\\MageServices\\Sounds (restart the game after adding it). If it can't be played, the whisper sound plays instead" },

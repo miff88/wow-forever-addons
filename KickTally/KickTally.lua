@@ -559,8 +559,19 @@ end
 function ns.ShowNext(name)
     if not title then return end
     local base = title.base or "Kicks"
+    if name then name = name:match("^([^%-]+)") or name end -- no realm
+    -- kept clear of the buttons on the right, cut short with "..." if the window is narrow
+    if title.SetWidth and win.GetWidth then
+        local w = win:GetWidth()
+        if type(w) == "number" and w > 0 then
+            title:SetWidth(math.max(40, w - 110))
+            if title.SetWordWrap then title:SetWordWrap(false) end
+            if title.SetJustifyH then title:SetJustifyH("LEFT") end
+        end
+    end
     title:SetText(name and (base .. "  |cff4cd964next: " .. name .. "|r") or base)
 end
+ns.TitleText = function() return title and title:GetText() end
 
 -- classes that have an interrupt from the start (others count once they've used one)
 local KICK_CLASSES = { WARRIOR = true, ROGUE = true, MAGE = true, SHAMAN = true }
@@ -1249,6 +1260,7 @@ function ns.BuildOptions()
         title = "Kick Tally",
         updateNotice = true,
         changes = {
+            { "1.5.1", "\"Next\" in the title leaves out the realm name and stops short of the window's buttons" },
             { "1.5.0", "Who has their kick ready: a green tick on everyone whose interrupt is off cooldown (warriors, rogues, mages and shamans, plus anyone once they've used one)",
                        "Who's up next in the window's title: the ready kicker who used theirs longest ago" },
             { "1.4.2", "Fixed an error when the addon loads (\"attempt to index upvalue 'db'\") on clients that check the Current fight / Overall menu before your settings have loaded" },

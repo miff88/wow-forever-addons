@@ -936,6 +936,7 @@ function ns.BuildOptions()
         title = "Party CC",
         updateNotice = true,
         changes = {
+            { "1.3.1", "On the classic party frames the icon sits on the portrait instead of across the health bar" },
             { "1.3.0", "The CC's icon and time left on each party member's frame too, with a red edge for the healer. Turn it off on this page" },
             { "1.2.0", "Only reacts to loss of control: stuns, fears, incapacitates, sleeps, mind control, silences, banishes and interrupts",
                        "Slows, roots and effects the game won't name no longer count. The roots setting is gone",

@@ -11,6 +11,9 @@ WoW API, four ways:
   the current version must load, open its settings and run every command without an error.
 - **update from the first version**: the normal update from the oldest version in the history.
 
+`python3 tests/lifecycle.py --all` also updates from every version in between (each after using
+every setting and command), for a release that changes saved settings.
+
 Saved settings are filled in the way the game does it: after the addon's files have run,
 just before `ADDON_LOADED`. Menus are built the way the game builds them (it asks which
 option is ticked straight away), which is what caught Kick Tally's load error.

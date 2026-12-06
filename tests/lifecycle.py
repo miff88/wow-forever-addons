@@ -75,6 +75,9 @@ def saved_settings(addon, hist, tmp, when):
     return None, None, why
 
 def main():
+    # --all: also update from every earlier version, not just the newest and the first
+    every = "--all" in sys.argv
+    if every: sys.argv.remove("--all")
     addons = sys.argv[1:] or sorted(d for d in os.listdir(REPO)
                                     if os.path.isfile(os.path.join(REPO, d, f"{d}.toc")))
     failed = 0
@@ -104,6 +107,18 @@ def main():
                         results.append((f"update from {v3} (first)", ok, err))
                     else:
                         notes.append(f"first version {first[0]} can't run in today's test harness")
+                if every:
+                    for ov, oc in hist[1:-1]:
+                        d = os.path.join(tmp, f"{ov}-every")
+                        os.makedirs(d)
+                        old_dir = extract(addon, oc, d)
+                        sv = os.path.join(d, "saved.lua")
+                        okOld, _ = run(old_dir, addon, {"WFA_SAVE_SV": sv, "WFA_SAVE_AT": "session"})
+                        if okOld and os.path.exists(sv):
+                            ok, err = run(here, addon, {"WFA_PRELOAD_SV": sv, "WFA_GENERIC_ONLY": "1"})
+                            results.append((f"from {ov}", ok, err))
+                        else:
+                            notes.append(f"{ov} can't run in today's test harness")
         bad = [r for r in results if not r[1]]
         failed += len(bad)
         print(f"{addon:<20} {current:<7} " + "  ".join(f"{lbl}: {'OK' if ok else 'FAIL'}" for lbl, ok, _ in results))

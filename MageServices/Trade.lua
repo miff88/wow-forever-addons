@@ -98,6 +98,15 @@ local function FirstEmptyTradeSlot(used)
     end
 end
 
+-- already in the trade window (or otherwise locked)?
+local function Locked(bag, slot)
+    if C_Container and C_Container.GetContainerItemInfo then
+        local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+        if ok and type(info) == "table" and info.isLocked and not IsSecret(info.isLocked) then return true end
+    end
+    return false
+end
+
 -- put the water (and food) in the open trade window
 local function Fill()
     local db = ns.db
@@ -105,16 +114,20 @@ local function Fill()
     if InCombatLockdown and InCombatLockdown() then return 0 end
     local put, used = 0, {}
     for _, want in ipairs({ { "water", db.tradeWater or 2 }, { "food", db.tradeFood or 0 } }) do
-        local stacks = Stacks(want[1])
-        for i = 1, math.min(want[2], #stacks) do
-            local slot = FirstEmptyTradeSlot(used)
-            if not slot then return put end
-            local s = stacks[i]
-            if ClearCursor then ClearCursor() end
-            pcall(C_Container.PickupContainerItem, s.bag, s.slot)
-            pcall(ClickTradeButton, slot)
-            used[slot] = true
-            put = put + 1
+        local stacks, n = Stacks(want[1]), 0
+        for _, s in ipairs(stacks) do
+            if n >= want[2] then break end
+            if not Locked(s.bag, s.slot) then
+                local slot = FirstEmptyTradeSlot(used)
+                if not slot then return put end
+                if ClearCursor then ClearCursor() end
+                pcall(C_Container.PickupContainerItem, s.bag, s.slot)
+                if not CursorHasItem or CursorHasItem() then
+                    pcall(ClickTradeButton, slot)
+                    used[slot] = true
+                    put, n = put + 1, n + 1
+                end
+            end
         end
     end
     if ClearCursor then ClearCursor() end

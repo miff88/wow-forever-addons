@@ -25,6 +25,22 @@ local function SpellName(id)
     end
 end
 
+-- do you know this spell? (the buff you last had may have come from someone else: another
+-- paladin's Blessing of Kings, a mage's Arcane Brilliance)
+local function KnowsName(name)
+    if not name then return false end
+    if C_Spell and C_Spell.GetSpellInfo then
+        local ok, info = pcall(C_Spell.GetSpellInfo, name)
+        if ok then return info ~= nil end
+    end
+    if GetSpellInfo then
+        local ok, n = pcall(GetSpellInfo, name)
+        if ok then return n ~= nil end
+    end
+    return true
+end
+ns.KnowsSpellName = KnowsName
+
 -- what clicking this icon does: "spell", name / "item", name / nil
 local function ActionFor(s)
     local b = s.b
@@ -36,7 +52,7 @@ local function ActionFor(s)
     if b.key == "poisonMain" or b.key == "poisonOff" then return nil end
     local db = ns.db
     local last = db and db.lastCast and db.lastCast[b.key]
-    if last then return "spell", last end
+    if last and KnowsName(last) then return "spell", last end
     if ns.KnowsBuff then
         local known, id = ns.KnowsBuff(b)
         if known and id then return "spell", SpellName(id) or (b.realNames and b.realNames[1]) end

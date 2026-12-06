@@ -1247,9 +1247,31 @@ if addonName == "PlateThreat" then
     assert(order[1] == "Tanky(tank)" and #order == 3, "secret threat list")
     ns.RefreshList(true, false)
     assert(list:IsShown(), "list shown with secret values")
+    -- a raid: raid1..N, capped at the rows setting, highest first
+    issecretvalue = function() return false end
+    local oldRaid, oldNum = IsInRaid, GetNumGroupMembers
+    IsInRaid = function() return true end
+    GetNumGroupMembers = function() return 10 end
+    PARTY = {}; PCT = {}; TANK = { raid3 = true }
+    for i = 1, 10 do PARTY["raid" .. i] = "R" .. i; PCT["raid" .. i] = i * 9 end
+    PCT.raid3 = 100
+    local raidOrder = {}
+    for _, e in ipairs(ns.ReadThreatList()) do raidOrder[#raidOrder + 1] = PARTY[e.unit] end
+    print("  raid of 10:", table.concat(raidOrder, " "))
+    assert(raidOrder[1] == "R3" and raidOrder[2] == "R10" and #raidOrder == 10)
+    db.listRows = 4; ns.RefreshList(true, false)
+    assert(list:IsShown())
+    db.listRows = 6
+    IsInRaid, GetNumGroupMembers = oldRaid, oldNum
     ns.RefreshList(false, true); print("  test mode sample:", list:IsShown() and "shown" or "hidden", list.title:GetText())
     ns.SetListMoving(true); print("  moving:", list:IsShown() and "shown" or "hidden")
+    assert(list:IsShown())
     ns.SetListMoving(false)
+    assert(not list:IsShown(), "hidden again once locked, out of combat")
+    db.list = false
+    ns.SetListMoving(true); print("  moving with the list off:", list:IsShown() and "shown" or "hidden")
+    assert(list:IsShown(), "moving shows the sample even with the list off")
+    ns.SetListMoving(false); assert(not list:IsShown())
     IsInGroup, UnitExists, UnitName, UnitClass, UnitDetailedThreatSituation, issecretvalue, UnitCanAttack = unpack(old)
     db.list = false
 end
@@ -1474,6 +1496,9 @@ if addonName == "KickTally" then
     print("  test window, ready:", ready, " next:", tostring(ns.nextKick))
     assert(ready:find("Miff") and ready:find("Sally") and ready:find("Zaxx") and not ready:find("Grunk"), "Grunk's kick is on cooldown in the test")
     assert(ns.nextKick == "Miff")
+    ns.ShowNext("Grunk-Forever")
+    print("  title with a realm name:", ns.TitleText and ns.TitleText() or "?")
+    assert(ns.TitleText and ns.TitleText():find("next: Grunk|r") and not ns.TitleText():find("Forever"), "realm left out of the title")
     KickTallyDB.showReady = false; ns.Layout()
     print("  ready ticks off:", #(ns.readyKicks or {}), tostring(ns.nextKick))
     assert(#ns.readyKicks == 0 and ns.nextKick == nil)
@@ -1806,6 +1831,16 @@ if addonName == "BattleShoutReminder" then
     ns.Update()
     print("  Mage Armor dropped:", kinds(), " ", clicks())
     assert(clicks():find("spell=Mage Armor"), "clicking should cast the armor you were wearing, not the first one known")
+    -- a buff someone else gave you that you can't cast yourself: cast your own instead
+    local oldInfo = C_Spell.GetSpellInfo
+    C_Spell.GetSpellInfo = function(n) if n == "Arcane Intellect" or n == "Mage Armor" or n == "Frost Armor" then return { name = n } end end
+    db.lastCast.intellect = "Arcane Brilliance"
+    AURAS["player:Arcane Intellect"] = nil
+    ns.Update()
+    print("  last had Arcane Brilliance from another mage, don't know it:", clicks())
+    assert(clicks():find("spell=Arcane Intellect") and not clicks():find("Brilliance"), "unknown remembered buff falls back to one you know")
+    C_Spell.GetSpellInfo = oldInfo
+    AURAS["player:Arcane Intellect"] = { expirationTime = now + 1700, duration = 1800 }
 
     -- levelling: Well Fed, and the sleeping bag once you carry it
     UnitLevel = function() return 32 end
@@ -1911,6 +1946,17 @@ if addonName == "ProcCity" then
     ns.bigText._shown = false
     db.bigText = false; ns.Remove("overpower"); ns.Start(op, "test")
     print("  big text off:", ns.bigText._shown)
+    assert(not ns.bigText._shown)
+    -- moving: the big text shows to be dragged only while it's turned on
+    SlashCmdList.PROCCITY("move")
+    print("  icons unlocked, big text off:", ns.bigText._shown)
+    assert(not ns.bigText._shown)
+    db.bigText = true; SlashCmdList.PROCCITY("size " .. db.size)
+    print("  turned on while unlocked:", ns.bigText._shown, ns.bigText.text._text)
+    assert(ns.bigText._shown and ns.bigText.text._text == "PROC TEXT")
+    db.bigText = false; SlashCmdList.PROCCITY("size " .. db.size)
+    assert(not ns.bigText._shown, "turned off while unlocked hides it")
+    SlashCmdList.PROCCITY("lock")
     assert(not ns.bigText._shown)
     ns.Remove("overpower")
     LibStub, PlaySoundFile = oldStub, oldFile
@@ -2394,6 +2440,18 @@ if addonName == "PartyCC" then
     local m1 = ns.frameMarks.party1
     print("  on the mage's party frame:", m1 and m1._shown, " on the healer's:", ns.frameMarks.party2 and ns.frameMarks.party2._shown)
     assert(m1 and m1._shown and not (ns.frameMarks.party2 and ns.frameMarks.party2._shown))
+    -- classic party frames: the icon goes over the portrait
+    local portrait = CreateFrame("Frame"); portrait:Show(); portrait.GetHeight = function() return 40 end
+    pf[1].portrait = portrait
+    local anchoredTo, size
+    rawset(m1, "SetPoint", function(_, _, rel) anchoredTo = rel end)
+    rawset(m1, "SetSize", function(_, w) size = w end)
+    ns.Update()
+    print("  over the portrait:", anchoredTo == portrait, " size:", size)
+    assert(anchoredTo == portrait and size == 32)
+    pf[1].portrait = nil
+    ns.Update()
+    assert(anchoredTo == pf[1], "no portrait: middle of the frame")
     AURAS.party2 = { { name = "Silence", cc = true } }
     ns.Update()
     print("  healer silenced:", banner(), " sound played:", #PLAYED > sound)
@@ -2652,6 +2710,30 @@ if addonName == "MageServices" then
     for i = 1, 6 do if trade[i] then got[#got + 1] = NAMES[trade[i]] end end
     print("  in the trade window:", table.concat(got, ", "))
     assert(#got == 3 and got[3] == "Conjured Sweet Roll", "2 water and 1 food")
+    -- clicking Trade again with the window open: the stacks already in it are locked, so
+    -- only new ones go in, and a stack that won't pick up isn't counted
+    local inTrade = {}
+    local oldCursorHas = CursorHasItem
+    CursorHasItem = function() return cursor ~= nil end
+    local pick = C_Container.PickupContainerItem
+    C_Container.PickupContainerItem = function(b, sl) if not inTrade[b .. ":" .. sl] then cursor = BAG[b][sl]; inTrade[b .. ":" .. sl] = true end end
+    C_Container.GetContainerItemInfo = function(b, sl) return { isLocked = inTrade[b .. ":" .. sl] or false } end
+    trade = {}
+    local first = ns.FillTrade()
+    local second = ns.FillTrade()
+    got = {}
+    for i = 1, 6 do if trade[i] then got[#got + 1] = NAMES[trade[i]] end end
+    print("  filled twice:", first, "then", second, "->", table.concat(got, ", "))
+    assert(first == 3 and second == 2 and #got == 5, "second fill uses the 2 water stacks left (the only food is in already)")
+    local seen = {}
+    for b = 0, 1 do for sl = 1, #BAG[b] do if inTrade[b .. ":" .. sl] then seen[#seen + 1] = b .. ":" .. sl end end end
+    assert(#seen == 5, "five different stacks")
+    -- every stack locked: nothing is counted
+    trade = {}
+    local third = ns.FillTrade()
+    print("  everything already in a trade:", third)
+    assert(third == 0)
+    C_Container.PickupContainerItem, C_Container.GetContainerItemInfo, CursorHasItem = pick, nil, oldCursorHas
     -- not in the group or targeted: says so
     trade = {}; opened = nil
     ns.TradeWater({ sender = "Far Away", display = "Far Away", info = { kind = "water" } })
