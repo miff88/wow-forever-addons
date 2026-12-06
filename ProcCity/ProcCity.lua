@@ -702,6 +702,8 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.3.2", "Spearing Strike (and the other abilities your target is weak to) lights up in dungeons too. The game hides a mob's creature type there, so Proc City learns it from nameplates as mobs come into view, your target and your mouseover, and remembers each kind of mob. Sunken Temple's dragonkin are known from the start",
+                       "/proc debug says what the game will and won't tell about your target" },
             { "2.3.1", "Turning big text on or off while the icons are unlocked shows or hides it to drag straight away" },
             { "2.3.0", "Pick the sound: the game's own, or any SharedMedia sound you have (from BigWigs, WeakAuras or a SharedMedia pack), with its own choice for the Overpower dodge",
                        "Optional big text across the screen when one lights up (\"OVERPOWER!\"), with its size and spot your choice" },
@@ -863,7 +865,7 @@ SlashCmdList.PROCCITY = function(msg)
             end
             if ns.ReactiveDebug then for _, line in ipairs(ns.ReactiveDebug()) do Print(line) end end
             if ns.SignalDebug then for _, line in ipairs(ns.SignalDebug()) do Print(line) end end
-            if ns.TargetType then Print("your target is: " .. tostring(ns.TargetType() or "not an enemy, or no type")) end
+            if ns.TargetWhy then Print(ns.TargetWhy()) end
             if ns.TargetDebug then for _, line in ipairs(ns.TargetDebug()) do Print(line) end end
             if ns.GlowDebug then
                 for _, p in ipairs(Mine()) do Print(ns.GlowDebug(p.name, p.ids)) end

@@ -2023,6 +2023,97 @@ if addonName == "ProcCity" then
     C_Spell.GetSpellCooldown = function() error("secret") end; fire("SPELL_UPDATE_COOLDOWN")
     print("  game refuses, assume ready:", ns.Ready(p))
     C_Spell.GetSpellCooldown = oldCD
+    -- 2.3.2: in a dungeon the game hides the target's type (Sunken Temple, Nightmare Wanderer)
+    print("Proc City 2.3.2: creature types the game hides in dungeons")
+    local db = ProcCityDB
+    local oldName, oldGUID, oldPlate, oldSecret = UnitName, UnitGUID, C_NamePlate.GetNamePlateForUnit, issecretvalue
+    issecretvalue = function(v) return v == "SECRET" end
+    -- the mobs: what's on each unit, and what the game will tell an addon
+    local UNITS = {}
+    local hideType, hideName, hideGUID, hideEnemy = false, false, false, false
+    local function mob(unit, name, kind, id, spawn)
+        UNITS[unit] = { name = name, kind = kind, guid = ("Creature-0-1-2-3-%d-%s"):format(id, spawn) }
+    end
+    UnitExists = function(u) return UNITS[u] ~= nil end
+    UnitCanAttack = function(_, u) if hideEnemy then return "SECRET" end return UNITS[u] ~= nil end
+    UnitCreatureType = function(u) if not UNITS[u] then return nil end if hideType then return "SECRET" end return UNITS[u].kind end
+    UnitName = function(u) if not UNITS[u] then return nil end if hideName then return "SECRET" end return UNITS[u].name end
+    UnitGUID = function(u) if not UNITS[u] then return nil end if hideGUID then return "SECRET" end return UNITS[u].guid end
+    local PLATES = {}
+    C_NamePlate.GetNamePlateForUnit = function(u)
+        for token, plate in pairs(PLATES) do
+            if UNITS[token] and UNITS[u] and UNITS[token].guid == UNITS[u].guid then return plate end
+        end
+    end
+    local function target(unit) UNITS.target = UNITS[unit]; fire("PLAYER_TARGET_CHANGED") end
+    local function lit() return ns.Active().spearingstrike ~= nil end
+    db.creatureTypes = nil
+
+    -- type hidden, nothing seen yet, a dragonkin not on the starting list: can't tell
+    mob("nameplate1", "Green Drake", "Dragonkin", 90001, "A1")
+    hideType = true
+    target("nameplate1")
+    print("  type hidden, never seen one:", lit(), "|", ns.TargetWhy())
+    assert(not lit())
+    -- its nameplate came into view before the pull, while the game still said
+    hideType = false
+    PLATES.nameplate1 = { namePlateUnitToken = "nameplate1" }
+    fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    hideType = true
+    target("nameplate1")
+    print("  nameplate seen before the pull:", lit(), "|", ns.TargetWhy())
+    assert(lit(), "remembered from its nameplate")
+    -- and everything about it hidden except its nameplate
+    hideName, hideGUID, hideEnemy = true, true, true
+    target("nameplate1")
+    print("  name, ID and enemy hidden too, from its plate:", lit(), "|", ns.TargetWhy())
+    assert(lit(), "the nameplate alone is enough")
+    hideName, hideGUID, hideEnemy = false, false, false
+    -- another of the same kind, never on screen before: remembered by its ID
+    mob("nameplate2", "Green Drake", "Dragonkin", 90001, "B2")
+    target("nameplate2")
+    print("  another of the same kind:", lit(), "|", ns.TargetWhy())
+    assert(lit())
+    -- by name when the ID is hidden
+    hideGUID = true
+    target("nameplate2")
+    print("  ID hidden, by name:", lit())
+    assert(lit())
+    hideGUID = false
+    -- kept for next time (saved settings)
+    print("  saved:", db.creatureTypes[90001], db.creatureTypes["n:Green Drake"])
+    assert(db.creatureTypes[90001] == "Dragonkin" and db.creatureTypes["n:Green Drake"] == "Dragonkin")
+    -- the starting list: Nightmare Wanderer, never seen, type hidden
+    mob("nameplate3", "Nightmare Wanderer", "Dragonkin", 5283, "C3")
+    target("nameplate3")
+    print("  Nightmare Wanderer on the starting list:", lit(), "|", ns.TargetWhy())
+    assert(lit(), "Nightmare Wanderer is Dragonkin")
+    -- a Humanoid stays dark, and isn't saved (only types an ability cares about)
+    hideType = false
+    mob("nameplate4", "Atal'ai Priest", "Humanoid", 5269, "D4")
+    target("nameplate4")
+    assert(not lit())
+    hideType = true
+    target("nameplate4")
+    print("  Humanoid, type hidden:", lit(), " saved:", tostring(db.creatureTypes[5269]))
+    assert(not lit() and db.creatureTypes[5269] == nil)
+    -- plates are reused: a plate's old mob isn't carried over
+    hideType = false
+    fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    mob("nameplate1", "Atal'ai Warrior", "Humanoid", 5270, "E5")
+    fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    hideType = true; hideName, hideGUID = true, true
+    target("nameplate1")
+    print("  plate reused for a Humanoid:", lit())
+    assert(not lit(), "a reused plate forgets its last mob")
+    hideType, hideName, hideGUID = false, false, false
+    -- the world, where the game says: still straight from the game
+    mob("nameplate5", "Cliff Giant", "Giant", 2253, "F6")
+    target("nameplate5")
+    print("  out in the world:", lit(), "|", ns.TargetWhy())
+    assert(lit())
+    UnitName, UnitGUID, C_NamePlate.GetNamePlateForUnit, issecretvalue = oldName, oldGUID, oldPlate, oldSecret
+    db.creatureTypes = nil
     C_Spell.GetSpellInfo, IsPlayerSpell, UnitCreatureType, UnitCanAttack, UnitExists, UnitIsDead = old[1], old[2], old[3], old[4], old[5], old[6]
     fire("PLAYER_TARGET_CHANGED")
 end

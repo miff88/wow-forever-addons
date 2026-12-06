@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-07
+
+Proc City 2.3.2
+- Spearing Strike (and the other abilities your target is weak to) lights up in dungeons too. The game hides a mob's creature type there, so Proc City learns it from nameplates as mobs come into view, your target and your mouseover, and remembers each kind of mob between sessions. Sunken Temple's dragonkin are known from the start.
+- `/proc debug` says what the game will and won't tell about your target.
+
 ## 2026-12-06
 
 LFG Whereabouts 1.4.0
