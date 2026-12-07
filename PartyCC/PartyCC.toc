@@ -2,7 +2,7 @@
 ## Title: |cffff4444Party|r CC
 ## Notes: Tells you when someone in your group is crowd controlled, on a list and on their party frame, warns you loudly when it's the healer (silences included), and can tell your group when you're CC'd. Any class.
 ## Author: Mitch Brindle
-## Version: 1.3.1
+## Version: 1.3.2
 ## IconTexture: Interface\Icons\Spell_Frost_Stun
 ## Category: Interface Enhancements
 ## X-Website: https://github.com/miff88/wow-forever-addons

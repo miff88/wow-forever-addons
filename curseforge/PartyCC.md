@@ -25,7 +25,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 | Command | What it does |
 |---|---|
 | `/pcc` | Open settings |
-| `/pcc test` | Show a test list and healer warning |
+| `/pcc test` | Show a test list, healer warning and frame icons |
 | `/pcc move` / `/pcc lock` / `/pcc reset` | Place the warning and the list |
 | `/pcc healer` | Make your target the healer (`/pcc healer <name>`, `/pcc healer auto`) |
 | `/pcc announce healer` / `always` / `off` | When to say in chat that you're CC'd |

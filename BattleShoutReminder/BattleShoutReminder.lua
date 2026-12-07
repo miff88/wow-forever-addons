@@ -28,7 +28,7 @@ local defaults = {
     raidDungeons = false, -- the same in dungeons
     rc        = {},    -- [class] = { [slot key] = true/false } to change a class's suggested set
     consumeWarn = 300, -- raid consumables: warn with this many seconds left
-    raidExtras = false, -- also Juju Power, Juju Might and R.O.I.D.S.
+    raidExtras = false, -- 2.4.1's switch for Juju and R.O.I.D.S. (now a box each; kept so they stay on)
     customConsumes = {}, -- [class] = { item names you added to track }
     levelling = true,  -- under max level: Well Fed and the Cozy Sleeping Bag's Well Rested (XP buffs)
     click     = true,  -- click an icon to cast the buff (out of combat; Click.lua)
@@ -289,9 +289,10 @@ end
 -- is this slot on for your class: your choice, or the suggested set
 local function RaidOn(c)
     if c.custom then return true end
-    if c.extra and not db.raidExtras then return false end
     local mine = db.rc[playerClass]
     if mine and mine[c.key] ~= nil then return mine[c.key] end
+    -- Juju and R.O.I.D.S.: on if you used 2.4.1's switch for them
+    if c.extra then return db.raidExtras == true and c.extraFor[playerClass] == true end
     return c.for_[playerClass] == true
 end
 ns.RaidOn = RaidOn
@@ -842,19 +843,20 @@ end
 ns.RaidPreviewing = function() return raidPreview end
 
 function ns.BuildOptions()
-    local controls = {
-        { type = "header", label = "Which buffs" },
-    }
+    local controls = {}
+    local function add(c) controls[#controls + 1] = c end
+    local function note(h, text) add({ type = "info", height = h, lines = function() return "|cff999999" .. text .. "|r" end }) end
+
+    -- 1. Your buffs: which ones, and when they warn
+    add({ type = "header", label = "Your buffs" })
     local mine = ns.CLASS_BUFFS[playerClass] or {}
-    if #mine == 0 then
-        controls[#controls + 1] = { type = "info", height = 24, lines = function() return "|cff999999No class buffs for your class.|r" end }
-    end
+    if #mine == 0 then note(24, "No class buffs for your class.") end
     for _, b in ipairs(mine) do
-        controls[#controls + 1] = { type = "check", key = "on_" .. b.key,
-            label = b.label:gsub("!$", "") .. (b.off and "  |cff999999(off unless you turn it on)|r" or "") }
+        add({ type = "check", key = "on_" .. b.key,
+              label = b.label:gsub("!$", "") .. (b.off and "  |cff999999(off unless you turn it on)|r" or "") })
     end
     if #mine > 0 then
-        controls[#controls + 1] = { type = "info", height = 22, lines = function()
+        add({ type = "info", height = 22, lines = function()
             local can, cant = {}, {}
             for _, b in ipairs(mine) do
                 local name = b.label:gsub("!$", "")
@@ -865,55 +867,63 @@ function ns.BuildOptions()
                 out = out .. (out ~= "" and "   " or "") .. "|cff999999Not learned yet: " .. table.concat(cant, ", ") .. "|r"
             end
             return out
-        end }
+        end })
     end
-    controls[#controls + 1] = { type = "check", key = "party", label = "Show how many party and raid members are missing your group buffs" }
-    controls[#controls + 1] = { type = "check", key = "consumables", label = "In dungeons (and raids, if raid consumables are off), remind me about food and a flask or elixir" }
-    controls[#controls + 1] = { type = "check", key = "levelling", label = "While levelling, remind me about the XP buffs: Well Fed, and Well Rested if you carry a Cozy Sleeping Bag" }
-    controls[#controls + 1] = { type = "check", key = "click", label = "Click an icon to cast that buff, or use your sleeping bag (out of combat)" }
-    controls[#controls + 1] = { type = "check", key = "argent", label = "Argent Dawn trinket: remind me to put it on in Scholomance and Stratholme, and warn me if it's still on in any other dungeon or raid" }
-    controls[#controls + 1] = { type = "header", label = "Raid consumables" }
-    controls[#controls + 1] = { type = "check", key = "raidConsumes", label = "In raids, show the consumables I'm missing (out of combat). Click one to use it" }
-    controls[#controls + 1] = { type = "check", key = "raidDungeons", label = "In dungeons too" }
-    controls[#controls + 1] = { type = "check", key = "raidExtras", label = "Also track Juju Power, Juju Might and R.O.I.D.S." }
+    add({ type = "check", key = "party", label = "Show how many party and raid members are missing your group buffs" })
+    add({ type = "range", key = "threshold", label = "Short buffs: warn at", min = 0, max = 60, step = 5, suffix = "s" })
+    add({ type = "range", key = "longThreshold", label = "Long buffs: warn at", min = 0, max = 300, step = 30, suffix = "s" })
+    note(22, "Short buffs last under 10 minutes (Battle Shout, Lightning Shield). Long ones are the 30 minute and hour buffs.")
+    add({ type = "check", key = "sound", label = "Play a sound when a buff drops off in combat" })
+    add({ type = "check", key = "quietRested", label = "No reminders in cities and inns" })
+
+    -- 2. Raid consumables
+    add({ type = "header", label = "Raid consumables" })
+    add({ type = "check", key = "raidConsumes", label = "In raids, show the consumables I'm missing (out of combat)" })
+    add({ type = "check", key = "raidDungeons", label = "In dungeons too" })
+    add({ type = "range", key = "consumeWarn", label = "Warn when one has less than", min = 60, max = 900, step = 60, suffix = "s" })
+    note(36, "Suggested for your class from the WoW Forever raid guides. One line per stat: two elixirs for the same stat don't add up on Forever, so any one of them counts.")
     for _, c in ipairs(ns.RAID_CONSUMES) do
-        local suggested = c.for_[playerClass] and "  |cff4cd964(suggested for you)|r" or ""
+        local tag = c.for_[playerClass] and "  |cff4cd964(suggested for you)|r" or (c.extra and "  |cff999999(optional)|r" or "")
         local items = c.items and ("  |cff999999" .. table.concat(c.items, ", ", 1, math.min(3, #c.items)) .. (#c.items > 3 and "..." or "") .. "|r") or ""
-        controls[#controls + 1] = { type = "check", key = "rcon_" .. c.key:gsub("^rc_", ""), label = c.label .. suggested .. items }
+        add({ type = "check", key = "rcon_" .. c.key:gsub("^rc_", ""), label = c.label .. tag .. items })
     end
-    controls[#controls + 1] = { type = "range", key = "consumeWarn", label = "Warn when a consumable has less than", min = 60, max = 900, step = 60, suffix = "s" }
-    controls[#controls + 1] = { type = "text", key = "addConsume", label = "Track one of your own: type the item's name and press Enter (or /bsn add and shift-click it)" }
-    controls[#controls + 1] = { type = "info", height = 36, lines = function()
+    add({ type = "text", key = "addConsume", label = "Track one of your own: type the item's name and press Enter (or /bsn add and shift-click it)" })
+    add({ type = "info", height = 36, lines = function()
         local list = db.customConsumes[playerClass] or {}
         if #list == 0 then return "|cff999999None added for this class yet. Untick the suggested ones above to track only your own.|r" end
         local out = {}
         for i, n in ipairs(list) do out[#out + 1] = i .. ". " .. n end
         return "|cff4cd964Your own:|r " .. table.concat(out, ",  ") .. "\n|cff999999Remove one with the box below, or /bsn remove <number>.|r"
-    end }
-    controls[#controls + 1] = { type = "text", key = "removeConsume", label = "Stop tracking one of your own: its number or name, then Enter" }
-    controls[#controls + 1] = { type = "button", dynamicLabel = function() return raidPreview and "Stop the preview" or "Preview raid consumables" end,
-        label = "Preview raid consumables", func = function() ns.SetRaidPreview(not raidPreview) end }
-    controls[#controls + 1] = { type = "info", height = 36, lines = function()
-        return "|cff999999Suggested from the WoW Forever raid guides for your class. Each line is one stat: on Forever two elixirs for the same stat don't add up, so any one of them counts.|r" end }
-    controls[#controls + 1] = { type = "header", label = "When" }
-    controls[#controls + 1] = { type = "range", key = "threshold", label = "Short buffs: warn at", min = 0, max = 60, step = 5, suffix = "s" }
-    controls[#controls + 1] = { type = "range", key = "longThreshold", label = "Long buffs: warn at", min = 0, max = 300, step = 30, suffix = "s" }
-    controls[#controls + 1] = { type = "info", height = 22, lines = function()
-        return "|cff999999Short buffs last under 10 minutes (Battle Shout, Lightning Shield). Long ones are the 30 minute and hour buffs.|r" end }
-    controls[#controls + 1] = { type = "check", key = "quietRested", label = "No reminders in cities and inns" }
-    controls[#controls + 1] = { type = "check", key = "sound", label = "Play a sound when a buff drops off in combat" }
-    controls[#controls + 1] = { type = "header", label = "Icons" }
-    controls[#controls + 1] = { type = "range", key = "size", label = "Icon size", min = 24, max = 120, step = 4 }
-    controls[#controls + 1] = { type = "check", key = "names", label = "Show the buff's name under each icon" }
-    controls[#controls + 1] = { type = "check", key = "onTop", label = "Draw the icons above the game's windows (bags, character, map)" }
-    controls[#controls + 1] = { type = "button", dynamicLabel = function() return unlocked and "Lock position" or "Unlock to move" end,
-        label = "Unlock to move", func = function() SetUnlocked(not unlocked) end }
-    controls[#controls + 1] = { type = "button", label = "Reset position", func = function() db.point = { unpack(defaults.point) }; ApplyLayout() end }
-    controls[#controls + 1] = { type = "button", dynamicLabel = function() return testMode and "Stop test" or "Show test icons" end,
-        label = "Show test icons", func = function() SetTest(not testMode) end }
-    controls[#controls + 1] = { type = "info", height = 56, lines = function()
-        return "|cff999999Red and pulsing: missing. Gold with seconds: running out. Blue with a number: that many party or raid members are missing your buff. "
-            .. "Forever hides buffs in combat, so Buff Notice checks them out of combat and times them from your casts in between.|r" end }
+    end })
+    add({ type = "text", key = "removeConsume", label = "Stop tracking one of your own: its number or name, then Enter" })
+    add({ type = "button", dynamicLabel = function() return raidPreview and "Stop the preview" or "Preview them here" end,
+          label = "Preview them here", func = function() ns.SetRaidPreview(not raidPreview) end })
+    note(22, "The preview checks your real buffs, bags and weapons, as it would in a raid, and the icons can be clicked.")
+
+    -- 3. Other consumables
+    add({ type = "header", label = "Other consumables" })
+    add({ type = "check", key = "consumables", label = "In dungeons (and raids, if raid consumables are off): food and a flask or elixir" })
+    add({ type = "check", key = "levelling", label = "While levelling: the XP buffs, Well Fed, and Well Rested if you carry a Cozy Sleeping Bag" })
+
+    -- 4. Argent Dawn trinket
+    add({ type = "header", label = "Argent Dawn trinket" })
+    add({ type = "check", key = "argent", label = "Remind me to put it on in Scholomance and Stratholme, and warn me if it's still on in any other dungeon or raid" })
+    add({ type = "button", label = "Show the reminder", func = function() if ns.TestArgent then ns.TestArgent() end end })
+
+    -- 5. Icons: look, clicking, position, test
+    add({ type = "header", label = "Icons" })
+    add({ type = "check", key = "click", label = "Click an icon to cast the buff or use the consumable (out of combat)" })
+    add({ type = "range", key = "size", label = "Icon size", min = 24, max = 120, step = 4 })
+    add({ type = "check", key = "names", label = "Show the name under each icon" })
+    add({ type = "check", key = "onTop", label = "Draw the icons above the game's windows (bags, character, map)" })
+    add({ type = "button", dynamicLabel = function() return unlocked and "Lock position" or "Unlock to move" end,
+          label = "Unlock to move", func = function() SetUnlocked(not unlocked) end })
+    add({ type = "button", label = "Reset position", func = function() db.point = { unpack(defaults.point) }; ApplyLayout() end })
+    add({ type = "button", dynamicLabel = function() return testMode and "Stop test" or "Show test icons" end,
+          label = "Show test icons", func = function() SetTest(not testMode) end })
+    note(70, "Show test icons puts up samples of your buffs and a few raid consumables, so you can size and place them (Unlock to drag). "
+        .. "Red and pulsing: missing. Gold with a countdown: running out. Blue with a number: that many party or raid members are missing your buff. "
+        .. "Forever hides buffs in combat, so Buff Notice checks them out of combat and times them from your casts in between.")
 
     -- per-buff checkboxes live in db.on; mirror them as flat keys for the settings page
     local proxy = setmetatable({}, {
@@ -964,6 +974,9 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.4.3", "Settings page in order, top to bottom: Your buffs, Raid consumables, Other consumables, Argent Dawn trinket, then Icons",
+                       "Juju Power, Juju Might and R.O.I.D.S. get a box each under Raid consumables, marked optional (if you'd turned on the old switch, the ones for your class stay on)",
+                       "A Show the reminder button for the Argent Dawn trinket" },
             { "2.4.2", "Preview raid consumables anywhere: the button under Raid consumables, or /bsn raid. It checks your real buffs, bags and weapons and the icons can be clicked, so you can try it before a raid. Test mode shows sample consumable icons too",
                        "Track consumables of your own: type the item's name under Raid consumables, or /bsn add and shift-click it. Untick the suggested ones to track only your own" },
             { "2.4.1", "Optional: also track Juju Power, Juju Might and R.O.I.D.S. (turn it on under Raid consumables). A click uses a Juju on you, whatever you're targeting" },

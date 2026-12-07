@@ -19,7 +19,7 @@ Made for **World of Warcraft: Forever**. Every class.
 | Command | What it does |
 |---|---|
 | `/kclock` | Open settings |
-| `/kclock test` | Show a sample time |
+| `/kclock test` | Show a sample time on the target, focus and nameplates (whichever are on) |
 | `/kclock move` / `/kclock lock` | Move the clock |
 | `/kclock reset` | Back beside the target frame |
 | `/kclock size <n>` | Text size |

@@ -32,14 +32,14 @@ Made for **World of Warcraft: Forever**. Works on every class: damage dealers wa
 ### Easy to set up
 - Full settings page under Options > AddOns, with an entry on the minimap's addon button.
 - Choose the side of the health bar, font size and gap.
-- Test mode shows sample numbers on every nameplate so you can check placement without fighting.
+- Test mode shows everything without fighting: sample numbers on every nameplate, the target box, the aggro warning with its marked nameplates, and the threat list if it's on.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `/pth` | Open settings |
-| `/pth test` | Show sample numbers on every nameplate |
+| `/pth test` | Show sample numbers, target box, aggro warning and threat list |
 | `/pth left` / `/pth right` | Which side of the health bar |
 | `/pth size <n>` | Font size |
 | `/pth gap <n>` | Gap from the health bar |

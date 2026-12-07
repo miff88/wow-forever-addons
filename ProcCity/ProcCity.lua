@@ -599,55 +599,28 @@ local function Mine()
 end
 
 function ns.BuildOptions()
-    local controls = {
-        { type = "header", label = "Layout" },
-        { type = "choice", key = "grow", label = "Icons grow to the", values = { "right", "left" } },
-        { type = "range", key = "size", label = "Icon size", min = 20, max = 80, step = 2 },
-        { type = "range", key = "spacing", label = "Gap between icons", min = 0, max = 20, step = 1 },
-        { type = "check", key = "timer", label = "Show seconds left on the icon" },
-        { type = "check", key = "swipe", label = "Show a clock sweep as it runs out" },
-        { type = "check", key = "sound", label = "Play a sound when one lights up" },
-        { type = "dropdown", key = "soundChoice", label = "Sound",
-          options = function() return ns.SoundChoices() end, preview = function(v) ns.PlaySoundChoice(v) end },
-        { type = "check", key = "bigText", label = "Also flash its name in big text across the screen" },
-        { type = "range", key = "bigSize", label = "Big text size", min = 16, max = 72, step = 2 },
-        { type = "info", height = 30, lines = function()
-            return "|cff999999The sound list includes SharedMedia sounds if you have BigWigs, WeakAuras or a SharedMedia pack installed. Move the icons to move the big text too.|r" end },
-        { type = "button", label = "Move the icons",
-          dynamicLabel = function() return unlocked and "Lock the icons" or "Move the icons" end,
-          func = function() unlocked = not unlocked; Layout() end },
-        { type = "button", label = "Reset position", func = function() db.pos = nil; PlaceAnchor() end },
-        { type = "button", label = "Test",
-          dynamicLabel = function() return testMode and "Stop the test" or "Test" end,
-          func = function() SetTest(not testMode) end },
-        { type = "header", label = "What to show" },
-    }
+    local controls = {}
+    local function add(c) controls[#controls + 1] = c end
+    local function note(h, text) add({ type = "info", height = h, lines = function() return "|cff999999" .. text .. "|r" end }) end
+
+    -- 1. What to show
+    add({ type = "header", label = "What to show" })
     local mine = Mine()
     if #mine == 0 then
-        controls[#controls + 1] = { type = "info", height = 30, lines = function()
-            return "|cff999999Your class has none of these abilities. Proc City is for warriors, rogues and hunters.|r" end }
+        note(30, "No reactive abilities for your class here: Proc City shows the procs the game lights up on your bars (below), and the ones it can see from your spells.")
     end
     for _, p in ipairs(mine) do
-        controls[#controls + 1] = { type = "check", key = "on_" .. p.key, label = p.name .. " |cff999999(" .. p.note .. ")|r" }
+        add({ type = "check", key = "on_" .. p.key, label = p.name .. " |cff999999(" .. p.note .. ")|r" })
     end
-    controls[#controls + 1] = { type = "check", key = "cat_glow", label = "Also show any other spell the game lights up on your bars" }
-    controls[#controls + 1] = { type = "check", key = "glowButtons", label = "Light their buttons on your action bars" }
-    if playerClass == "WARRIOR" then
-        controls[#controls + 1] = { type = "header", label = "Overpower on the mob that dodged you" }
-        controls[#controls + 1] = { type = "check", key = "oppPlates", label = "Put an Overpower icon on that mob's nameplate too" }
-        controls[#controls + 1] = { type = "range", key = "oppSize", label = "Nameplate icon size", min = 16, max = 64, step = 2 }
-        controls[#controls + 1] = { type = "range", key = "oppOffset", label = "Height above the health bar", min = 0, max = 80, step = 2 }
-        controls[#controls + 1] = { type = "range", key = "oppWindow", label = "Seconds Overpower stays up", min = 1, max = 10, step = 1, suffix = "s" }
-        controls[#controls + 1] = { type = "check", key = "oppPop", label = "Pop the nameplate icon in" }
-        controls[#controls + 1] = { type = "check", key = "oppPulse", label = "Pulse a gold glow around it" }
-        controls[#controls + 1] = { type = "check", key = "oppSound", label = "Play a sound when a mob dodges you" }
-        controls[#controls + 1] = { type = "dropdown", key = "oppSoundChoice", label = "Dodge sound",
-            options = function() return ns.SoundChoices() end, preview = function(v) ns.PlaySoundChoice(v) end }
-        controls[#controls + 1] = { type = "info", height = 44, lines = function()
-            return "|cff999999A nameplate dodge only counts when your Overpower charge goes up at the same moment, so dodges against other players are ignored. Needs enemy nameplates on (V).|r" end }
-    end
-    controls[#controls + 1] = { type = "header", label = "Always show (greyed out while down)" }
-    controls[#controls + 1] = { type = "dropdown", key = "pinPick", label = "Pin or unpin",
+    add({ type = "check", key = "cat_glow", label = "Also show any other spell the game lights up on your bars" })
+    add({ type = "check", key = "glowButtons", label = "Light their buttons on your action bars" })
+    note(58, "Forever hides your buffs from addons in combat, so Proc City shows the procs it can see another way: an ability becoming castable, "
+        .. "or a spell costing nothing, turning instant or casting faster. For the rest (Flurry, Crusader, Enrage...), use the game's Cooldown Manager: "
+        .. "Options > Gameplay > Advanced, then add them to its Tracked Buffs.")
+
+    -- 2. Always show
+    add({ type = "header", label = "Always show (greyed out while down)" })
+    add({ type = "dropdown", key = "pinPick", label = "Pin or unpin",
         options = function()
             local out = {}
             for _, p in ipairs(ns.PinChoices()) do
@@ -655,19 +628,54 @@ function ns.BuildOptions()
             end
             return out
         end,
-        onSelect = function(key) ns.TogglePin(key) end }
-    controls[#controls + 1] = { type = "info", height = 30, lines = function()
+        onSelect = function(key) ns.TogglePin(key) end })
+    add({ type = "info", height = 30, lines = function()
         local names = {}
         for _, k in ipairs(db.pins) do names[#names + 1] = byKey[k] and byKey[k].name or k end
-        return "|cff999999" .. (#names > 0 and ("Pinned: " .. table.concat(names, ", ")) or "Nothing pinned.") .. "|r" end }
-    controls[#controls + 1] = { type = "check", key = "pinsInCombat", label = "Only show pinned ones that are down while I'm in combat" }
-    controls[#controls + 1] = { type = "range", key = "pinAlpha", label = "How faint a pinned one is while down", min = 20, max = 100, step = 10, suffix = "%" }
-    controls[#controls + 1] = { type = "button", label = "Unpin all", func = function() wipe(db.pins); Layout() end }
-    controls[#controls + 1] = { type = "header", label = "Procs it can't see (Flurry, Crusader, Enrage...)" }
-    controls[#controls + 1] = { type = "info", height = 72, lines = function()
-        return "|cff999999WoW Forever hides your buffs from addons in combat, so Proc City only shows procs it can see some other way: "
-            .. "an ability becoming castable, or a spell costing nothing, turning instant or casting faster. "
-            .. "For the rest, use the game's Cooldown Manager: Options > Gameplay > Advanced, then add them to its Tracked Buffs.|r" end }
+        return "|cff999999" .. (#names > 0 and ("Pinned: " .. table.concat(names, ", ")) or "Nothing pinned.") .. "|r" end })
+    add({ type = "check", key = "pinsInCombat", label = "Only show pinned ones that are down while I'm in combat" })
+    add({ type = "range", key = "pinAlpha", label = "How faint a pinned one is while down", min = 20, max = 100, step = 10, suffix = "%" })
+    add({ type = "button", label = "Unpin all", func = function() wipe(db.pins); Layout() end })
+
+    -- 3. Alerts
+    add({ type = "header", label = "Alerts" })
+    add({ type = "check", key = "sound", label = "Play a sound when one lights up" })
+    add({ type = "dropdown", key = "soundChoice", label = "Sound",
+        options = function() return ns.SoundChoices() end, preview = function(v) ns.PlaySoundChoice(v) end })
+    add({ type = "check", key = "bigText", label = "Also flash its name in big text across the screen" })
+    add({ type = "range", key = "bigSize", label = "Big text size", min = 16, max = 72, step = 2 })
+    note(30, "The sound list includes SharedMedia sounds if you have BigWigs, WeakAuras or a SharedMedia pack installed. Moving the icons (below) moves the big text too.")
+
+    -- 4. Overpower (warriors)
+    if playerClass == "WARRIOR" then
+        add({ type = "header", label = "Overpower on the mob that dodged you" })
+        add({ type = "check", key = "oppPlates", label = "Put an Overpower icon on that mob's nameplate too" })
+        add({ type = "range", key = "oppSize", label = "Nameplate icon size", min = 16, max = 64, step = 2 })
+        add({ type = "range", key = "oppOffset", label = "Height above the health bar", min = 0, max = 80, step = 2 })
+        add({ type = "range", key = "oppWindow", label = "Seconds Overpower stays up", min = 1, max = 10, step = 1, suffix = "s" })
+        add({ type = "check", key = "oppPop", label = "Pop the nameplate icon in" })
+        add({ type = "check", key = "oppPulse", label = "Pulse a gold glow around it" })
+        add({ type = "check", key = "oppSound", label = "Play a sound when a mob dodges you" })
+        add({ type = "dropdown", key = "oppSoundChoice", label = "Dodge sound",
+            options = function() return ns.SoundChoices() end, preview = function(v) ns.PlaySoundChoice(v) end })
+        note(44, "A nameplate dodge only counts when your Overpower charge goes up at the same moment, so dodges against other players are ignored. Needs enemy nameplates on (V).")
+    end
+
+    -- 5. Icons: look, position, test
+    add({ type = "header", label = "Icons" })
+    add({ type = "choice", key = "grow", label = "Icons grow to the", values = { "right", "left" } })
+    add({ type = "range", key = "size", label = "Icon size", min = 20, max = 80, step = 2 })
+    add({ type = "range", key = "spacing", label = "Gap between icons", min = 0, max = 20, step = 1 })
+    add({ type = "check", key = "timer", label = "Show seconds left on the icon" })
+    add({ type = "check", key = "swipe", label = "Show a clock sweep as it runs out" })
+    add({ type = "button", label = "Move the icons",
+          dynamicLabel = function() return unlocked and "Lock the icons" or "Move the icons" end,
+          func = function() unlocked = not unlocked; Layout() end })
+    add({ type = "button", label = "Reset position", func = function() db.pos = nil; PlaceAnchor() end })
+    add({ type = "button", label = "Test",
+          dynamicLabel = function() return testMode and "Stop the test" or "Test" end,
+          func = function() SetTest(not testMode) end })
+    note(30, "Test shows sample icons, plays the sound, flashes the big text, lights their buttons and (for warriors) puts the Overpower icon on enemy nameplates.")
 
     -- per-ability checkboxes are stored as db.off; categories as db.cats
     local proxy = setmetatable({}, {
@@ -702,6 +710,7 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.3.4", "Settings page in order: what to show, what to keep on screen, alerts, Overpower (warriors), then the icons with Move and Test together at the bottom" },
             { "2.3.3", "Spearing Strike in dungeons, take two: once you're fighting, the game hides a mob's type, name and ID, so Proc City now learns every nameplate on screen while you're out of combat, keeps your target's type through the pull, and finds your target's nameplate more ways",
                        "/proc debug counts what the game showed out of combat and hid in combat" },
             { "2.3.2", "Spearing Strike (and the other abilities your target is weak to) lights up in dungeons too. The game hides a mob's creature type there, so Proc City learns it from nameplates as mobs come into view, your target and your mouseover, and remembers each kind of mob. Sunken Temple's dragonkin are known from the start",

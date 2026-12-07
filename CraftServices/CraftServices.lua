@@ -1741,6 +1741,32 @@ function ns.BuildOptions()
               label = p.key == "lockpicking" and "Lockboxes (rogues, Pick Lock)" or p.name })
     end
 
+    add({ type = "header", label = "Channels" })
+    add({ type = "check", key = "chTrade", label = "Trade, General and other numbered channels" })
+    add({ type = "check", key = "chSay", label = "Say and yell" })
+    add({ type = "check", key = "chWhisper", label = "Whispers" })
+    add({ type = "check", key = "chGuild", label = "Guild" })
+
+    add({ type = "header", label = "Your location" })
+    add({ type = "choice", key = "zone", label = "Where you are (Auto = current zone)", values = ns.ZoneChoices() })
+    add({ type = "dropdown", key = "scope", label = "Show requests from", options = function() return {
+        { value = "here", label = "Your city only" },
+        { value = "nearby", label = "Your city + unknown" },
+        { value = "all", label = "Everywhere (rest dimmed)" },
+      } end })
+    add({ type = "check", key = "alertLow", label = "Alert for low-priority requests too" })
+
+    add({ type = "header", label = "When someone asks" })
+    add({ type = "check", key = "sound", label = "Play a sound" })
+    add({ type = "dropdown", key = "soundKey", label = "Sound", options = ns.SoundOptions,
+          onSelect = function(v) ns.PlayAlertSound(v) end, preview = function(v) ns.PlayAlertSound(v) end })
+    add({ type = "text", key = "soundFile", label = "My own sound file (for \"My own sound file\")", default = "alert.ogg",
+          preview = function(t) return (ns.SoundPath(t) or "") .. "  |cff999999(.ogg or .mp3; restart the game after adding a file)|r" end })
+    add({ type = "check", key = "flash", label = "Flash the WoW icon on the taskbar" })
+    add({ type = "check", key = "screenMsg", label = "Show a message at the top of the screen" })
+    add({ type = "check", key = "edgeFlash", label = "Flash the edges of the screen" })
+    add({ type = "check", key = "autoInvite", label = "Invite them automatically when you can do it (you know the recipe and have or they bring the mats)" })
+
     add({ type = "header", label = "Prices" })
     add({ type = "text", key = "priceEntry", label = "Set a price: the recipe, then the amount (e.g. crusader 5g)", default = "" })
     add({ type = "info", height = 34, lines = function()
@@ -1748,26 +1774,6 @@ function ns.BuildOptions()
         return "|cff999999" .. (#l > 0 and Shortlist(l, 8, "/cs prices")
             or ("No prices set. Replies fill {price} in from these: \"I can do " .. SampleName() .. " for you for 5g\".")) .. "|r" end })
     add({ type = "text", key = "noPriceText", label = "{price} when there's no price set (e.g. \" (tips welcome)\")", default = "" })
-
-    add({ type = "header", label = "Advertise" })
-    add({ type = "text", key = "adMsg", label = "Your advert", default = defaults.adMsg,
-          preview = function(t) return ns.FillAd(t) end })
-    add({ type = "info", height = 44, lines = function()
-        return "|cff999999{professions} is what you do (\"Enchanter and Tailor\"), {featured} your featured recipes, {zone} where you are. Keep \"LFW\" or \"WTS\" in it, so other crafters' Craft Services don't list it as a request.|r" end })
-    add({ type = "text", key = "featureEntry", label = "Feature a recipe in your advert (type its name; again to remove)", default = "" })
-    add({ type = "info", height = 34, lines = function()
-        local l = FeaturedLines()
-        return "|cff999999" .. (#l > 0 and ("Featured: " .. Shortlist(l, 10, "/cs featured")) or "Nothing featured yet.") .. "|r" end })
-    add({ type = "check", key = "adOnlyMats", label = "Only list featured recipes you have the mats for" })
-    add({ type = "dropdown", key = "adChannel", label = "Post it in", options = function() return {
-        { value = "trade", label = "Trade" }, { value = "general", label = "General" },
-        { value = "say", label = "Say" }, { value = "yell", label = "Yell" },
-      } end })
-    add({ type = "range", key = "adGap", label = "At most once every", min = 1, max = 15, step = 1, suffix = " min" })
-    add({ type = "check", key = "idleBar", label = "Keep a slim bar with the Advertise button when there are no requests" })
-    add({ type = "button", label = "Advertise now", func = function() CraftServices_Advertise() end })
-    add({ type = "info", height = 30, lines = function()
-        return "|cff999999The game only lets an addon post in a channel from a click or key press: the Advertise button, /cs ad, or a key binding (Key Bindings > AddOns).|r" end })
 
     add({ type = "header", label = "Replies (the Whisper button, and automatic replies)" })
     add({ type = "text", key = "craftMsg", label = "When you can do it", default = defaults.craftMsg,
@@ -1788,17 +1794,6 @@ function ns.BuildOptions()
           preview = function(t) return ns.SampleReply(t, "craft") end })
     add({ type = "range", key = "autoReplyGap", label = "Don't auto-reply to them again for", min = 1, max = 30, step = 1, suffix = " min" })
     add({ type = "info", height = 22, lines = function() return ns.ReplyWarning() end })
-
-    add({ type = "header", label = "When someone asks" })
-    add({ type = "check", key = "sound", label = "Play a sound" })
-    add({ type = "dropdown", key = "soundKey", label = "Sound", options = ns.SoundOptions,
-          onSelect = function(v) ns.PlayAlertSound(v) end, preview = function(v) ns.PlayAlertSound(v) end })
-    add({ type = "text", key = "soundFile", label = "My own sound file (for \"My own sound file\")", default = "alert.ogg",
-          preview = function(t) return (ns.SoundPath(t) or "") .. "  |cff999999(.ogg or .mp3; restart the game after adding a file)|r" end })
-    add({ type = "check", key = "flash", label = "Flash the WoW icon on the taskbar" })
-    add({ type = "check", key = "screenMsg", label = "Show a message at the top of the screen" })
-    add({ type = "check", key = "edgeFlash", label = "Flash the edges of the screen" })
-    add({ type = "check", key = "autoInvite", label = "Invite them automatically when you can do it (you know the recipe and have or they bring the mats)" })
 
     add({ type = "header", label = "Trading" })
     add({ type = "check", key = "tradePanel", label = "Show the helper beside the trade window (mats, payment, slot check, enchant and Pick Lock buttons)" })
@@ -1822,26 +1817,31 @@ function ns.BuildOptions()
     add({ type = "range", key = "kickDelay", label = "Wait before removing them", min = 5, max = 120, step = 5, suffix = "s" })
     add({ type = "button", label = "Test a payment message", func = function() ns.TestTrade("complete") end })
 
+    add({ type = "header", label = "Advertise" })
+    add({ type = "text", key = "adMsg", label = "Your advert", default = defaults.adMsg,
+          preview = function(t) return ns.FillAd(t) end })
+    add({ type = "info", height = 44, lines = function()
+        return "|cff999999{professions} is what you do (\"Enchanter and Tailor\"), {featured} your featured recipes, {zone} where you are. Keep \"LFW\" or \"WTS\" in it, so other crafters' Craft Services don't list it as a request.|r" end })
+    add({ type = "text", key = "featureEntry", label = "Feature a recipe in your advert (type its name; again to remove)", default = "" })
+    add({ type = "info", height = 34, lines = function()
+        local l = FeaturedLines()
+        return "|cff999999" .. (#l > 0 and ("Featured: " .. Shortlist(l, 10, "/cs featured")) or "Nothing featured yet.") .. "|r" end })
+    add({ type = "check", key = "adOnlyMats", label = "Only list featured recipes you have the mats for" })
+    add({ type = "dropdown", key = "adChannel", label = "Post it in", options = function() return {
+        { value = "trade", label = "Trade" }, { value = "general", label = "General" },
+        { value = "say", label = "Say" }, { value = "yell", label = "Yell" },
+      } end })
+    add({ type = "range", key = "adGap", label = "At most once every", min = 1, max = 15, step = 1, suffix = " min" })
+    add({ type = "check", key = "idleBar", label = "Keep a slim bar with the Advertise button when there are no requests" })
+    add({ type = "button", label = "Advertise now", func = function() CraftServices_Advertise() end })
+    add({ type = "info", height = 30, lines = function()
+        return "|cff999999The game only lets an addon post in a channel from a click or key press: the Advertise button, /cs ad, or a key binding (Key Bindings > AddOns).|r" end })
+
     add({ type = "header", label = "Earnings (saved, kept through logouts)" })
     add({ type = "info", lines = function() return ns.EarningsLines(true) end, height = 130 })
     add({ type = "info", height = 20, lines = function() return "|cff999999/cs earnings in chat shows the full breakdown.|r" end })
 
-    add({ type = "header", label = "Channels" })
-    add({ type = "check", key = "chTrade", label = "Trade, General and other numbered channels" })
-    add({ type = "check", key = "chSay", label = "Say and yell" })
-    add({ type = "check", key = "chWhisper", label = "Whispers" })
-    add({ type = "check", key = "chGuild", label = "Guild" })
-
-    add({ type = "header", label = "Your location" })
-    add({ type = "choice", key = "zone", label = "Where you are (Auto = current zone)", values = ns.ZoneChoices() })
-    add({ type = "dropdown", key = "scope", label = "Show requests from", options = function() return {
-        { value = "here", label = "Your city only" },
-        { value = "nearby", label = "Your city + unknown" },
-        { value = "all", label = "Everywhere (rest dimmed)" },
-      } end })
-    add({ type = "check", key = "alertLow", label = "Alert for low-priority requests too" })
-
-    add({ type = "header", label = "Window" })
+    add({ type = "header", label = "Window and test" })
     add({ type = "choice", key = "theme", label = "Window theme", values = { "dark", "light" } })
     add({ type = "range", key = "expire", label = "Keep new requests for", min = 30, max = 600, step = 30, suffix = "s" })
     add({ type = "range", key = "keepActive", label = "Keep customers you've invited for", min = 5, max = 60, step = 5, suffix = " min" })
@@ -1849,6 +1849,8 @@ function ns.BuildOptions()
     add({ type = "button", label = "Add test requests", func = RunTest })
     add({ type = "button", label = "Reset window position", func = function()
         db.point = { unpack(defaults.point) }; ApplyPosition() end })
+    add({ type = "info", height = 30, lines = function()
+        return "|cff999999Add test requests runs sample chat lines through the matcher, fills the window and plays your alerts. No whispers or invites are sent. Drag the window or the craft icon to move them.|r" end })
 
     -- per-profession checkboxes and the price / feature boxes aren't plain settings
     local proxy = setmetatable({}, {
@@ -1876,6 +1878,7 @@ function ns.BuildOptions()
         title = "Craft Services",
         updateNotice = true,
         changes = {
+            { "1.2.1", "Settings page in order: your professions, where requests come from, how you're told, prices and replies, trading, advertising, earnings, then the window and test" },
             { "1.2.0", "Your own alert sound: pick \"My own sound file\" and put an .ogg or .mp3 in Interface\\AddOns\\CraftServices\\Sounds (restart the game after adding it). If it can't be played, the whisper sound plays instead" },
             { "1.1.3", "Lighter on CPU: reading chat is about two and a half times faster (same matches as before)" },
             { "1.1.2", "Settings page: long labels no longer run into their buttons" },

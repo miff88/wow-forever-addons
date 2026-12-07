@@ -23,7 +23,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 | Command | What it does |
 |---|---|
 | `/real` | Open settings |
-| `/real test` | Show the reminder |
+| `/real test` | Show the reminder (works with reminders off) |
 | `/real move` / `/real lock` / `/real reset` | Place the banner |
 | `/real on` / `/real off` | Turn reminders on or off |
 | `/real status` | Your Reals, what's waiting to be looted, and what you've looted today |

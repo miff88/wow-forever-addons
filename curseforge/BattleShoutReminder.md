@@ -30,7 +30,7 @@ Made for **World of Warcraft: Forever**. Every class.
 - **One click to use it:** click a consumable's icon to use it from your bags. A stone or oil goes straight onto the right weapon.
 - Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs (Grizzly, Phalanx, Greater Cleric's, Greater Mageblood, Nature Power, the Owl, Sages) and the Natural flasks. One slot per stat, since two elixirs for the same stat don't add up on Forever.
 - Pick which ones to track, set the warning time, and turn it on for dungeons too if you like.
-- Optional: Juju Power, Juju Might and R.O.I.D.S. too. A click uses a Juju on you, whatever you're targeting.
+- Optional: Juju Power, Juju Might and R.O.I.D.S., each with its own box (off unless you tick it). A click uses a Juju on you, whatever you're targeting.
 - **Your own:** track any consumable you like. Type its name on the settings page, or `/bsn add` and shift-click it. Untick the suggested ones to track only your own.
 - **Preview anywhere:** `/bsn raid` (or the button on the settings page) shows what you'd see in a raid right now, from your real buffs, bags and weapons, and the icons can be clicked.
 - Checked out of combat, since Forever hides buffs in combat.
@@ -44,7 +44,7 @@ Made for **World of Warcraft: Forever**. Every class.
 ### Argent Dawn trinket
 - Entering Scholomance or Stratholme without your Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on in place of your bottom trinket.
 - Entering any other dungeon or raid with one still on, a box warns you, with a button to put your old trinket back.
-- Both can be dismissed, show once a visit and wait until you're out of combat. Turn them off on the settings page.
+- Both can be dismissed, show once a visit and wait until you're out of combat. Turn them off on the settings page, where a button shows you the box.
 
 ### Shows up when it matters
 - Red and pulsing when a buff is missing, gold with a countdown when it's running out.
@@ -53,8 +53,8 @@ Made for **World of Warcraft: Forever**. Every class.
 - Quiet in cities and inns, on flight paths and while you're dead.
 
 ### Easy to set up
-- Full settings page under Options > AddOns, with an entry on the minimap's addon button.
-- Drag the icons anywhere on screen and change their size. Test mode shows sample icons so you can place them.
+- Full settings page under Options > AddOns, with an entry on the minimap's addon button. It runs top to bottom: your buffs, raid consumables, other consumables, the Argent Dawn trinket, then the icons.
+- Drag the icons anywhere on screen and change their size. Test mode shows sample buff and raid consumable icons so you can size and place them.
 - Names under the icons, or just the icons. The icons sit under the game's windows (bags, character, map), or on top if you prefer.
 - Tells you when a newer version is out.
 
@@ -64,7 +64,7 @@ Made for **World of Warcraft: Forever**. Every class.
 |---|---|
 | `/bsn` | Open settings (`/bsr` and `/buffnotice` work too) |
 | `/bsn unlock` / `/bsn lock` | Move the icons |
-| `/bsn test` | Show sample icons |
+| `/bsn test` | Show sample buff and consumable icons |
 | `/bsn list` | The buffs it's watching on this character |
 | `/bsn raid` | Preview your raid consumables here (clickable) |
 | `/bsn add <item>` | Track a consumable of your own (type the name or shift-click it) |

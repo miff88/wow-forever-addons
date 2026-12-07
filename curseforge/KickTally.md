@@ -31,7 +31,7 @@ Made for **World of Warcraft: Forever**. Every class.
 | Command | What it does |
 |---|---|
 | `/ktally` | Open settings |
-| `/ktally test` | Sample window and message |
+| `/ktally test` | Sample window and message (drag and resize it even when locked) |
 | `/ktally report` / `/ktally report total` | Post this fight's (or all) kicks to the group |
 | `/ktally lock` / `/ktally unlock` | Lock or move the window |
 | `/ktally show` / `/ktally hide` | Show or hide the window |

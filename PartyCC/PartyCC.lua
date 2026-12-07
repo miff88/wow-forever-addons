@@ -936,6 +936,8 @@ function ns.BuildOptions()
         title = "Party CC",
         updateNotice = true,
         changes = {
+            { "1.3.2", "Settings page tidied: sizes, Move, Reset positions and Test are together at the bottom, and Move turns into Lock while you're moving them",
+                       "Testing on your own puts the healer's sample icon on your player frame, so you can see it" },
             { "1.3.1", "On the classic party frames the icon sits on the portrait instead of across the health bar" },
             { "1.3.0", "The CC's icon and time left on each party member's frame too, with a red edge for the healer. Turn it off on this page" },
             { "1.2.0", "Only reacts to loss of control: stuns, fears, incapacitates, sleeps, mind control, silences, banishes and interrupts",
@@ -959,7 +961,6 @@ function ns.BuildOptions()
             Draw()
         end,
         controls = {
-            { type = "check", key = "offInBattlegrounds", label = "Turn off in battlegrounds (no list, warning or chat there)" },
             { type = "header", label = "Healer" },
             { type = "check", key = "healerAlert", label = "Big warning when the healer is CC'd or silenced" },
             { type = "check", key = "healerSound", label = "Play a sound with it" },
@@ -979,7 +980,6 @@ function ns.BuildOptions()
             { type = "info", height = 30, lines = function()
                 return "|cff999999Only loss of control counts: stuns, fears, incapacitates, sleeps, mind control, silences, "
                     .. "banishes and interrupts. Slows and roots never do.|r" end },
-            { type = "range", key = "listScale", label = "List size", min = 0.6, max = 2, step = 0.1 },
             { type = "header", label = "Tell my group" },
             { type = "dropdown", key = "announce", label = "Say in chat when I'm CC'd", options = function() return {
                 { value = "healer", label = "When I'm the healer" },
@@ -1003,10 +1003,19 @@ function ns.BuildOptions()
             { type = "info", height = 40, lines = function()
                 return "|cff999999The game won't let addons post during boss fights, so those aren't announced. "
                     .. "In combat the game often won't say which spell it is, so {spell} is left out then.|r" end },
-            { type = "header", label = "Healer warning" },
-            { type = "range", key = "scale", label = "Size", min = 0.6, max = 2, step = 0.1 },
-            { type = "button", label = "Move the warning and list", func = function() SlashCmdList.PARTYCC("move") end },
+            { type = "header", label = "Battlegrounds" },
+            { type = "check", key = "offInBattlegrounds", label = "Turn off in battlegrounds (no list, warning or chat there)" },
+            { type = "header", label = "Size, position and test" },
+            { type = "range", key = "scale", label = "Healer warning size", min = 0.6, max = 2, step = 0.1 },
+            { type = "range", key = "listScale", label = "List size", min = 0.6, max = 2, step = 0.1 },
+            { type = "button", dynamicLabel = function() return moving and "Lock them" or "Move the warning and list" end,
+              label = "Move the warning and list",
+              func = function() SlashCmdList.PARTYCC(moving and "lock" or "move") end },
+            { type = "button", label = "Reset positions", func = function() SlashCmdList.PARTYCC("reset") end },
             { type = "button", label = "Test", func = function() SlashCmdList.PARTYCC("test") end },
+            { type = "info", height = 44, lines = function()
+                return "|cff999999Test shows a sample list and healer warning for 8 seconds, with the icons on the party frames "
+                    .. "(on your own frame if you're on your own), plays the sound and shows what you'd say in chat.|r" end },
         },
     })
 end
@@ -1030,12 +1039,12 @@ SlashCmdList.PARTYCC = function(msg)
         banner:EnableMouse(true)
         list:EnableMouse(true)
         banner.text:SetText("Healer warning")
-        banner.name:SetText("drag me, then /pcc lock")
+        banner.name:SetText("drag me, then Lock them (or /pcc lock)")
         banner.spell:SetText("")
         banner.timer:SetText("")
         banner:Show()
         list.bg:Show(); list.title:Show()
-        Print("drag the warning and the list where you want them, then /pcc lock")
+        Print("drag the warning and the list where you want them, then press Lock them in the settings or type /pcc lock")
     elseif cmd == "lock" then
         moving, listMoving = false, false
         banner:EnableMouse(false)

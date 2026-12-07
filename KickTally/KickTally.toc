@@ -2,7 +2,7 @@
 ## Title: |cffff8000Kick|r Tally
 ## Notes: Announces your successful interrupts, tallies who in your party or raid kicked what, and shows whose kick is ready and who's up next. Any class.
 ## Author: Mitch Brindle
-## Version: 1.5.1
+## Version: 1.5.2
 ## IconTexture: Interface\Icons\Ability_Kick
 ## Category: Combat
 ## X-Website: https://github.com/miff88/wow-forever-addons

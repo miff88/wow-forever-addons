@@ -24,7 +24,7 @@ Made for **World of Warcraft: Forever**. Every class.
 - **Pinned:** pin the ones you build around and they keep their place, greyed out while they're down.
 - **Your sound:** pick one of the game's sounds or any SharedMedia sound you have (BigWigs, WeakAuras and SharedMedia packs add them), with its own choice for the Overpower dodge.
 - **Big text (optional):** "OVERPOWER!" across the screen when a proc lights up, with its size and spot your choice.
-- Icons grow to the right or left, with an optional clock sweep. Drag it anywhere; test mode shows sample icons.
+- Icons grow to the right or left, with an optional clock sweep. Drag it anywhere; test mode shows sample icons and plays the sound, big text, button glow and Overpower nameplate icon.
 
 ![Proc City settings: what's new and the row's layout](https://media.forgecdn.net/attachments/2330/649/proccity_settings-jpg.jpg)
 

@@ -419,8 +419,8 @@ local function SetIcon()
     iconUsed = "coin"
 end
 
-local function Show(text, noisy)
-    if not db or not db.enabled then return end
+local function Show(text, noisy, force)
+    if not db or (not db.enabled and not force) then return end
     SetIcon()
     local fresh = not banner:IsShown() or banner.text:GetText() ~= text
     banner.text:SetText(text)
@@ -667,6 +667,8 @@ function ns.BuildOptions()
         title = "Loot the Real",
         updateNotice = true,
         changes = {
+            { "1.3.1", "Test and Move work even with reminders turned off",
+                       "Move turns into Lock while you're placing the banner, and there's a Reset position button" },
             { "1.3.0", "Mini bosses with no Real stop nagging: clicking the reminder away means it's not brought up again, and the next boss's kill replaces the last one's reminder instead of adding to it (a boss you've seen drop a Real stays on it)",
                        "Learns which bosses have no Real (their corpse was empty on two runs) and skips them from then on. /real status lists them, /real forget clears them",
                        "Notices the corpse you loot by mouse-over too, not just your target",
@@ -717,15 +719,20 @@ function ns.BuildOptions()
                 local have = q and ("You have |cffffd100" .. q .. (max and max > 0 and (" / " .. max) or "") .. "|r Reals. ") or ""
                 return have .. "|cff999999Known to drop them: Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme. "
                     .. "Any other dungeon where one drops is added automatically.|r" end },
-            { type = "header", label = "Banner" },
+            { type = "header", label = "Banner, position and test" },
             { type = "dropdown", key = "effects", label = "Effects", options = function() return {
                 { value = "all", label = "Pop in, glow and shine" },
                 { value = "glow", label = "Glowing coin only" },
                 { value = "none", label = "None (a simple pulse)" },
               } end },
             { type = "range", key = "scale", label = "Size", min = 0.6, max = 2, step = 0.1 },
-            { type = "button", label = "Move the banner", func = function() SlashCmdList.LOOTTHEREAL("move") end },
+            { type = "button", label = "Move the banner",
+              dynamicLabel = function() return moving and "Lock the banner" or "Move the banner" end,
+              func = function() SlashCmdList.LOOTTHEREAL(moving and "lock" or "move") end },
+            { type = "button", label = "Reset position", func = function() SlashCmdList.LOOTTHEREAL("reset") end },
             { type = "button", label = "Test", func = function() SlashCmdList.LOOTTHEREAL("test") end },
+            { type = "info", height = 30, lines = function()
+                return "|cff999999Test shows the reminder with its effects and sound, even with reminders off. Click the banner to dismiss it, as you would in a dungeon.|r" end },
         },
     })
 end
@@ -742,11 +749,11 @@ SlashCmdList.LOOTTHEREAL = function(msg)
         if ns.OpenOptions then ns.OpenOptions() end
         return
     elseif cmd == "test" then
-        Show("Loot the Undermine Real from Baron Rivendare!", true)
+        Show("Loot the Undermine Real from Baron Rivendare!", true, true)
     elseif cmd == "move" or cmd == "unlock" then
         moving = true
         banner:EnableMouse(true)
-        Show("Drag me where you want me, then /real lock", false)
+        Show("Drag me where you want me, then press Lock (or /real lock)", false, true)
         StopEffects()
     elseif cmd == "lock" then
         moving = false

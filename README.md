@@ -8,7 +8,7 @@ Copy whichever addon folders you want into `World of Warcraft\_forever_\Interfac
 
 ## Settings
 
-Every addon has a settings page under **Options > AddOns**, and an entry on the minimap's addon button. Typing the slash command on its own (for example `/proc`) opens the page, and adding `help` (`/proc help`) lists the chat commands. The top of each page has a short "What's new" list for the last few versions.
+Every addon has a settings page under **Options > AddOns**, and an entry on the minimap's addon button. Typing the slash command on its own (for example `/proc`) opens the page, and adding `help` (`/proc help`) lists the chat commands. The top of each page has a short "What's new" list for the last few versions. Each page runs from what the addon watches, to how it tells you, to how it looks, and ends with sizing, moving and a Test button that shows every part of the addon you can see or drag, with a line saying what it shows.
 
 **Update notice.** Addons can't go online, so each addon quietly tells guild and group members running it which version it's on. If someone has a newer one, you get a chat message saying it's out, and a reminder at each login until you update through the CurseForge app. Turn it off under "Updates" on the settings page.
 
@@ -45,7 +45,7 @@ Works with LFG Forever: the zones LFG Forever shows in its own players list get 
 
 Reminds you to loot the Tarnished Undermine Real from every dungeon boss. Reals drop from the bosses of the level 55+ dungeons (Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme) and every player loots their own, so it's easy to walk past one. The moment a boss dies, a banner and a sound remind you (it goes away as soon as you loot the Real); again when you pull the next boss, and a list in chat if you leave the dungeon without them. It stays quiet when you're at the Real cap, when you've already had that boss's Real today, and when the corpse has no Real in it. Any other dungeon where a Real drops is learned and added.
 
-- `/real` opens the settings, `/real test`, `/real move` / `/real lock` / `/real reset` to place the banner
+- `/real` opens the settings, `/real test` (works with reminders off), `/real move` / `/real lock` / `/real reset` to place the banner
 - `/real on|off`, `/real status` (your Reals, what's waiting, what you've looted today)
 - Settings: the sound (nine of the game's, or your own .ogg/.mp3 in `LootTheReal\Sounds`), the banner's effects (pop in, glow, shine) and size
 
@@ -63,7 +63,7 @@ Tells you who in your group is crowd controlled, and shouts when it's the healer
 
 How it works on Forever: the game hides most aura details from addons in combat. Party CC uses the game's loss of control data (which says "Stunned", "Silenced", "Interrupted"), the debuff's name when it's shown, whether someone is mind controlled, and whether someone's cast was interrupted. If the game won't say what an effect is, Party CC stays quiet rather than guess. `/pcc probe` shows what the game is telling addons right now.
 
-- `/pcc test`, `/pcc move` / `/pcc lock` / `/pcc reset` to place the warning and the list
+- `/pcc test` (sample list, healer warning and frame icons; on your own frame when you're solo), `/pcc move` / `/pcc lock` / `/pcc reset` to place the warning and the list
 - `/pcc healer` (your target), `/pcc healer <name>`, `/pcc healer auto`
 - `/pcc announce healer|always|off`, `/pcc on|off`, `/pcc status`, `/pcc probe`, `/pcc debug`
 - `/pcc bg on|off` use it in battlegrounds (off there by default)
@@ -79,7 +79,7 @@ Also adds a retail-style threat box on top of the target frame, coloured by your
 
 **Threat list** (optional, off by default): a small movable list of everyone in your group on your target's threat list, as class-coloured bars with their threat %, highest first and the tank marked. Shows in combat in a party or raid. When Forever hides the numbers the bars still fill, but the list keeps your group's order with the tank first.
 
-- `/pth test`, `/pth left`, `/pth right`, `/pth size <n>`, `/pth gap <n>`, `/pth portrait`
+- `/pth test` (sample numbers, target box, aggro warning and threat list), `/pth left`, `/pth right`, `/pth size <n>`, `/pth gap <n>`, `/pth portrait`
 - `/pth warn` aggro warning on or off, `/pth tank`, `/pth dps`, `/pth auto`, `/pth move` place the warning
 - `/pth list` the threat list on or off (place it from the settings page)
 
@@ -101,7 +101,7 @@ Your procs as a movable row of icons, for every class and in combat, with the bu
 
 **Not covered:** procs that don't change a spell (Flurry, Crusader, Enrage, trinkets). Use the game's Cooldown Manager for those: Options > Gameplay > Advanced, then Tracked Buffs.
 
-- `/proc test` show test icons, `/proc move` move them (`/proc lock` when done), `/proc reset`
+- `/proc test` show test icons (with the sound, big text, button glow and Overpower nameplate icon), `/proc move` move them (`/proc lock` when done), `/proc reset`
 - `/proc grow left|right`, `/proc size <n>`
 - `/proc list` what's shown for your class, `/proc off <name>` / `/proc on <name>`
 - `/proc pin <name>` / `/proc unpin <name>` keep it on screen, greyed out while it's down
@@ -119,7 +119,7 @@ How it works on Forever: your own kicks are exact. Kick Tally sees you cast the 
 - Interrupt cooldowns show over the class icons, counting down: yours, and those of group members who run Kick Tally (or whose kick the game shows).
 - A green tick shows who has their kick ready, and the window's title names who's up next: the ready kicker who used theirs longest ago.
 - Drag the bottom-right corner to resize it; the mouse wheel scrolls when there are more players than fit. Show or hide the window, or only show it in a party or raid. Bar height, background and window opacity are on the settings page.
-- `/ktally test`, `/ktally report` (or `report total`) post the tally to the group, `/ktally lock|unlock`, `/ktally show|hide`, `/ktally reset` (or `reset position`); "Reset all data" is also in the window's C / O and gear menus
+- `/ktally test` (sample window and message; drag and resize it even when locked), `/ktally report` (or `report total`) post the tally to the group, `/ktally lock|unlock`, `/ktally show|hide`, `/ktally reset` (or `reset position`); "Reset all data" is also in the window's C / O and gear menus
 - `/ktally debug` print the casts and interrupts it sees
 
 ### Kill Clock (`/kclock`)
@@ -133,7 +133,7 @@ Optional time to die on enemy nameplates: every mob you're fighting gets its own
 
 How it works on Forever: the game hides enemy health from addons in combat, so they can show it but can't do maths with it. Kill Clock never reads the health. Twice a second it gives the game a lookup ("curve") from health left to time left at the current pace, and the game applies it to the hidden health and shows the answer. Keep enemy nameplates on so it knows when each mob started taking damage, even after you switch targets.
 
-- `/kclock test`, `/kclock move` (`/kclock lock` when done), `/kclock reset` (back beside the target frame)
+- `/kclock test` (target, focus and nameplate clocks), `/kclock move` (`/kclock lock` when done), `/kclock reset` (back beside the target frame)
 - `/kclock size <n>`, `/kclock colour <name>` (no name opens the colour picker), `/kclock debug`
 - `/kclock execute` the execute line on or off, `/kclock execute <n>` sets its percentage, `/kclock focus` the focus clock
 - `/kclock plates` the nameplate times on or off
@@ -145,7 +145,7 @@ Formerly Battle Shout Notice. Shows an icon when a buff your class keeps up is m
 
 - Red and pulsing: missing. Gold with seconds: running out (10 seconds for short buffs, 60 for long ones, both adjustable).
 - Blue with a number: that many party or raid members nearby are missing your group buff (Intellect and Spirit skip warriors and rogues).
-- **Raid consumables:** in raids, an icon for each consumable your class uses that you're missing, or that has under 5 minutes left: flask, the elixir for each stat, food, and a stone or oil on each weapon (the off hand only when it's a weapon). Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs; pick your own on the settings page, and turn it on for dungeons too if you like. Juju Power, Juju Might and R.O.I.D.S. can be tracked too (off unless you turn them on), and so can any consumable of your own: type its name on the settings page or `/bsn add` and shift-click it. Preview it all anywhere with `/bsn raid` (your real buffs, bags and weapons, clickable). Out of combat only, since Forever hides buffs in combat.
+- **Raid consumables:** in raids, an icon for each consumable your class uses that you're missing, or that has under 5 minutes left: flask, the elixir for each stat, food, and a stone or oil on each weapon (the off hand only when it's a weapon). Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs; pick your own on the settings page, and turn it on for dungeons too if you like. Juju Power, Juju Might and R.O.I.D.S. have a box each too (off unless you tick them), and so can any consumable of your own: type its name on the settings page or `/bsn add` and shift-click it. Preview it all anywhere with `/bsn raid` (your real buffs, bags and weapons, clickable). Out of combat only, since Forever hides buffs in combat.
 - Click a consumable's icon to use it from your bags (a stone or oil goes straight onto the right weapon).
 - Optional food and flask/elixir reminder in dungeons.
 - Click an icon to cast the missing buff, out of combat (the game doesn't allow it in combat).
@@ -153,7 +153,7 @@ Formerly Battle Shout Notice. Shows an icon when a buff your class keeps up is m
 - Argent Dawn trinket: entering Scholomance or Stratholme without your Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on; entering any other dungeon or raid with one still on, a box offers to put your old trinket back. Both can be dismissed and show once a visit.
 - Names under the icons, or just the icons. The icons sit under the game's windows (bags, character, map) unless you ask for them on top.
 - Quiet in cities and inns. Forever hides buffs from addons in combat, so it checks them out of combat and times them from your own casts in between.
-- `/bsn unlock`, `/bsn lock` move the icons, `/bsn test`, `/bsn raid` preview raid consumables, `/bsn add <item>` / `/bsn remove <n>` / `/bsn consumes` your own consumables, `/bsn list` the buffs it watches, `/bsn time <n>`, `/bsn size <n>`, `/bsn sound`, `/bsn reset`, `/bsn argent` (test the trinket box, `/bsn argent on|off`)
+- `/bsn unlock`, `/bsn lock` move the icons, `/bsn test` sample buff and consumable icons, `/bsn raid` preview raid consumables, `/bsn add <item>` / `/bsn remove <n>` / `/bsn consumes` your own consumables, `/bsn list` the buffs it watches, `/bsn time <n>`, `/bsn size <n>`, `/bsn sound`, `/bsn reset`, `/bsn argent` (test the trinket box, `/bsn argent on|off`)
 
 ## Professions
 

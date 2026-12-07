@@ -337,7 +337,8 @@ drag:SetPoint("TOPRIGHT", -80, 0)
 drag:SetHeight(HEADER)
 drag:EnableMouse(true)
 if drag.RegisterForDrag then drag:RegisterForDrag("LeftButton") end
-drag:SetScript("OnDragStart", function() if not db.locked then win:StartMoving() end end)
+-- locked windows still move while testing, so the test is where you place it
+drag:SetScript("OnDragStart", function() if not db.locked or testMode then win:StartMoving() end end)
 drag:SetScript("OnDragStop", function()
     win:StopMovingOrSizing()
     local point, _, rel, x, y = win:GetPoint()
@@ -687,7 +688,7 @@ local function Layout()
     body:SetShown(not db.collapsed)
     body:SetAlpha((db.bgOpacity or 60) / 100)
     empty:SetShown(not db.collapsed and n == 0)
-    if win.grip then win.grip:SetShown(not db.locked and not db.collapsed) end
+    if win.grip then win.grip:SetShown((not db.locked or testMode) and not db.collapsed) end
     win:SetAlpha((db.opacity or 100) / 100)
     UpdateCooldowns()
     win:Show()
@@ -756,7 +757,7 @@ local function SavePos()
     if point then db.pos = { point, rel, x, y } end
 end
 grip:SetScript("OnMouseDown", function(_, button)
-    if button ~= "LeftButton" or db.locked or db.collapsed then return end
+    if button ~= "LeftButton" or (db.locked and not testMode) or db.collapsed then return end
     sizing = true
     win:StartSizing("BOTTOMRIGHT")
 end)
@@ -1260,6 +1261,8 @@ function ns.BuildOptions()
         title = "Kick Tally",
         updateNotice = true,
         changes = {
+            { "1.5.2", "Settings page tidied: window size, position and Test have their own section",
+                       "While testing, a locked window can still be dragged and resized, so you can place it" },
             { "1.5.1", "\"Next\" in the title leaves out the realm name and stops short of the window's buttons" },
             { "1.5.0", "Who has their kick ready: a green tick on everyone whose interrupt is off cooldown (warriors, rogues, mages and shamans, plus anyone once they've used one)",
                        "Who's up next in the window's title: the ready kicker who used theirs longest ago" },
@@ -1312,6 +1315,9 @@ function ns.BuildOptions()
             { type = "check", key = "sync", label = "Swap kicks with group members who run Kick Tally (more accurate counts)" },
             { type = "check", key = "cooldowns", label = "Show interrupt cooldowns over the class icons" },
             { type = "check", key = "showReady", label = "A green tick on everyone whose interrupt is ready, and who's up next in the title" },
+            { type = "check", key = "reportAfterBoss", label = "After a boss fight, post that fight's kicks to the group" },
+            { type = "button", label = "Reset all data", func = function() AskReset() end },
+            { type = "header", label = "Window size, position and test" },
             { type = "range", key = "width", label = "Width (or drag the bottom-right corner)", min = 160, max = 600, step = 10 },
             { type = "range", key = "height", label = "Height", min = 60, max = 800, step = 10 },
             { type = "range", key = "barHeight", label = "Bar height", min = 12, max = 32, step = 1 },
@@ -1320,11 +1326,11 @@ function ns.BuildOptions()
             { type = "check", key = "locked", label = "Lock the window (otherwise drag its title bar to move it)" },
             { type = "button", label = "Reset position and size", func = function()
                 db.pos = nil; db.width, db.height = defaults.width, defaults.height; PlaceWindow(); Layout() end },
-            { type = "button", label = "Reset all data", func = function() AskReset() end },
             { type = "button", label = "Test",
               dynamicLabel = function() return testMode and "Stop the test" or "Test" end,
               func = function() SetTest(not testMode) end },
-            { type = "check", key = "reportAfterBoss", label = "After a boss fight, post that fight's kicks to the group" },
+            { type = "info", height = 30, lines = function()
+                return "|cff999999Test fills the window with sample kickers, a cooldown, ready ticks and who's next, shows a sample announcement in your chat window, and lets you drag and resize it even when it's locked.|r" end },
             { type = "header", label = "How it works on WoW Forever" },
             { type = "info", height = 124, lines = function()
                 return "|cff999999Your own kicks are exact: Kick Tally sees you cast Pummel and the enemy's cast being interrupted. "

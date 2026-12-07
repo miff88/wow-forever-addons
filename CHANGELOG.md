@@ -2,6 +2,40 @@
 
 ## 2026-12-07
 
+Settings pages tidied across the addons: each one now reads top to bottom from what the addon does, to how it tells you, to how it looks, with sizing, moving and Test together in the last section and a line saying what Test shows.
+
+Buff Notice 2.4.3
+- Settings in order: Your buffs, Raid consumables, Other consumables, Argent Dawn trinket, then Icons.
+- Juju Power, Juju Might and R.O.I.D.S. each get their own box under Raid consumables, marked optional. If you'd turned on 2.4.1's switch, the ones for your class stay on.
+- A Show the reminder button for the Argent Dawn trinket.
+
+Proc City 2.3.4
+- Settings in order: what to show, what stays on screen, alerts, Overpower (warriors), then the icons with Move and Test.
+
+Plate Threat 1.7.2
+- The Test button has its own section at the bottom.
+
+Kill Clock 1.2.1
+- Settings in order: when to show it, execute range, focus clock, nameplates, look, then position and test.
+
+Kick Tally 1.5.2
+- Window size, position and Test have their own section.
+- While testing, a locked window can still be dragged and resized, so you can place it.
+
+Party CC 1.3.2
+- Sizes, Move, Reset positions and Test are together at the bottom. Move turns into Lock while you're placing them.
+- Testing on your own puts the healer's sample icon on your player frame, so you can see it.
+
+Mage Services 2.3.3
+- Settings in order: what to look for and who counts, where requests come from, how you're told, replies, trading, payments, your group, advertising, earnings, then the window and test.
+
+Craft Services 1.2.1
+- Settings in order: your professions, where requests come from, how you're told, prices and replies, trading, advertising, earnings, then the window and test.
+
+Loot the Real 1.3.1
+- Test and Move work even with reminders turned off.
+- Move turns into Lock while you're placing the banner, and there's a Reset position button.
+
 Buff Notice 2.4.2
 - Preview raid consumables anywhere: the button under Raid consumables, or `/bsn raid`. It checks your real buffs, bags and weapons and the icons can be clicked, so you can try it before a raid. Test mode shows sample consumable icons too.
 - Track consumables of your own: type the item's name under Raid consumables, or `/bsn add` and shift-click it (`/bsn remove <number>`, `/bsn consumes`). Each gets its own icon and one-click use; a stone or oil of your own is checked on your main-hand weapon. Untick the suggested ones to track only your own.

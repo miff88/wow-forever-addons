@@ -706,6 +706,7 @@ function ns.BuildOptions()
         title = "Plate Threat",
         updateNotice = true,
         changes = {
+            { "1.7.2", "Settings page tidied: the Test button has its own section at the bottom, with a note on what it shows" },
             { "1.7.1", "Move the list shows it to drag even while the list is turned off" },
             { "1.7.0", "Optional threat list for your target: everyone in your group on its threat list as bars, highest first, the tank marked. Turn it on under Threat list; it shows in combat in a group" },
             { "1.6.1", "The warning sign on a nameplate sits just past the threat number instead of on top of it",
@@ -728,7 +729,7 @@ function ns.BuildOptions()
             RefreshAll()
         end,
         controls = {
-            { type = "header", label = "Text" },
+            { type = "header", label = "Threat on nameplates" },
             { type = "choice", key = "side", label = "Side of the health bar", values = { "left", "right" } },
             { type = "range", key = "size", label = "Font size", min = 8, max = 20, step = 1 },
             { type = "range", key = "offsetX", label = "Gap from the health bar", min = 0, max = 20, step = 1 },
@@ -761,9 +762,11 @@ function ns.BuildOptions()
             { type = "button", dynamicLabel = function() return ns.threatList and ns.threatList.moving and "Lock the list" or "Move the list" end,
               label = "Move the list", func = function() ns.SetListMoving(not ns.threatList.moving) end },
             { type = "button", label = "Reset list position", func = function() db.listPoint = nil; ns.PlaceList() end },
-            { type = "header", label = "Preview" },
-            { type = "button", dynamicLabel = function() return testMode and "Stop test" or "Test on nameplates" end,
-              label = "Test on nameplates",
+            { type = "header", label = "Test" },
+            { type = "info", height = 30, lines = function()
+                return "|cff999999Shows sample threat on every nameplate and the target frame, the aggro warning with its marked nameplates, and the threat list (if it's on).|r" end },
+            { type = "button", dynamicLabel = function() return testMode and "Stop test" or "Test" end,
+              label = "Test",
               func = function()
                   testMode = not testMode
                   if not testMode then HideAll() end

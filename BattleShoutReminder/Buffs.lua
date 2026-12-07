@@ -156,12 +156,13 @@ ns.RAID_CONSUMES = {
     { key = "weaponOff", label = "Off-hand stone", weaponItem = "off", icon = 12404,
       for_ = { WARRIOR = true },
       items = { "Elemental Sharpening Stone", "Dense Sharpening Stone", "Dense Weightstone" } },
-    -- Juju and R.O.I.D.S.: their own slots, on top of the elixirs, only with "Also track
-    -- Juju and R.O.I.D.S." turned on. Jujus go on your target, so a click uses them on you.
-    { key = "jujupower", label = "Juju Power", extra = true, onSelf = true, icon = 12451,
-      for_ = { WARRIOR = true }, match = { "Juju Power" }, items = { "Juju Power" } },
-    { key = "jujumight", label = "Juju Might", extra = true, onSelf = true, icon = 12460,
-      for_ = { WARRIOR = true, ROGUE = true, HUNTER = true }, match = { "Juju Might" }, items = { "Juju Might" } },
-    { key = "roids", label = "R.O.I.D.S.", extra = true, icon = 8410,
-      for_ = { WARRIOR = true, ROGUE = true }, match = { "Rage of Ages" }, items = { "R.O.I.D.S." } },
+    -- Juju and R.O.I.D.S.: their own slots on top of the elixirs, off unless you tick them.
+    -- (extraFor: who 2.4.1's "Also track Juju and R.O.I.D.S." switch turned them on for.)
+    -- Jujus go on your target, so a click uses them on you.
+    { key = "jujupower", label = "Juju Power", extra = true, onSelf = true, icon = 12451, for_ = {},
+      extraFor = { WARRIOR = true }, match = { "Juju Power" }, items = { "Juju Power" } },
+    { key = "jujumight", label = "Juju Might", extra = true, onSelf = true, icon = 12460, for_ = {},
+      extraFor = { WARRIOR = true, ROGUE = true, HUNTER = true }, match = { "Juju Might" }, items = { "Juju Might" } },
+    { key = "roids", label = "R.O.I.D.S.", extra = true, icon = 8410, for_ = {},
+      extraFor = { WARRIOR = true, ROGUE = true }, match = { "Rage of Ages" }, items = { "R.O.I.D.S." } },
 }

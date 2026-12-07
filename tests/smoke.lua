@@ -1590,7 +1590,28 @@ if addonName == "KickTally" then
     print("  ready ticks off:", #(ns.readyKicks or {}), tostring(ns.nextKick))
     assert(#ns.readyKicks == 0 and ns.nextKick == nil)
     KickTallyDB.showReady = true
-    ns.SetTest(false)
+    -- 1.5.2: a locked window can still be dragged and resized while testing
+    do
+        local win = KickTallyFrame
+        local drag
+        for _, f in ipairs(frames) do
+            if f._parent == win and scripts[f] and scripts[f].OnDragStart then drag = f end
+        end
+        local moved, sized = 0, 0
+        rawset(win, "StartMoving", function() moved = moved + 1 end)
+        rawset(win, "StartSizing", function() sized = sized + 1 end)
+        KickTallyDB.locked = true; ns.Layout()
+        scripts[drag].OnDragStart(drag); scripts[win.grip].OnMouseDown(win.grip, "LeftButton")
+        print("  locked, testing: drags", moved, " resizes", sized, " grip shown", win.grip._shown)
+        assert(moved == 1 and sized == 1 and win.grip._shown)
+        if scripts[win.grip].OnMouseUp then scripts[win.grip].OnMouseUp(win.grip, "LeftButton") end
+        ns.SetTest(false)
+        scripts[drag].OnDragStart(drag); scripts[win.grip].OnMouseDown(win.grip, "LeftButton")
+        print("  locked, test over: drags", moved, " resizes", sized, " grip shown", win.grip._shown)
+        assert(moved == 1 and sized == 1 and not win.grip._shown)
+        KickTallyDB.locked = false
+        rawset(win, "StartMoving", nil); rawset(win, "StartSizing", nil)
+    end
     print("  a priest who hasn't kicked:", ns.CanKick("Holly", "PRIEST"), " a rogue:", ns.CanKick("Stabby", "ROGUE"))
     assert(not ns.CanKick("Holly", "PRIEST") and ns.CanKick("Stabby", "ROGUE"))
 end
@@ -2115,6 +2136,11 @@ if addonName == "BattleShoutReminder" then
     ns.Update()
     print("  R.O.I.D.S. turned off for warriors:", keys())
     assert(not keys():find("roids") and keys():find("jujupower"))
+    -- 2.4.3: a box each instead of one switch
+    db.rc, db.raidExtras = { WARRIOR = { rc_jujumight = true } }, false
+    ns.Update()
+    print("  just Juju Might ticked:", keys())
+    assert(keys():find("jujumight") and not keys():find("jujupower") and not keys():find("roids"))
     db.rc, db.raidExtras = {}, false
     -- 2.4.2: preview anywhere, sample icons in test mode, your own consumables
     where = "none"
@@ -2949,6 +2975,19 @@ if addonName == "LootTheReal" then
     fire("LOOT_OPENED"); fire("LOOT_CLOSED")
     print("  learned nothing from a non-currency ID:", tostring(db.realID))
     db.realID = 3065
+    -- 1.3.x: test and move work with reminders off; the Move button turns into Lock
+    b._shown = false; db.enabled = false
+    SlashCmdList.LOOTTHEREAL("test")
+    print("  reminders off, Test still shows it:", banner())
+    b:GetScript("OnClick")(b)
+    print("  clicked away:", banner())
+    SlashCmdList.LOOTTHEREAL("move")
+    print("  reminders off, Move shows it:", banner(), " drags:", tostring(b._mouse ~= false))
+    b:GetScript("OnClick")(b)
+    print("  a click while moving keeps it up:", b._shown == true)
+    SlashCmdList.LOOTTHEREAL("lock")
+    print("  locked:", banner())
+    db.enabled = true
 end
 
 if addonName == "PartyCC" then
@@ -3072,6 +3111,26 @@ if addonName == "PartyCC" then
     print("  CC over:", rows(), banner())
     assert(not ns.frameMarks.party1._shown, "the frame icon goes when the CC ends")
     assert(rows() == "(none)" and not ns.banner._shown, "everything clears when the CC ends")
+
+    -- 1.3.2: testing on your own, the healer's sample icon goes on your player frame
+    do
+        local saved = { _G.PartyMemberFrame1, _G.PartyMemberFrame2 }
+        _G.PartyMemberFrame1, _G.PartyMemberFrame2 = nil, nil
+        PlayerFrame = CreateFrame("Button"); PlayerFrame.IsVisible = function() return true end
+        local on
+        local m2 = ns.frameMarks.party2
+        rawset(m2, "SetPoint", function(_, _, rel) on = rel end)
+        ns.DrawFrameIcons({ party1 = { kind = "poly", icon = "x" }, party2 = { kind = "silence", icon = "y", healer = true } }, true, nil)
+        print("  solo test: healer icon on your frame:", on == PlayerFrame and m2._shown, " mage icon (no frame):", ns.frameMarks.party1._shown)
+        assert(on == PlayerFrame and m2._shown and not ns.frameMarks.party1._shown)
+        ns.DrawFrameIcons({ party2 = { kind = "silence", icon = "y", healer = true } }, false, nil)
+        print("  outside a test it stays off your frame:", m2._shown)
+        assert(not m2._shown)
+        rawset(m2, "SetPoint", nil)
+        PlayerFrame = nil
+        _G.PartyMemberFrame1, _G.PartyMemberFrame2 = saved[1], saved[2]
+        ns.Update()
+    end
 
     -- battlegrounds: off by default
     local zone = "none"

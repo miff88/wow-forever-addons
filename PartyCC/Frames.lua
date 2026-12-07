@@ -66,6 +66,10 @@ function ns.DrawFrameIcons(source, testing, healerUnit)
         for unit, cc in pairs(source) do
             if unit ~= "player" and type(cc) == "table" then
                 local f = FrameFor(unit)
+                -- testing on your own: no party frames, so the healer's sample goes on yours
+                if not f and testing and cc.healer and PlayerFrame and PlayerFrame.IsVisible and PlayerFrame:IsVisible() then
+                    f = PlayerFrame
+                end
                 if f then
                     local m = Mark(unit)
                     -- over the portrait on the classic frames, in the middle on the raid-style ones
