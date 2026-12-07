@@ -31,6 +31,8 @@ Made for **World of Warcraft: Forever**. Every class.
 - Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs (Grizzly, Phalanx, Greater Cleric's, Greater Mageblood, Nature Power, the Owl, Sages) and the Natural flasks. One slot per stat, since two elixirs for the same stat don't add up on Forever.
 - Pick which ones to track, set the warning time, and turn it on for dungeons too if you like.
 - Optional: Juju Power, Juju Might and R.O.I.D.S. too. A click uses a Juju on you, whatever you're targeting.
+- **Your own:** track any consumable you like. Type its name on the settings page, or `/bsn add` and shift-click it. Untick the suggested ones to track only your own.
+- **Preview anywhere:** `/bsn raid` (or the button on the settings page) shows what you'd see in a raid right now, from your real buffs, bags and weapons, and the icons can be clicked.
 - Checked out of combat, since Forever hides buffs in combat.
 
 ### Food and flasks in dungeons
@@ -64,6 +66,9 @@ Made for **World of Warcraft: Forever**. Every class.
 | `/bsn unlock` / `/bsn lock` | Move the icons |
 | `/bsn test` | Show sample icons |
 | `/bsn list` | The buffs it's watching on this character |
+| `/bsn raid` | Preview your raid consumables here (clickable) |
+| `/bsn add <item>` | Track a consumable of your own (type the name or shift-click it) |
+| `/bsn remove <n>` / `/bsn consumes` | Stop tracking one of your own / list them |
 | `/bsn time <n>` | Short buffs: warn when this many seconds are left |
 | `/bsn size <n>` | Icon size |
 | `/bsn sound` | Turn the sound on or off |

@@ -2116,6 +2116,62 @@ if addonName == "BattleShoutReminder" then
     print("  R.O.I.D.S. turned off for warriors:", keys())
     assert(not keys():find("roids") and keys():find("jujupower"))
     db.rc, db.raidExtras = {}, false
+    -- 2.4.2: preview anywhere, sample icons in test mode, your own consumables
+    where = "none"
+    buffsUp({ ["Flask of the Titans"] = 5000, ["Well Fed"] = 3000 })
+    mainEnchant, offEnchant = 1800000, 1800000
+    ns.Update()
+    print("  in town:", "'" .. keys() .. "'")
+    assert(keys() == "")
+    SlashCmdList.BATTLESHOUTREMINDER("raid")
+    print("  /bsn raid preview in town:", keys(), " ", clicks())
+    assert(keys() == "strength agility attack" and clicks():find("item=Elixir of the Grizzly", 1, true), "real check, clickable")
+    SlashCmdList.BATTLESHOUTREMINDER("raid")
+    assert(keys() == "", "preview off")
+    ns.SetTest(true)
+    local sampled = {}
+    for _, sh in ipairs(ns.lastShows) do if sh.b.raid then sampled[#sampled + 1] = sh.b.key end end
+    print("  test mode samples:", table.concat(sampled, " "))
+    assert(#sampled == 3, "three sample consumable icons in test mode")
+    ns.SetTest(false)
+    where = "raid"
+    -- your own: by link, its buff named after it
+    SlashCmdList.BATTLESHOUTREMINDER("add |cffffffff|Hitem:13461:0:0:0|h[Greater Arcane Protection Potion]|h|r")
+    SlashCmdList.BATTLESHOUTREMINDER("add Gordok Green Grog")
+    SlashCmdList.BATTLESHOUTREMINDER("add gordok green grog")
+    print("  added:", table.concat(db.customConsumes.WARRIOR, ", "))
+    assert(#db.customConsumes.WARRIOR == 2 and db.customConsumes.WARRIOR[1] == "Greater Arcane Protection Potion", "link turned into a name, no duplicates")
+    BAGS["Gordok Green Grog"] = 5
+    ns.Update()
+    print("  missing both:", keys(), " ", clicks())
+    assert(keys():find("rcx_gordok green grog", 1, true) and clicks():find("item=Gordok Green Grog", 1, true))
+    -- its buff is named differently from the item: learned from the bag
+    ITEMSPELL["Gordok Green Grog"] = "Gordok Green Grog Effect"
+    buffsUp({ ["Flask of the Titans"] = 5000, ["Well Fed"] = 3000, ["Elixir of the Grizzly"] = 1700,
+              ["Elixir of the Mongoose"] = 1700, ["Liquid Courage"] = 1700, ["Gordok Green Grog Effect"] = 900 })
+    ns.LearnItemBuffs(); ns.Update()
+    print("  grog up:", keys())
+    assert(not keys():find("grog"))
+    -- a stone of your own goes on the weapon
+    SlashCmdList.BATTLESHOUTREMINDER("add Consecrated Sharpening Stone")
+    mainEnchant = false
+    ns.Update()
+    local stone
+    for _, c in ipairs(ns.AllConsumes()) do if c.label == "Consecrated Sharpening Stone" then stone = c end end
+    assert(stone and stone.weaponItem == "main", "a stone of your own is checked on the weapon")
+    -- only your own: untick the suggested ones
+    db.rc.WARRIOR = {}
+    for _, c in ipairs(ns.RAID_CONSUMES) do db.rc.WARRIOR[c.key] = false end
+    ns.Update()
+    print("  only your own:", keys())
+    for _, sh in ipairs(ns.lastShows) do if sh.b.raid then assert(sh.b.custom, "only your own") end end
+    SlashCmdList.BATTLESHOUTREMINDER("remove 1")
+    SlashCmdList.BATTLESHOUTREMINDER("remove Gordok Green Grog")
+    print("  after removing two:", table.concat(db.customConsumes.WARRIOR, ", "))
+    assert(#db.customConsumes.WARRIOR == 1 and db.customConsumes.WARRIOR[1] == "Consecrated Sharpening Stone")
+    db.customConsumes.WARRIOR = nil; db.rc = {}
+    ns.Rebuild()
+    mainEnchant, offEnchant = false, false
     -- in combat: nothing (buffs can't be read)
     fighting = true; ns.Update()
     print("  in combat:", "'" .. keys() .. "'")
@@ -2132,9 +2188,10 @@ if addonName == "BattleShoutReminder" then
     UnitClass = function() return "Mage", "MAGE" end
     IsPlayerSpell = function() return false end
     where = "raid"
+    buffsUp({ ["Flask of the Titans"] = 5000 })
     ns.Rebuild(); ns.Update()
-    print("  mage in a raid:", keys())
-    assert(keys() == "spell school food weapon", "flask still up from before")
+    print("  mage in a raid, flask up:", keys())
+    assert(keys() == "spell school food weapon")
     for _, c in ipairs(ns.RAID_CONSUMES) do
         if c.key == "rc_weapon" then assert(c.icon == "icon:20749", "wizard oil icon for casters") end
     end

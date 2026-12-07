@@ -145,7 +145,7 @@ Formerly Battle Shout Notice. Shows an icon when a buff your class keeps up is m
 
 - Red and pulsing: missing. Gold with seconds: running out (10 seconds for short buffs, 60 for long ones, both adjustable).
 - Blue with a number: that many party or raid members nearby are missing your group buff (Intellect and Spirit skip warriors and rogues).
-- **Raid consumables:** in raids, an icon for each consumable your class uses that you're missing, or that has under 5 minutes left: flask, the elixir for each stat, food, and a stone or oil on each weapon (the off hand only when it's a weapon). Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs; pick your own on the settings page, and turn it on for dungeons too if you like. Juju Power, Juju Might and R.O.I.D.S. can be tracked too (off unless you turn them on). Out of combat only, since Forever hides buffs in combat.
+- **Raid consumables:** in raids, an icon for each consumable your class uses that you're missing, or that has under 5 minutes left: flask, the elixir for each stat, food, and a stone or oil on each weapon (the off hand only when it's a weapon). Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs; pick your own on the settings page, and turn it on for dungeons too if you like. Juju Power, Juju Might and R.O.I.D.S. can be tracked too (off unless you turn them on), and so can any consumable of your own: type its name on the settings page or `/bsn add` and shift-click it. Preview it all anywhere with `/bsn raid` (your real buffs, bags and weapons, clickable). Out of combat only, since Forever hides buffs in combat.
 - Click a consumable's icon to use it from your bags (a stone or oil goes straight onto the right weapon).
 - Optional food and flask/elixir reminder in dungeons.
 - Click an icon to cast the missing buff, out of combat (the game doesn't allow it in combat).
@@ -153,7 +153,7 @@ Formerly Battle Shout Notice. Shows an icon when a buff your class keeps up is m
 - Argent Dawn trinket: entering Scholomance or Stratholme without your Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on; entering any other dungeon or raid with one still on, a box offers to put your old trinket back. Both can be dismissed and show once a visit.
 - Names under the icons, or just the icons. The icons sit under the game's windows (bags, character, map) unless you ask for them on top.
 - Quiet in cities and inns. Forever hides buffs from addons in combat, so it checks them out of combat and times them from your own casts in between.
-- `/bsn unlock`, `/bsn lock` move the icons, `/bsn test`, `/bsn list` the buffs it watches, `/bsn time <n>`, `/bsn size <n>`, `/bsn sound`, `/bsn reset`, `/bsn argent` (test the trinket box, `/bsn argent on|off`)
+- `/bsn unlock`, `/bsn lock` move the icons, `/bsn test`, `/bsn raid` preview raid consumables, `/bsn add <item>` / `/bsn remove <n>` / `/bsn consumes` your own consumables, `/bsn list` the buffs it watches, `/bsn time <n>`, `/bsn size <n>`, `/bsn sound`, `/bsn reset`, `/bsn argent` (test the trinket box, `/bsn argent on|off`)
 
 ## Professions
 

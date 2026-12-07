@@ -2,6 +2,10 @@
 
 ## 2026-12-07
 
+Buff Notice 2.4.2
+- Preview raid consumables anywhere: the button under Raid consumables, or `/bsn raid`. It checks your real buffs, bags and weapons and the icons can be clicked, so you can try it before a raid. Test mode shows sample consumable icons too.
+- Track consumables of your own: type the item's name under Raid consumables, or `/bsn add` and shift-click it (`/bsn remove <number>`, `/bsn consumes`). Each gets its own icon and one-click use; a stone or oil of your own is checked on your main-hand weapon. Untick the suggested ones to track only your own.
+
 Buff Notice 2.4.1
 - Optional: also track Juju Power, Juju Might and R.O.I.D.S. (turn it on under Raid consumables). Each has its own icon on top of the elixirs, and a click uses a Juju on you, whatever you're targeting.
 

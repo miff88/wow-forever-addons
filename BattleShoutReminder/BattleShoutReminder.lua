@@ -29,6 +29,7 @@ local defaults = {
     rc        = {},    -- [class] = { [slot key] = true/false } to change a class's suggested set
     consumeWarn = 300, -- raid consumables: warn with this many seconds left
     raidExtras = false, -- also Juju Power, Juju Might and R.O.I.D.S.
+    customConsumes = {}, -- [class] = { item names you added to track }
     levelling = true,  -- under max level: Well Fed and the Cozy Sleeping Bag's Well Rested (XP buffs)
     click     = true,  -- click an icon to cast the buff (out of combat; Click.lua)
     lastCast  = {},    -- [key] = the version of a buff you last had (Mage Armor, Aspect of the Hawk...)
@@ -235,8 +236,11 @@ local function InInstance()
     return inside and (kind == "party" or kind == "raid")
 end
 
--- where the raid consumables are checked: raids, and dungeons if you ask
+-- where the raid consumables are checked: raids, and dungeons if you ask, or anywhere
+-- while you preview them (/bsn raid)
+local raidPreview = false
 local function RaidHere()
+    if raidPreview then return true end
     if not (db and db.raidConsumes and IsInInstance) then return false end
     local ok, inside, kind = pcall(IsInInstance)
     if not ok or IsSecret(inside) or not inside then return false end
@@ -249,8 +253,42 @@ ns.RaidHere = RaidHere
 ---------------------------------------------------------------------------
 local CASTER_WEAPON = { MAGE = true, WARLOCK = true, PRIEST = true }
 
+-- the suggested slots plus the ones you added
+ns.customEntries = {}
+function ns.AllConsumes()
+    local all = {}
+    for _, c in ipairs(ns.RAID_CONSUMES) do all[#all + 1] = c end
+    for _, c in ipairs(ns.customEntries) do all[#all + 1] = c end
+    return all
+end
+
+-- add or remove a consumable of your own (an item name or a shift-clicked link)
+local function ItemNameOf(text)
+    text = (text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local linked = text:match("|h%[(.-)%]|h")
+    return linked or text
+end
+function ns.AddConsume(text)
+    local name = ItemNameOf(text)
+    if name == "" then return nil end
+    db.customConsumes[playerClass] = db.customConsumes[playerClass] or {}
+    local list = db.customConsumes[playerClass]
+    for _, n in ipairs(list) do if n:lower() == name:lower() then return nil, "already" end end
+    list[#list + 1] = name
+    return name
+end
+function ns.RemoveConsume(text)
+    local list = db.customConsumes[playerClass] or {}
+    local n = tonumber(text)
+    local name = n and list[n] or ItemNameOf(text)
+    for i, v in ipairs(list) do
+        if v:lower() == (name or ""):lower() then return table.remove(list, i) end
+    end
+end
+
 -- is this slot on for your class: your choice, or the suggested set
 local function RaidOn(c)
+    if c.custom then return true end
     if c.extra and not db.raidExtras then return false end
     local mine = db.rc[playerClass]
     if mine and mine[c.key] ~= nil then return mine[c.key] end
@@ -282,7 +320,7 @@ local function LearnItemBuffs()
     learnedAt = GetTime()
     local getSpell = (C_Item and C_Item.GetItemSpell) or GetItemSpell
     if not getSpell then return end
-    for _, c in ipairs(ns.RAID_CONSUMES) do
+    for _, c in ipairs(ns.AllConsumes()) do
         if c.match then
             for _, item in ipairs(c.items or {}) do
                 if ItemCount(item) > 0 then
@@ -350,11 +388,29 @@ local function Rebuild()
         c.consumable, c.levelling = true, true
         buffs[#buffs + 1] = c
     end
-    for _, c in ipairs(ns.RAID_CONSUMES) do
+    -- the ones you added yourself (/bsn add, or the settings page)
+    wipe(ns.customEntries)
+    for _, name in ipairs(db.customConsumes[playerClass] or {}) do
+        local lower = name:lower()
+        local entry = { key = "rcx_" .. lower, label = name, custom = true, raid = true,
+                        match = { name }, items = { name }, for_ = {} }
+        -- a sharpening stone, weightstone or oil goes on the main-hand weapon
+        if lower:find("stone", 1, true) or lower:find(" oil", 1, true) then entry.weaponItem, entry.match = "main", nil end
+        local icon = GetItemIcon and select(2, pcall(GetItemIcon, name))
+        if (not icon or IsSecret(icon)) and C_Item and C_Item.GetItemIconByID and C_Item.GetItemInfoInstant then
+            local ok, id = pcall(C_Item.GetItemInfoInstant, name)
+            if ok and type(id) == "number" then icon = select(2, pcall(C_Item.GetItemIconByID, id)) end
+        end
+        entry.icon = (icon and not IsSecret(icon) and icon ~= true) and icon or "Interface\\Icons\\INV_Misc_QuestionMark"
+        ns.customEntries[#ns.customEntries + 1] = entry
+    end
+    for _, c in ipairs(ns.AllConsumes()) do
         c.raid = true
-        c.key = c.key:match("^rc_") and c.key or ("rc_" .. c.key)
-        if c.iconSource == nil then c.iconSource = c.icon end -- item ID or path, as listed
-        c.icon = ItemIcon((c.weaponItem and CASTER_WEAPON[playerClass] and c.casterIcon) or c.iconSource)
+        c.key = c.key:match("^rc") and c.key or ("rc_" .. c.key)
+        if not c.custom then
+            if c.iconSource == nil then c.iconSource = c.icon end -- item ID or path, as listed
+            c.icon = ItemIcon((c.weaponItem and CASTER_WEAPON[playerClass] and c.casterIcon) or c.iconSource)
+        end
         buffs[#buffs + 1] = c
     end
     for _, b in ipairs(buffs) do state[b.key] = state[b.key] or { expires = 0, missing = 0 } end
@@ -596,6 +652,11 @@ local function Update()
     if unlocked or testMode then
         local list = {}
         for _, b in ipairs(buffs) do if not b.consumable and not b.raid then list[#list + 1] = b end end
+        -- a few of your raid consumables too, so you can see where they go
+        local samples = 0
+        for _, b in ipairs(buffs) do
+            if b.raid and RaidOn(b) and samples < 3 then list[#list + 1] = b; samples = samples + 1 end
+        end
         if #list == 0 then list = { buffs[1] } end
         for i, b in ipairs(list) do
             if b then
@@ -771,6 +832,15 @@ local function SetTest(v)
 end
 ns.SetTest = SetTest
 
+-- the real raid check, anywhere: your actual buffs, bags and weapons, clickable icons
+function ns.SetRaidPreview(v)
+    raidPreview = v and true or false
+    learnedAt = 0
+    Update()
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
+ns.RaidPreviewing = function() return raidPreview end
+
 function ns.BuildOptions()
     local controls = {
         { type = "header", label = "Which buffs" },
@@ -812,6 +882,17 @@ function ns.BuildOptions()
         controls[#controls + 1] = { type = "check", key = "rcon_" .. c.key:gsub("^rc_", ""), label = c.label .. suggested .. items }
     end
     controls[#controls + 1] = { type = "range", key = "consumeWarn", label = "Warn when a consumable has less than", min = 60, max = 900, step = 60, suffix = "s" }
+    controls[#controls + 1] = { type = "text", key = "addConsume", label = "Track one of your own: type the item's name and press Enter (or /bsn add and shift-click it)" }
+    controls[#controls + 1] = { type = "info", height = 36, lines = function()
+        local list = db.customConsumes[playerClass] or {}
+        if #list == 0 then return "|cff999999None added for this class yet. Untick the suggested ones above to track only your own.|r" end
+        local out = {}
+        for i, n in ipairs(list) do out[#out + 1] = i .. ". " .. n end
+        return "|cff4cd964Your own:|r " .. table.concat(out, ",  ") .. "\n|cff999999Remove one with the box below, or /bsn remove <number>.|r"
+    end }
+    controls[#controls + 1] = { type = "text", key = "removeConsume", label = "Stop tracking one of your own: its number or name, then Enter" }
+    controls[#controls + 1] = { type = "button", dynamicLabel = function() return raidPreview and "Stop the preview" or "Preview raid consumables" end,
+        label = "Preview raid consumables", func = function() ns.SetRaidPreview(not raidPreview) end }
     controls[#controls + 1] = { type = "info", height = 36, lines = function()
         return "|cff999999Suggested from the WoW Forever raid guides for your class. Each line is one stat: on Forever two elixirs for the same stat don't add up, so any one of them counts.|r" end }
     controls[#controls + 1] = { type = "header", label = "When" }
@@ -837,6 +918,7 @@ function ns.BuildOptions()
     -- per-buff checkboxes live in db.on; mirror them as flat keys for the settings page
     local proxy = setmetatable({}, {
         __index = function(_, k)
+            if k == "addConsume" or k == "removeConsume" then return "" end
             local rk = type(k) == "string" and k:match("^rcon_(.+)$")
             if rk then
                 for _, c in ipairs(ns.RAID_CONSUMES) do
@@ -852,6 +934,21 @@ function ns.BuildOptions()
             return db[k]
         end,
         __newindex = function(_, k, v)
+            if k == "addConsume" or k == "removeConsume" then
+                if type(v) == "string" and v ~= "" then
+                    local done, why
+                    if k == "addConsume" then done, why = ns.AddConsume(v) else done = ns.RemoveConsume(v) end
+                    if done then
+                        Print((k == "addConsume" and "now tracking " or "stopped tracking ") .. done .. " in raids.")
+                        Rebuild(); Update()
+                    elseif why == "already" then
+                        Print("already tracking that.")
+                    elseif k == "removeConsume" then
+                        Print("not one of yours: " .. v)
+                    end
+                end
+                return
+            end
             local rk = type(k) == "string" and k:match("^rcon_(.+)$")
             if rk then
                 db.rc[playerClass] = db.rc[playerClass] or {}
@@ -867,6 +964,8 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.4.2", "Preview raid consumables anywhere: the button under Raid consumables, or /bsn raid. It checks your real buffs, bags and weapons and the icons can be clicked, so you can try it before a raid. Test mode shows sample consumable icons too",
+                       "Track consumables of your own: type the item's name under Raid consumables, or /bsn add and shift-click it. Untick the suggested ones to track only your own" },
             { "2.4.1", "Optional: also track Juju Power, Juju Might and R.O.I.D.S. (turn it on under Raid consumables). A click uses a Juju on you, whatever you're targeting" },
             { "2.4.0", "Raid consumables: in raids, an icon for each consumable your class uses that you're missing or that has under 5 minutes left (flask, the elixir for each stat, food, a stone or oil on each weapon), out of combat. Click one to use it from your bags",
                        "Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs (Grizzly, Phalanx, Greater Cleric's, Greater Mageblood, Nature Power, the Owl, the Natural flasks). Pick your own under Raid consumables. Dungeons too if you like" },
@@ -909,6 +1008,7 @@ SLASH_BATTLESHOUTREMINDER3 = "/buffnotice"
 SlashCmdList.BATTLESHOUTREMINDER = function(msg)
     local cmd, val = (msg or ""):lower():match("^(%S*)%s*(.-)$")
     local n = tonumber(val)
+    local rawVal = (msg or ""):match("^%S*%s*(.-)$") or "" -- as typed (item names and links)
 
     if cmd == "" then
         ns.OpenOptions()
@@ -942,6 +1042,25 @@ SlashCmdList.BATTLESHOUTREMINDER = function(msg)
         db.point = { unpack(defaults.point) }
         ApplyLayout()
         Print("position reset")
+    elseif cmd == "raid" then
+        ns.SetRaidPreview(not raidPreview)
+        Print(raidPreview and "raid consumables preview on: what you'd see in a raid right now (out of combat). /bsn raid again to stop."
+            or "raid consumables preview off.")
+    elseif cmd == "add" then
+        local done, why = ns.AddConsume(rawVal)
+        if done then Print("now tracking " .. done .. " in raids."); Rebuild()
+        elseif why == "already" then Print("already tracking that.")
+        else Print("/bsn add <item name>, or /bsn add and shift-click the item") end
+    elseif cmd == "remove" then
+        local done = ns.RemoveConsume(rawVal)
+        if done then Print("stopped tracking " .. done .. "."); Rebuild()
+        else Print("not one of yours. /bsn consumes lists them.") end
+    elseif cmd == "consumes" then
+        local list = db.customConsumes[playerClass] or {}
+        local on = {}
+        for _, c in ipairs(ns.RAID_CONSUMES) do if RaidOn(c) then on[#on + 1] = c.label end end
+        Print("raid consumables " .. (db.raidConsumes and "on" or "off") .. ": " .. (#on > 0 and table.concat(on, ", ") or "none of the suggested ones"))
+        for i, name in ipairs(list) do Print(i .. ". " .. name .. " (yours)") end
     elseif cmd == "list" then
         local names, cant = {}, {}
         for _, b in ipairs(buffs) do
@@ -956,6 +1075,8 @@ SlashCmdList.BATTLESHOUTREMINDER = function(msg)
         Print("v" .. ns.version .. " commands (or just /bsn for the settings page):")
         Print("/bsn unlock, /bsn lock - move the icons")
         Print("/bsn test - show test icons")
+        Print("/bsn raid - preview your raid consumables here (clickable)")
+        Print("/bsn add <item>, /bsn remove <number> - track consumables of your own, /bsn consumes lists them")
         Print("/bsn list - the buffs it watches for you")
         Print("/bsn time <n> - short buffs: warn with this many seconds left (now " .. db.threshold .. ")")
         Print("/bsn size <n> - icon size (now " .. db.size .. ")")
