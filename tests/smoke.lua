@@ -67,6 +67,7 @@ function CreateFrame(kind, name, parent, template)
 end
 
 UIParent = Widget("Frame")
+Minimap = Widget("Frame")
 TargetFrame = Widget("Frame")
 TargetFrameTextureFrameName = Widget("FontString")
 function GetThreatStatusColor(s) return 1, 0.6, 0 end
@@ -478,7 +479,11 @@ if addonName == "MageServices" then
         if f._kind == "EditBox" and onPage(f) then boxes[#boxes + 1] = f end
     end
     local db = MageServicesDB
-    local eb = boxes[1]
+    -- the portal reply's box: the one showing it once the page is refreshed
+    ns.RefreshOptions()
+    local eb
+    for _, b in ipairs(boxes) do if b._text == db.portMsg then eb = b end end
+    assert(eb, "no settings box shows the portal reply")
     eb:SetText("Yo {name}, {dest} from {zone}"); scripts[eb].OnEditFocusLost(eb)
     print("  text boxes:", #boxes, " portMsg now:", db.portMsg)
     eb:SetText("   "); scripts[eb].OnEditFocusLost(eb)
@@ -1474,6 +1479,182 @@ if addonName == "MageServices" then
     GetPlayerInfoByGUID, GetTime, db.autoInvite = oldInfo, oldTime, oldAuto
     if C_PartyInfo then C_PartyInfo.InviteUnit = oldInvite end
     InviteUnit = nil
+end
+
+-- Mage Services 2.4.0: show or hide the window, minimap icon, ignored players
+-- (suggestions on CurseForge)
+if addonName == "MageServices" then
+    print("Mage Services 2.4.0: show or hide the window, ignore players")
+    local db = MageServicesDB
+    local win, cast = MageServicesFrame, MageServicesCastButton
+    local function has(name) for _, r in ipairs(ns.requests) do if r.display == name then return true end end return false end
+    local function lastChat() return ((log[#log] or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    local oldPaused = MageServicesCharDB.paused
+    MageServicesCharDB.paused = nil
+    wipe(ns.requests); db.idleBar = false; db.scope = "all"; db.autoInvite = false
+    ns.SetWindowHidden(false)
+    scripts[win.close].OnClick(win.close) -- back to normal: no requests, no bar
+
+    -- hide and show
+    ns.HandleChat("LF port to UC pls", "Port Customer", "say")
+    print("  a request: window", win._shown, " portal button", cast._shown)
+    assert(win._shown and cast._shown)
+    MageServices_ToggleWindow()
+    ns.Refresh()
+    print("  toggled: hidden saved", db.windowHidden, " window", win._shown, " portal button", cast._shown, " said:", lastChat():sub(1, 60))
+    assert(db.windowHidden and not win._shown and not cast._shown)
+    ns.HandleChat("WTB water pls", "Water Customer", "say")
+    local mini = MageServicesMinimapButton
+    print("  another request while hidden: listed", has("Water Customer"), " window", win._shown, " icon count", mini.count._text)
+    assert(has("Water Customer") and not win._shown and mini.count._text == "2")
+    MageServices_ToggleWindow()
+    print("  toggled back: hidden saved", db.windowHidden, " window", win._shown, " portal button", cast._shown, " icon count", mini.count._text == "" and "none" or mini.count._text)
+    assert(not db.windowHidden and win._shown and cast._shown and mini.count._text == "")
+    wipe(ns.requests); ns.Refresh()
+    print("  shown by hand, no requests: slim bar", win._shown)
+    assert(win._shown, "shown by hand stays up as a slim bar")
+    scripts[win.close].OnClick(win.close); ns.Refresh()
+    print("  closed with x: window", win._shown)
+    assert(not win._shown)
+    ns.HandleChat("LF port to UC pls", "Port Customer", "say")
+    wipe(ns.requests); ns.Refresh()
+    print("  a request came and went after x: window", win._shown)
+    assert(not win._shown, "x ends the slim bar")
+
+    -- /ms hide, /ms show and the test button
+    local slash = SlashCmdList.MAGESERVICES
+    slash("hide"); ns.HandleChat("LF port to UC pls", "Port Customer", "say")
+    print("  /ms hide then a request: window", win._shown)
+    assert(db.windowHidden and not win._shown)
+    slash("show")
+    print("  /ms show: window", win._shown)
+    assert(not db.windowHidden and win._shown)
+    slash("hide"); wipe(ns.requests); ns.Refresh()
+    slash("test")
+    print("  test requests while hidden: window", win._shown)
+    assert(not db.windowHidden and win._shown, "the test shows the window")
+    wipe(ns.requests); scripts[win.close].OnClick(win.close); ns.Refresh()
+
+    -- the minimap icon
+    ns.HandleChat("LF port to UC pls", "Port Customer", "say")
+    scripts[mini].OnClick(mini, "LeftButton")
+    print("  icon click: hidden", db.windowHidden, " window", win._shown)
+    assert(db.windowHidden and not win._shown)
+    scripts[mini].OnEnter(mini)
+    scripts[mini].OnClick(mini, "LeftButton")
+    print("  icon click again: hidden", db.windowHidden, " window", win._shown)
+    assert(not db.windowHidden and win._shown)
+    Settings._panel._shown = false
+    scripts[mini].OnClick(mini, "RightButton")
+    print("  icon right-click: settings open", Settings._panel._shown, " window still", win._shown)
+    assert(Settings._panel._shown and not db.windowHidden)
+    rawset(Minimap, "GetCenter", function() return 100, 100 end)
+    rawset(Minimap, "GetEffectiveScale", function() return 1 end)
+    GetCursorPosition = function() return 100, 180 end -- straight above
+    scripts[mini].OnDragStart(mini); scripts[mini].OnUpdate(mini); scripts[mini].OnDragStop(mini)
+    print("  dragged above the minimap: angle", db.minimapAngle, " dragging still", tostring(scripts[mini].OnUpdate ~= nil))
+    assert(db.minimapAngle == 90 and scripts[mini].OnUpdate == nil)
+    GetCursorPosition = nil; db.minimapAngle = 200
+    slash("icon")
+    print("  /ms icon: setting", db.minimapIcon, " icon shown", mini._shown)
+    assert(not db.minimapIcon and not mini._shown)
+    slash("icon")
+    assert(db.minimapIcon and mini._shown)
+
+    -- the minimap's addon button
+    MageServices_OnAddonCompartmentClick("MageServices", "LeftButton")
+    print("  addon button click: hidden", db.windowHidden)
+    assert(db.windowHidden)
+    MageServices_OnAddonCompartmentClick("MageServices", { buttonName = "LeftButton" })
+    print("  addon button click (newer client): hidden", db.windowHidden)
+    assert(not db.windowHidden)
+    Settings._panel._shown = false
+    MageServices_OnAddonCompartmentClick("MageServices", "RightButton")
+    print("  addon button right-click: settings open", Settings._panel._shown, " hidden", db.windowHidden)
+    assert(Settings._panel._shown and not db.windowHidden)
+    wipe(ns.requests); scripts[win.close].OnClick(win.close); ns.Refresh()
+
+    -- ignored players
+    local oldIgnored = db.ignored
+    db.ignored = {}; ns.RebuildIgnored()
+    print("  empty list says:", (ns.IgnoredLine():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    slash("ignore scam-artist")
+    print("  /ms ignore scam-artist:", db.ignored[1], " said:", lastChat())
+    assert(db.ignored[1] == "Scam Artist")
+    ns.HandleChat("LF port to UC pls", "Scam-Artist", "say")
+    ns.HandleChat("WTB water", "scam artist", "say")
+    print("  their requests listed:", has("Scam Artist"))
+    assert(not has("Scam Artist"))
+    db.autoReply = true
+    local before = #SENT_CHAT
+    fire("CHAT_MSG_WHISPER", "can you port me to uc?", "Scam-Artist")
+    print("  their whisper got a reply:", #SENT_CHAT > before)
+    assert(#SENT_CHAT == before, "no automatic reply to ignored players")
+    fire("CHAT_MSG_WHISPER", "can you port me to uc?", "Real Customer")
+    print("  someone else's whisper got a reply:", #SENT_CHAT > before)
+    assert(#SENT_CHAT > before, "the automatic reply works for everyone else")
+    db.autoReply = false
+    slash("ignore Scam Artist")
+    print("  again:", lastChat())
+    assert(#db.ignored == 1)
+
+    -- shift-click the x on a row
+    ns.HandleChat("LF port to UC pls", "Pest Person", "say")
+    ns.HandleChat("LF port to UC too", "Good Customer", "say")
+    local row
+    for _, f in ipairs(frames) do
+        local r = rawget(f, "req")
+        if r and r.display == "Pest Person" and rawget(f, "dismiss") then row = f end
+    end
+    IsShiftKeyDown = function() return true end
+    scripts[row.dismiss].OnClick(row.dismiss)
+    IsShiftKeyDown = nil
+    print("  shift-click x: ignored", db.ignored[2], " still listed", has("Pest Person"), " others kept", has("Good Customer"))
+    assert(db.ignored[2] == "Pest Person" and not has("Pest Person") and has("Good Customer"))
+    for _, f in ipairs(frames) do
+        local r = rawget(f, "req")
+        if r and r.display == "Good Customer" and rawget(f, "dismiss") then row = f end
+    end
+    scripts[row.dismiss].OnClick(row.dismiss)
+    print("  plain click x: dismissed", not has("Good Customer"), " ignored", tostring(db.ignored[3]))
+    assert(not has("Good Customer") and db.ignored[3] == nil)
+
+    -- with them targeted
+    local oldFull, oldIsPlayer = ns.UnitFull, UnitIsPlayer
+    ns.UnitFull = function(u) if u == "target" then return "Target-Tom" end return oldFull(u) end
+    UnitIsPlayer = function(u) return u == "target" end
+    slash("ignore")
+    print("  /ms ignore with a target:", db.ignored[3])
+    assert(db.ignored[3] == "Target Tom")
+    ns.UnitFull, UnitIsPlayer = oldFull, oldIsPlayer
+
+    -- the settings page boxes: add, then remove, and they empty themselves
+    ns.RefreshOptions()
+    local boxes = {}
+    for _, f in ipairs(frames) do
+        if f._kind == "EditBox" and onPage(f) then boxes[#boxes + 1] = f end
+    end
+    local addBox, removeBox = boxes[1], boxes[2]
+    addBox:SetText("  box person "); scripts[addBox].OnEditFocusLost(addBox)
+    print("  typed in Ignore a player:", db.ignored[4], " box now:", "'" .. addBox._text .. "'", " saved key:", tostring(db.ignoreAdd))
+    assert(db.ignored[4] == "Box Person" and addBox._text == "" and db.ignoreAdd == nil)
+    print("  list:", ns.IgnoredLine())
+    removeBox:SetText("2"); scripts[removeBox].OnEditFocusLost(removeBox)
+    print("  Stop ignoring 2:", lastChat(), " box now:", "'" .. removeBox._text .. "'")
+    assert(#db.ignored == 3 and not ns.IsIgnored("Pest Person") and removeBox._text == "")
+    ns.HandleChat("LF port to UC pls", "Pest Person", "say")
+    print("  their request after:", has("Pest Person"))
+    assert(has("Pest Person"))
+    slash("unignore box-person")
+    slash("unignore Nobody Here")
+    print("  unignore someone not on it:", lastChat())
+    slash("ignored")
+    print("  /ms ignored:", lastChat())
+    assert(#db.ignored == 2 and not ns.IsIgnored("Box Person"))
+
+    db.ignored = oldIgnored; ns.RebuildIgnored()
+    wipe(ns.requests); scripts[win.close].OnClick(win.close); ns.Refresh()
+    MageServicesCharDB.paused = oldPaused
 end
 if addonName == "TargetArrow" then
     local db = TargetArrowDB

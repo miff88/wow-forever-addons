@@ -22,6 +22,14 @@ Made for **World of Warcraft: Forever**. Works on any class, built for mages.
 ### Pause when you're busy
 - **Pause** on the window stops taking requests on that character, with no alerts or replies, until you press **Resume**. No need to turn the addon off.
 
+### Show or hide the window
+- A small **minimap icon**: click to show or hide the request window, right-click for settings, drag to move it. No commands to remember.
+- Hidden, requests still alert you and the icon shows how many are waiting.
+- The minimap's addon button, `/ms show`, `/ms hide` and a key binding work too.
+
+### Ignore players
+- Shift-click the x on a request, or type their name on the settings page, and that player is never listed, alerted, invited or replied to again, on any of your characters. Handy for scammers and time-wasters.
+
 ### One-click service
 - **Portal button:** casts the requested portal (or Conjure Water) for the selected request. Click a row to pick another. Bindable to a key.
 - **Trade** on water requests: opens a trade with them and puts your conjured water in (and food, if you like). When a water customer opens a trade with you, the water goes in by itself. You still click Trade to finish.
@@ -62,6 +70,8 @@ Made for **World of Warcraft: Forever**. Works on any class, built for mages.
 | `/ms test` | Add sample requests to try the window |
 | `/ms zone [auto, city or zone]` | Show or set your location |
 | `/ms pause` / `/ms resume` | Stop or start taking requests on this character |
+| `/ms show` / `/ms hide` | Show or hide the request window |
+| `/ms ignore <name>` / `/ms unignore <name>` | Ignore a player, or stop ignoring them (`/ms ignored` lists them) |
 | `/ms filter here, nearby or all` | Which requests to show |
 | `/ms earnings` | Show your earnings |
 | `/ms add <phrase>` / `/ms exclude <phrase>` | Watch for or ignore your own phrases |

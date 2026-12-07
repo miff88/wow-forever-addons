@@ -19,6 +19,7 @@ BINDING_HEADER_MAGESERVICES = "Mage Services"
 _G["BINDING_NAME_CLICK MageServicesCastButton:LeftButton"] = "Cast the requested portal"
 BINDING_NAME_MAGESERVICES_TOGGLEPAUSE = "Pause or resume the service"
 BINDING_NAME_MAGESERVICES_ADVERTISE = "Post your advert"
+BINDING_NAME_MAGESERVICES_TOGGLEWINDOW = "Show or hide the request window"
 
 local defaults = {
     updateNotice = true,  -- "a newer version is out" chat notice (VersionCheck.lua)
@@ -40,6 +41,7 @@ local defaults = {
     ignoreAds = true,       -- other people's adverts ("mage here", "LF customers", enchanters)
     ignoreMages = true,     -- other mages: they're offering, not asking
     ignoreElsewhere = true, -- portals you can't make (Dalaran, Shattrath and so on)
+    ignored = {},           -- players you never want as customers ("John Blizzard"), on every character
     expire = 120,         -- seconds a request stays in the list
     -- location
     zone = "auto",        -- "auto" = the zone you're in, or a city name you pick
@@ -72,6 +74,9 @@ local defaults = {
     autoReplyGap = 5,     -- minutes before the same player gets another automatic reply
     cantMsg = "Sorry {name}, I can't help with that one right now.",
     point = { "CENTER", "CENTER", 300, 100 },
+    windowHidden = false, -- hidden with the minimap icon, /ms hide or a key binding: stays hidden until shown again
+    minimapIcon = true,   -- an icon on the edge of the minimap that shows or hides the window
+    minimapAngle = 200,   -- where the icon sits around the minimap, in degrees
     theme = "dark",       -- "dark" or "light"
     -- runes and your group (Group.lua)
     runeCount = true,     -- rune counts at the bottom right of the window
@@ -815,7 +820,7 @@ local function MakeRow(i)
     row.where = FlatButton(row, 20, 20, "?")
     row.where:SetPoint("RIGHT", row.invite, "LEFT", -3, 0)
     Tooltip(row.where, "Where are they?", "Runs a /who on this player and re-ranks the request by their zone.")
-    Tooltip(row.dismiss, "Dismiss")
+    Tooltip(row.dismiss, "Dismiss", "Shift-click to ignore this player from now on.")
 
     -- two lines of text between the icon and the buttons, centred on the icon
     row.label = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -846,7 +851,10 @@ local function MakeRow(i)
     row.all:SetScript("OnClick", function() if row.req then InviteTrip(row.req, row.visible) end end)
     row.where:SetScript("OnClick", function() if row.req then ns.LookupZone(row.req) end end)
     row.whisper:SetScript("OnClick", function() if row.req then OpenWhisper(row.req) end end)
-    row.dismiss:SetScript("OnClick", function() if row.req then Remove(row.req) end end)
+    row.dismiss:SetScript("OnClick", function()
+        if not row.req then return end
+        if IsShiftKeyDown and IsShiftKeyDown() then ns.Ignore(row.req.sender) else Remove(row.req) end
+    end)
 
     rows[i] = row
     ns.ApplyTheme()
@@ -883,6 +891,8 @@ end
 
 local pausedClosed = false -- closed the paused bar with x: stay hidden until resume or /ms show
 local idleClosed = false   -- closed the idle bar with x: stay hidden until a request comes in
+local shownByHand = false  -- shown with the minimap icon, /ms show or a key binding: a slim bar
+                           -- stays up when there are no requests, until you close it with x
 
 local function UpdatePauseButton()
     local p = ns.IsPaused()
@@ -912,7 +922,7 @@ Refresh = function()
         if ns.UpdateGlows then ns.UpdateGlows({}) end
         if ns.UpdateCastButton then ns.UpdateCastButton({}) end
         win:SetHeight(2 + HEADER_H + FOOTER_H + 1)
-        if pausedClosed then win:Hide() else win:Show() end
+        if pausedClosed or db.windowHidden then win:Hide() else win:Show() end
         return
     end
     local now = GetTime()
@@ -995,13 +1005,18 @@ Refresh = function()
         .. (extra > 0 and ("  |cff" .. t.muted .. "+" .. extra .. " more|r") or "")
         .. (hiddenCount > 0 and ("  |cff" .. t.muted .. hiddenCount .. " hidden|r") or ""))
     if ns.UpdateGlows then ns.UpdateGlows(visible) end
-    if ns.UpdateCastButton then ns.UpdateCastButton(visible) end
+    -- the portal button is part of the window, so it hides with it
+    if ns.UpdateCastButton then ns.UpdateCastButton(db.windowHidden and {} or visible) end
     win.footer:SetText(ns.EarningsLine and ns.EarningsLine() or "")
     win:SetHeight(2 + HEADER_H + shown * ROW_H + FOOTER_H + 1)
-    if shown > 0 then
+    ns.waiting = #visible -- for the minimap icon's count while the window is hidden
+    if ns.UpdateMinimapIcon then ns.UpdateMinimapIcon() end
+    if db.windowHidden then
+        win:Hide() -- hidden by hand: requests still alert you, and the icon brings it back
+    elseif shown > 0 then
         idleClosed = false
         win:Show()
-    elseif db.idleBar and not idleClosed then
+    elseif (db.idleBar or shownByHand) and not idleClosed then
         win:Show() -- a slim bar with Advertise while you wait
     else
         win:Hide()
@@ -1013,8 +1028,110 @@ win.clear:SetScript("OnClick", function() wipe(requests); Refresh() end)
 win.close:SetScript("OnClick", function()
     if ns.IsPaused() then pausedClosed = true end
     if #requests == 0 then idleClosed = true end
+    shownByHand = false
     win:Hide()
 end)
+
+-- Show or hide the window for good (the minimap icon, /ms show, /ms hide, a key binding).
+-- Hidden, requests still come in and alert you; shown, it stays up even with no requests.
+function ns.SetWindowHidden(hide)
+    if not db then return end
+    db.windowHidden = hide and true or false
+    shownByHand = not hide
+    pausedClosed, idleClosed = false, false
+    Refresh()
+    if ns.UpdateMinimapIcon then ns.UpdateMinimapIcon() end
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
+
+function MageServices_ToggleWindow()
+    if not db then return end
+    local hide = win:IsShown()
+    ns.SetWindowHidden(hide)
+    if hide then
+        Print("window hidden. Requests still alert you. Click the minimap icon or type /ms show to bring it back.")
+    end
+end
+
+---------------------------------------------------------------------------
+-- Ignored players: never listed, alerted, invited or replied to. Saved for every
+-- character, as names ("John Blizzard"), matched the same way as everywhere else.
+---------------------------------------------------------------------------
+local ignoredKeys = {} -- [name key] = true, worked out from db.ignored
+
+function ns.RebuildIgnored()
+    wipe(ignoredKeys)
+    for _, name in ipairs(db and db.ignored or {}) do ignoredKeys[ns.NameKey(name)] = true end
+end
+
+function ns.IsIgnored(name)
+    return ignoredKeys[ns.NameKey(name)] or false
+end
+
+-- "john-blizzard " -> "John Blizzard"
+local function TidyName(name)
+    name = ns.DisplayName(name):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
+    return (name:gsub("^%l", string.upper):gsub("(%s)(%l)", function(sp, c) return sp .. c:upper() end))
+end
+
+function ns.Ignore(name)
+    if not db or type(name) ~= "string" or IsSecret(name) then return end
+    name = TidyName(name)
+    local key = ns.NameKey(name)
+    if key == "" or name == "?" then return end
+    if ignoredKeys[key] then
+        Print(name .. " is already ignored.")
+        return
+    end
+    table.insert(db.ignored, name)
+    ignoredKeys[key] = true
+    for i = #requests, 1, -1 do
+        if requests[i].key == key then table.remove(requests, i) end
+    end
+    if ns.customers then ns.customers[key] = nil end
+    Print(("ignoring %s from now on. /ms unignore %d undoes it."):format(name, #db.ignored))
+    Refresh()
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
+
+-- by number (from /ms ignored) or by name
+function ns.Unignore(what)
+    if not db or type(what) ~= "string" then return end
+    what = what:gsub("^%s+", ""):gsub("%s+$", "")
+    local index = tonumber(what)
+    if not (index and db.ignored[index]) then
+        index = nil
+        local key = ns.NameKey(what)
+        for i, name in ipairs(db.ignored) do
+            if ns.NameKey(name) == key then index = i break end
+        end
+    end
+    if not index then
+        Print("\"" .. what .. "\" isn't on your ignore list. /ms ignored shows it.")
+        return
+    end
+    local name = table.remove(db.ignored, index)
+    ns.RebuildIgnored()
+    Print("no longer ignoring " .. name .. ".")
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
+
+-- For the settings page: "1. John Blizzard, 2. Bob Smith", or how to add someone
+function ns.IgnoredLine()
+    local list = db and db.ignored or {}
+    if #list == 0 then
+        return "|cff999999No one yet. You can also shift-click the x on a request, or type /ms ignore with them targeted.|r"
+    end
+    local parts = {}
+    for i, name in ipairs(list) do
+        if i > 12 then
+            parts[#parts + 1] = "and " .. (#list - 12) .. " more (/ms ignored)"
+            break
+        end
+        parts[#parts + 1] = i .. ". " .. name
+    end
+    return "Ignored: " .. table.concat(parts, ", ")
+end
 
 function ns.SetPaused(on)
     if not MageServicesCharDB then return end
@@ -1171,6 +1288,7 @@ function ns.HandleChat(msg, sender, source, whispered, heardIn, guid)
     local key = ns.NameKey(sender)
     if not playerKey or playerKey == "" then playerKey = ns.NameKey(ns.UnitFull("player")) end
     if key == playerKey then return end                          -- yourself
+    if ignoredKeys[key] then return end                          -- on your ignore list
     if ns.InGroupWith(key) then return end                       -- already grouped
 
     -- another mage: offering, not asking (unless you've said otherwise)
@@ -1359,7 +1477,9 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, _, arg4, _, _, _, _, arg9
         ns.InitEarnings()
         ns.ApplyTheme()
         ApplyPosition()
+        ns.RebuildIgnored()
         ns.BuildOptions()
+        ns.UpdateMinimapIcon()
 
     elseif event == "PLAYER_LOGIN" then
         for e in pairs(CHANNEL_EVENTS) do SafeRegister(e) end
@@ -1408,6 +1528,7 @@ local function RunTest()
         Print("paused. Resume first (/ms resume) to try the test.")
         return
     end
+    if db.windowHidden then ns.SetWindowHidden(false) end -- you'll want to see them
     testMode = true
     local before = #requests
     for _, s in ipairs(SAMPLES) do ns.HandleChat(s[2], s[1], s[3]) end
@@ -1438,6 +1559,9 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.4.0", "Minimap icon: click to show or hide the request window, right-click for settings, drag it around the minimap. Hidden, requests still alert you and the icon shows how many are waiting (thanks for the idea on CurseForge)",
+                       "Clicking Mage Services on the minimap's addon button shows or hides the window too (right-click for settings), and so do /ms show, /ms hide and a key binding",
+                       "Ignore players: shift-click the x on a request, type their name under Ignored players, or /ms ignore. They're never listed, alerted, invited or replied to, on any of your characters" },
             { "2.3.3", "Settings page in order: what to look for and who counts, where from, how you're told, replies, trading, payments, your group, advertising, earnings, then the window and test" },
             { "2.3.2", "Fewer wrong requests (thanks pektics): other people's adverts are skipped even without \"WTS\" (\"mage here\", \"LF customers\", \"tips appreciated\", enchanters, ports to every city), along with that person's other lines for 20 minutes, and so are other mages",
                        "Portal requests for places you can't portal to (Dalaran, Shattrath, Exodar, Silvermoon, Theramore, Stonard) are skipped. All three can be turned off under Who counts as a customer" },
@@ -1465,7 +1589,17 @@ function ns.BuildOptions()
         credit = "Created by Miff, supported by Claude",
         slash = "/ms",
         db = db,
-        onChange = function() ns.ApplyTheme(); Refresh() end,
+        onChange = function(key)
+            -- the ignore boxes add or remove a name, then empty themselves
+            if key == "ignoreAdd" or key == "unignoreAdd" then
+                local name = db[key]
+                db[key] = nil
+                if name and name ~= "" then
+                    if key == "ignoreAdd" then ns.Ignore(name) else ns.Unignore(name) end
+                end
+            end
+            ns.ApplyTheme(); Refresh()
+        end,
         controls = {
             { type = "header", label = "Service" },
             { type = "button", label = "Pause the service",
@@ -1481,6 +1615,12 @@ function ns.BuildOptions()
             { type = "check", key = "ignoreAds", label = "Skip other people's adverts (\"mage here\", \"LF customers\", enchanters, ports to every city), and their other lines for 20 minutes" },
             { type = "check", key = "ignoreMages", label = "Skip other mages" },
             { type = "check", key = "ignoreElsewhere", label = "Skip portals you can't make (Dalaran, Shattrath, Exodar, Silvermoon, Theramore, Stonard)" },
+            { type = "header", label = "Ignored players" },
+            { type = "info", height = 44, lines = function() return ns.IgnoredLine() end },
+            { type = "text", key = "ignoreAdd", label = "Ignore a player: type their name and press Enter", default = "" },
+            { type = "text", key = "unignoreAdd", label = "Stop ignoring: their name or number, then Enter", default = "" },
+            { type = "info", height = 30, lines = function()
+                return "|cff999999Ignored players are never listed, alerted, invited or replied to, on any of your characters.|r" end },
             { type = "header", label = "Channels" },
             { type = "check", key = "chTrade", label = "Trade, General and other numbered channels" },
             { type = "check", key = "chSay", label = "Say and yell" },
@@ -1561,6 +1701,12 @@ function ns.BuildOptions()
             { type = "header", label = "Earnings (saved, kept through logouts)" },
             { type = "info", lines = function() return ns.EarningsLines() end, height = 190 },
             { type = "header", label = "Window and test" },
+            { type = "button", label = "Hide the window",
+              dynamicLabel = function() return db.windowHidden and "Show the window" or "Hide the window" end,
+              func = function() ns.SetWindowHidden(not db.windowHidden) end },
+            { type = "check", key = "minimapIcon", label = "Minimap icon: click to show or hide the window, right-click for settings, drag to move it" },
+            { type = "info", height = 44, lines = function()
+                return "|cff999999Hidden, the window stays out of the way and requests still alert you. The minimap icon shows how many are waiting. Clicking Mage Services on the minimap's addon button, /ms show and /ms hide, or a key binding (Key Bindings > AddOns) work too.|r" end },
             { type = "choice", key = "theme", label = "Window theme", values = { "dark", "light" } },
             { type = "range", key = "expire", label = "Keep requests for", min = 30, max = 600, step = 30, suffix = "s" },
             { type = "range", key = "maxRows", label = "Rows shown", min = 2, max = 12, step = 1 },
@@ -1573,8 +1719,104 @@ function ns.BuildOptions()
     })
 end
 
-function MageServices_OnAddonCompartmentClick()
-    if ns.OpenOptions then ns.OpenOptions() end
+---------------------------------------------------------------------------
+-- Minimap icon: click to show or hide the window, right-click for settings, drag to move.
+-- Greyed out while the window is hidden, with a count when requests are waiting.
+---------------------------------------------------------------------------
+local mini
+local atan2 = math.atan2 or math.atan
+
+local function PlaceMinimapIcon()
+    local a = math.rad(db.minimapAngle or defaults.minimapAngle)
+    local r = (Minimap:GetWidth() or 140) / 2 + 10
+    mini:ClearAllPoints()
+    mini:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+end
+
+local function MinimapTooltip(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:AddLine("Mage Services")
+    if ns.IsPaused() then
+        GameTooltip:AddLine("Paused, not watching chat", 0.7, 0.7, 0.7)
+    elseif db.windowHidden then
+        local n = ns.waiting or 0
+        GameTooltip:AddLine("Window hidden" .. (n > 0 and (", " .. n .. (n == 1 and " request" or " requests") .. " waiting") or ""), 0.7, 0.7, 0.7)
+    end
+    GameTooltip:AddLine("Click: show or hide the request window", 1, 1, 1)
+    GameTooltip:AddLine("Right-click: settings", 1, 1, 1)
+    GameTooltip:AddLine("Drag: move this icon", 1, 1, 1)
+    GameTooltip:Show()
+end
+
+local function MakeMinimapIcon()
+    if mini or not Minimap then return end
+    mini = CreateFrame("Button", "MageServicesMinimapButton", Minimap)
+    mini:SetSize(31, 31)
+    mini:SetFrameStrata("MEDIUM")
+    mini:SetFrameLevel(8)
+    mini:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    mini:RegisterForDrag("LeftButton")
+    mini:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    local bg = mini:CreateTexture(nil, "BACKGROUND")
+    bg:SetSize(20, 20)
+    bg:SetPoint("TOPLEFT", 7, -5)
+    bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    mini.icon = mini:CreateTexture(nil, "ARTWORK")
+    mini.icon:SetSize(17, 17)
+    mini.icon:SetPoint("TOPLEFT", 7, -6)
+    mini.icon:SetTexture("Interface\\Icons\\Spell_Arcane_PortalOrgrimmar")
+    mini.icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+    local border = mini:CreateTexture(nil, "OVERLAY")
+    border:SetSize(53, 53)
+    border:SetPoint("TOPLEFT")
+    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    mini.count = mini:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    mini.count:SetPoint("BOTTOMRIGHT", -4, 4)
+
+    mini:SetScript("OnClick", function(_, button)
+        if button == "RightButton" then
+            if ns.OpenOptions then ns.OpenOptions() end
+        else
+            MageServices_ToggleWindow()
+        end
+    end)
+    mini:SetScript("OnEnter", MinimapTooltip)
+    mini:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    mini:SetScript("OnDragStart", function(self)
+        GameTooltip:Hide()
+        self:SetScript("OnUpdate", function()
+            local mx, my = Minimap:GetCenter()
+            local px, py = GetCursorPosition()
+            local scale = Minimap:GetEffectiveScale()
+            if not (mx and px and scale and scale > 0) then return end
+            db.minimapAngle = math.floor(math.deg(atan2(py / scale - my, px / scale - mx)) % 360 + 0.5)
+            PlaceMinimapIcon()
+        end)
+    end)
+    mini:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    PlaceMinimapIcon()
+end
+
+function ns.UpdateMinimapIcon()
+    if not db then return end
+    if db.minimapIcon then MakeMinimapIcon() end
+    if not mini then return end
+    local hidden = db.windowHidden or ns.IsPaused()
+    mini.icon:SetDesaturated(hidden and true or false)
+    local n = db.windowHidden and not ns.IsPaused() and ns.waiting or 0
+    mini.count:SetText(n > 0 and tostring(n) or "")
+    mini:SetShown(db.minimapIcon and true or false)
+end
+
+-- The minimap's addon button: click shows or hides the window, right-click opens settings.
+-- Newer clients hand over the mouse button inside a table.
+function MageServices_OnAddonCompartmentClick(_, button)
+    if type(button) == "table" then button = button.buttonName end
+    if button == "LeftButton" then
+        MageServices_ToggleWindow()
+    elseif ns.OpenOptions then
+        ns.OpenOptions()
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -1667,8 +1909,12 @@ SlashCmdList.MAGESERVICES = function(msg)
     elseif cmd == "testtrade" then
         ns.TestTrade(rest ~= "" and rest:lower() or "complete")
     elseif cmd == "show" then
-        pausedClosed = false
-        win:Show()
+        ns.SetWindowHidden(false)
+    elseif cmd == "hide" then
+        ns.SetWindowHidden(true)
+        Print("window hidden. Requests still alert you. /ms show brings it back.")
+    elseif cmd == "toggle" then
+        MageServices_ToggleWindow()
     elseif cmd == "ad" or cmd == "advertise" then
         ns.Advertise()
     elseif cmd == "pause" then
@@ -1695,6 +1941,23 @@ SlashCmdList.MAGESERVICES = function(msg)
         Print("no longer ignoring: " .. table.remove(db.excludes, n))
     elseif cmd == "excludes" then
         ListPhrases(db.excludes, "excluded phrases")
+    elseif cmd == "ignore" then
+        local name = rest
+        if name == "" and UnitIsPlayer and UnitIsPlayer("target") then name = ns.UnitFull("target") or "" end
+        if name == "" then
+            Print("/ms ignore <name>, or target them and type /ms ignore")
+        else
+            ns.Ignore(name)
+        end
+    elseif cmd == "unignore" and rest ~= "" then
+        ns.Unignore(rest)
+    elseif cmd == "ignored" then
+        ListPhrases(db.ignored, "ignored players")
+    elseif cmd == "icon" then
+        db.minimapIcon = not db.minimapIcon
+        ns.UpdateMinimapIcon()
+        Print(db.minimapIcon and "minimap icon on" or "minimap icon off (/ms icon brings it back)")
+        if ns.RefreshOptions then ns.RefreshOptions() end
     elseif cmd == "portmsg" and rest ~= "" then
         db.portMsg = rest; Print("portal reply: " .. rest)
     elseif cmd == "watermsg" and rest ~= "" then
@@ -1716,6 +1979,9 @@ SlashCmdList.MAGESERVICES = function(msg)
         Print("/ms list, /ms remove <number> - see or remove your phrases")
         Print("/ms exclude <phrase> - never match lines with this, e.g. /ms exclude ratchet")
         Print("/ms excludes, /ms unexclude <number>")
+        Print("/ms ignore <name> (or with them targeted), /ms ignored, /ms unignore <name or number> - players never to list or reply to")
+        Print("/ms show, /ms hide - show or hide the request window (requests still alert you while it's hidden)")
+        Print("/ms icon - turn the minimap icon on or off")
         Print("/ms portmsg <text>, /ms watermsg <text>, /ms custommsg <text>, /ms cantmsg <text> - reply text; {name}, {dest} and {zone} get filled in")
         Print("/ms autoreply - reply automatically when someone whispers you for a port or food (now " .. (db.autoReply and "on" or "off") .. ")")
         Print("/ms zone [auto|city|zone name] - show or set where you are, e.g. /ms zone uc")

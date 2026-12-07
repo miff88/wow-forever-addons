@@ -210,6 +210,10 @@ Spots people asking for portals or water in chat and lists them in a small windo
 
 **Show requests from** (settings, or `/ms filter here|nearby|all`): *Your city only*, *Your city + unknown* (the default), or *Everywhere* with the rest dimmed. The window title shows how many were hidden.
 
+**Show or hide the window.** A small Mage Services icon on the edge of the minimap shows or hides the request window with a click (right-click opens the settings, drag it to move it round the minimap). While it's hidden, requests still come in and alert you as usual, and the icon shows how many are waiting. Clicking Mage Services on the minimap's addon button does the same (right-click for settings), and so do `/ms show`, `/ms hide` and a key binding. Shown by hand, the window stays up as a slim bar even when there are no requests, until you close it with x.
+
+**Ignore players.** Shift-click the x on a request, type their name under Ignored players on the settings page, or use `/ms ignore <name>` (or `/ms ignore` with them targeted). Ignored players are never listed, alerted, invited or replied to, on any of your characters.
+
 **Pause.** The window's **Pause** button (or `/ms pause`, or a key binding) stops taking requests on that character: no list, alerts, glows or replies until you press **Resume**. While paused the window shrinks to a slim bar with the Resume button; close it with x if you like. Payment messages for people you've already served still work.
 
 **Group trips.** When two or more people want the same city, their rows get an **All** button (e.g. "All 3") that invites everyone going there at once, so one portal serves them all. Optionally (off by default), once your portal is up, customers who were standing with you are removed from the group as they go through, so there's room for the next lot. It only removes people you invited from Mage Services or who asked you in chat, and only while you lead the group.
@@ -244,7 +248,9 @@ Forever hides chat text from addons inside dungeons, raids, M+ and PvP, so it on
 - `/ms portmsg <text>`, `/ms watermsg <text>`, `/ms custommsg <text>`, `/ms cantmsg <text>` change the replies
 - `/ms autoreply` turns automatic replies to whispers on or off
 - `/ms ad` post your advert
-- `/ms test` add sample requests, `/ms show` show the window
+- `/ms ignore <name>` (or with them targeted) never list or reply to that player; `/ms ignored`, `/ms unignore <name or n>`
+- `/ms show`, `/ms hide` show or hide the request window; `/ms icon` turns the minimap icon on or off
+- `/ms test` add sample requests
 
 ## Retired
 
