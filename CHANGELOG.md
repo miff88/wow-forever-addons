@@ -2,6 +2,12 @@
 
 ## 2026-12-07
 
+Buff Notice 2.4.0
+- Raid consumables. In raids, an icon for each consumable your class uses that you're missing or that has under 5 minutes left: flask, the elixir for each stat, food, and a stone or oil on each weapon (the off hand only when you hold a weapon there). Out of combat, since Forever hides buffs in combat.
+- Click one to use it from your bags. A stone or oil goes straight onto the right weapon.
+- Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs (Grizzly, Phalanx, Greater Cleric's, Greater Mageblood, Nature Power, the Owl, Sages, Cunning, Ferocity, Distilled Firewater) and the Natural flasks. One slot per stat, since two elixirs for the same stat don't add up on Forever. Pick your own under Raid consumables, set the warning time, and turn it on for dungeons if you like.
+- Buff names for Forever's new consumables are learned from the ones in your bags, so they're recognised even if the buff is named differently from the item.
+
 Buff Notice 2.3.2
 - Just the icons if you like: turn off "Show the buff's name under each icon" on the settings page (thanks Blesito).
 - The icons now sit under the game's windows (bags, character, map) instead of on top of them. "Draw the icons above the game's windows" puts them back on top.

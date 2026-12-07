@@ -1,6 +1,6 @@
 # Buff Notice
 
-**Never pull without your buffs again.** Buff Notice (formerly Battle Shout Notice) shows an icon when a buff your class keeps up is missing or about to run out, and tells you how many of your group are missing the buffs you hand out.
+**Never pull without your buffs or consumables again.** Buff Notice (formerly Battle Shout Notice) shows an icon when a buff your class keeps up is missing or about to run out, shows the raid consumables you're missing, and tells you how many of your group are missing the buffs you hand out. Click any icon to cast the buff or use the consumable.
 
 Made for **World of Warcraft: Forever**. Every class.
 
@@ -25,8 +25,15 @@ Made for **World of Warcraft: Forever**. Every class.
 ### Click to cast
 - Click a reminder icon to cast the missing buff (the version you last had, if it's yours to cast), or to use your sleeping bag. Out of combat only: the game doesn't let addons cast from new buttons in combat.
 
-### Food and flasks
-- Optional: in dungeons and raids, a reminder when you're not Well Fed or have no flask or elixir.
+### Raid consumables
+- In raids, an icon for each consumable your class uses that you're missing, or that has under 5 minutes left: flask, the elixir for each stat, food, and a sharpening stone, weightstone or oil on each weapon (the off hand only when you hold a weapon there).
+- **One click to use it:** click a consumable's icon to use it from your bags. A stone or oil goes straight onto the right weapon.
+- Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs (Grizzly, Phalanx, Greater Cleric's, Greater Mageblood, Nature Power, the Owl, Sages) and the Natural flasks. One slot per stat, since two elixirs for the same stat don't add up on Forever.
+- Pick which ones to track, set the warning time, and turn it on for dungeons too if you like.
+- Checked out of combat, since Forever hides buffs in combat.
+
+### Food and flasks in dungeons
+- Optional: in dungeons, a reminder when you're not Well Fed or have no flask or elixir.
 
 ### Levelling
 - While levelling, a reminder for Well Fed and for the Cozy Sleeping Bag's Well Rested XP bonus, out of combat and only if you carry the food or the bag. Can be turned off.

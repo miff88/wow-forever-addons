@@ -24,6 +24,10 @@ local defaults = {
     sound     = true,  -- sound when a buff drops off in combat
     party     = true,  -- count party and raid members missing your group buffs
     consumables = false, -- food and flask/elixir in dungeons and raids
+    raidConsumes = true, -- in raids: the consumables your class uses (ns.RAID_CONSUMES), out of combat
+    raidDungeons = false, -- the same in dungeons
+    rc        = {},    -- [class] = { [slot key] = true/false } to change a class's suggested set
+    consumeWarn = 300, -- raid consumables: warn with this many seconds left
     levelling = true,  -- under max level: Well Fed and the Cozy Sleeping Bag's Well Rested (XP buffs)
     click     = true,  -- click an icon to cast the buff (out of combat; Click.lua)
     lastCast  = {},    -- [key] = the version of a buff you last had (Mage Armor, Aspect of the Hawk...)
@@ -132,7 +136,7 @@ local function ReadBuff(unit, names)
 end
 
 -- food / flask: any buff whose name contains one of the words
-local function ReadMatch(words)
+local function ReadMatch(words, exact)
     if not AurasReadable() or not C_UnitAuras.GetAuraDataByIndex then return nil end
     -- the game can hide some buffs and not others: skip the hidden ones and read the rest
     local hidden = false
@@ -147,12 +151,19 @@ local function ReadMatch(words)
         local name = not IsSecret(aura) and aura and aura.name
         if IsSecret(name) then hidden = true end
         if name and not IsSecret(name) and type(name) == "string" then
+            local hit = false
             for _, w in ipairs(words) do
-                if name:find(w, 1, true) then
-                    local exp = aura.expirationTime
-                    if IsSecret(exp) or not exp or exp == 0 then return math.huge end
-                    return exp
+                if name:find(w, 1, true) then hit = true break end
+            end
+            if not hit and exact then
+                for _, w in ipairs(exact) do
+                    if name == w then hit = true break end
                 end
+            end
+            if hit then
+                local exp = aura.expirationTime
+                if IsSecret(exp) or not exp or exp == 0 then return math.huge end
+                return exp
             end
         end
     end
@@ -223,6 +234,82 @@ local function InInstance()
     return inside and (kind == "party" or kind == "raid")
 end
 
+-- where the raid consumables are checked: raids, and dungeons if you ask
+local function RaidHere()
+    if not (db and db.raidConsumes and IsInInstance) then return false end
+    local ok, inside, kind = pcall(IsInInstance)
+    if not ok or IsSecret(inside) or not inside then return false end
+    return kind == "raid" or (kind == "party" and db.raidDungeons)
+end
+ns.RaidHere = RaidHere
+
+---------------------------------------------------------------------------
+-- Raid consumables
+---------------------------------------------------------------------------
+local CASTER_WEAPON = { MAGE = true, WARLOCK = true, PRIEST = true }
+
+-- is this slot on for your class: your choice, or the suggested set
+local function RaidOn(c)
+    local mine = db.rc[playerClass]
+    if mine and mine[c.key] ~= nil then return mine[c.key] end
+    return c.for_[playerClass] == true
+end
+ns.RaidOn = RaidOn
+
+local function ItemCount(name)
+    local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if not count then return 0 end
+    local ok, n = pcall(count, name)
+    if ok and type(n) == "number" and not IsSecret(n) then return n end
+    return 0
+end
+
+-- the first of a slot's items in your bags
+local function CarriedItem(c)
+    for _, name in ipairs(c.items or {}) do
+        if ItemCount(name) > 0 then return name end
+    end
+end
+ns.CarriedItem = CarriedItem
+
+-- the buff a carried item gives, as the game names it (Forever's new elixirs and flasks
+-- may name their buff differently from the item): added to what the slot looks for
+local learnedAt = 0
+local function LearnItemBuffs()
+    if GetTime() - learnedAt < 10 then return end
+    learnedAt = GetTime()
+    local getSpell = (C_Item and C_Item.GetItemSpell) or GetItemSpell
+    if not getSpell then return end
+    for _, c in ipairs(ns.RAID_CONSUMES) do
+        if c.match then
+            for _, item in ipairs(c.items or {}) do
+                if ItemCount(item) > 0 then
+                    local ok, spell = pcall(getSpell, item)
+                    if ok and type(spell) == "string" and not IsSecret(spell) and spell ~= "" then
+                        local known = false
+                        for _, w in ipairs(c.match) do if spell:find(w, 1, true) then known = true break end end
+                        if not known then c.match[#c.match + 1] = spell end
+                    end
+                end
+            end
+        end
+    end
+end
+ns.LearnItemBuffs = function() learnedAt = 0; LearnItemBuffs() end
+
+local function ItemIcon(v)
+    if type(v) ~= "number" then return v end
+    if C_Item and C_Item.GetItemIconByID then
+        local ok, icon = pcall(C_Item.GetItemIconByID, v)
+        if ok and icon and not IsSecret(icon) then return icon end
+    end
+    if GetItemIcon then
+        local ok, icon = pcall(GetItemIcon, v)
+        if ok and icon and not IsSecret(icon) then return icon end
+    end
+    return "Interface\\Icons\\INV_Potion_97"
+end
+
 ---------------------------------------------------------------------------
 -- Which buffs to watch
 ---------------------------------------------------------------------------
@@ -259,6 +346,13 @@ local function Rebuild()
     end
     for _, c in ipairs(ns.LEVELLING) do
         c.consumable, c.levelling = true, true
+        buffs[#buffs + 1] = c
+    end
+    for _, c in ipairs(ns.RAID_CONSUMES) do
+        c.raid = true
+        c.key = c.key:match("^rc_") and c.key or ("rc_" .. c.key)
+        if c.iconSource == nil then c.iconSource = c.icon end -- item ID or path, as listed
+        c.icon = ItemIcon((c.weaponItem and CASTER_WEAPON[playerClass] and c.casterIcon) or c.iconSource)
         buffs[#buffs + 1] = c
     end
     for _, b in ipairs(buffs) do state[b.key] = state[b.key] or { expires = 0, missing = 0 } end
@@ -347,7 +441,12 @@ local function Draw(shows)
             f:SetPoint("LEFT", frame, "LEFT", (i - 1) * (size + gap), 0)
             f.icon:SetTexture(s.b.icon)
             f.icon:SetDesaturated(s.kind == "missing")
-            f.timer:SetText(s.kind == "expiring" and tostring(math.ceil(s.remaining)) or "")
+            local left = ""
+            if s.kind == "expiring" then
+                -- minutes for long warnings (raid consumables), seconds for the last minute
+                left = s.remaining >= 60 and (math.ceil(s.remaining / 60) .. "m") or tostring(math.ceil(s.remaining))
+            end
+            f.timer:SetText(left)
             if s.kind == "expiring" and s.dur and s.dur > 0 and s.expires then
                 if f.cdFor ~= s.expires then
                     f.cdFor = s.expires
@@ -437,7 +536,19 @@ local function Refresh(b)
     local st = state[b.key]
     local now = GetTime()
     local exp
-    if b.consumable then
+    if b.raid then
+        if b.weaponItem then
+            -- no weapon in the off hand (a shield, an off-hand item): nothing to sharpen
+            if b.weaponItem == "off" and not OffHandWeapon() then
+                st.expires, st.skip = 0, true
+                return
+            end
+            st.skip = false
+            exp = ReadWeapon(b.weaponItem)
+        else
+            exp = ReadMatch(b.match, b.exact)
+        end
+    elseif b.consumable then
         exp = ReadMatch(b.match)
     elseif b.weapon then
         if b.weapon == "off" and not OffHandWeapon() then
@@ -482,7 +593,7 @@ local function Update()
 
     if unlocked or testMode then
         local list = {}
-        for _, b in ipairs(buffs) do if not b.consumable then list[#list + 1] = b end end
+        for _, b in ipairs(buffs) do if not b.consumable and not b.raid then list[#list + 1] = b end end
         if #list == 0 then list = { buffs[1] } end
         for i, b in ipairs(list) do
             if b then
@@ -503,15 +614,20 @@ local function Update()
     local about = OutAndAbout()
     local inCombat = UnitAffectingCombat("player")
     local now = GetTime()
+    local raid = RaidHere()
+    if raid and not inCombat then LearnItemBuffs() end
 
     for _, b in ipairs(buffs) do
         local wanted
-        if b.levelling then
-            -- Well Fed for XP: not when the dungeon food reminder already covers it
+        if b.raid then
+            wanted = raid and not inCombat and RaidOn(b)
+        elseif b.levelling then
+            -- Well Fed for XP: not when the dungeon or raid food reminder already covers it
             wanted = db.levelling and Levelling() and not inCombat and Owns(b)
-                and not (b.key == "xpfood" and db.consumables and InInstance())
+                and not (b.key == "xpfood" and ((db.consumables and InInstance()) or raid))
         elseif b.consumable then
-            wanted = db.consumables and InInstance() and not inCombat
+            -- the raid list covers food and flasks where it's on
+            wanted = db.consumables and InInstance() and not inCombat and not raid
         else
             wanted = Enabled(b)
         end
@@ -531,6 +647,7 @@ local function Update()
             if not dead and not st.skip and when then
                 local dur = db.durations[b.key] or 0
                 local limit = (dur > 0 and dur < 600) and db.threshold or db.longThreshold
+                if b.raid then limit = db.consumeWarn end
                 if not up then
                     shows[#shows + 1] = { b = b, kind = "missing" }
                 elseif remaining <= limit then
@@ -567,7 +684,7 @@ local function OnCast(spellID)
     local name = SpellName(spellID)
     if not name then return end
     for _, b in ipairs(buffs) do
-        if not b.consumable and not b.weapon then
+        if not b.consumable and not b.weapon and not b.raid then
             for _, n in ipairs(b.realNames) do
                 if n == name then
                     local dur = db.durations[b.key] or (b.key == "shout" and 120) or 1800
@@ -679,10 +796,21 @@ function ns.BuildOptions()
         end }
     end
     controls[#controls + 1] = { type = "check", key = "party", label = "Show how many party and raid members are missing your group buffs" }
-    controls[#controls + 1] = { type = "check", key = "consumables", label = "In dungeons and raids, remind me about food and a flask or elixir" }
+    controls[#controls + 1] = { type = "check", key = "consumables", label = "In dungeons (and raids, if raid consumables are off), remind me about food and a flask or elixir" }
     controls[#controls + 1] = { type = "check", key = "levelling", label = "While levelling, remind me about the XP buffs: Well Fed, and Well Rested if you carry a Cozy Sleeping Bag" }
     controls[#controls + 1] = { type = "check", key = "click", label = "Click an icon to cast that buff, or use your sleeping bag (out of combat)" }
     controls[#controls + 1] = { type = "check", key = "argent", label = "Argent Dawn trinket: remind me to put it on in Scholomance and Stratholme, and warn me if it's still on in any other dungeon or raid" }
+    controls[#controls + 1] = { type = "header", label = "Raid consumables" }
+    controls[#controls + 1] = { type = "check", key = "raidConsumes", label = "In raids, show the consumables I'm missing (out of combat). Click one to use it" }
+    controls[#controls + 1] = { type = "check", key = "raidDungeons", label = "In dungeons too" }
+    for _, c in ipairs(ns.RAID_CONSUMES) do
+        local suggested = c.for_[playerClass] and "  |cff4cd964(suggested for you)|r" or ""
+        local items = c.items and ("  |cff999999" .. table.concat(c.items, ", ", 1, math.min(3, #c.items)) .. (#c.items > 3 and "..." or "") .. "|r") or ""
+        controls[#controls + 1] = { type = "check", key = "rcon_" .. c.key:gsub("^rc_", ""), label = c.label .. suggested .. items }
+    end
+    controls[#controls + 1] = { type = "range", key = "consumeWarn", label = "Warn when a consumable has less than", min = 60, max = 900, step = 60, suffix = "s" }
+    controls[#controls + 1] = { type = "info", height = 36, lines = function()
+        return "|cff999999Suggested from the WoW Forever raid guides for your class. Each line is one stat: on Forever two elixirs for the same stat don't add up, so any one of them counts.|r" end }
     controls[#controls + 1] = { type = "header", label = "When" }
     controls[#controls + 1] = { type = "range", key = "threshold", label = "Short buffs: warn at", min = 0, max = 60, step = 5, suffix = "s" }
     controls[#controls + 1] = { type = "range", key = "longThreshold", label = "Long buffs: warn at", min = 0, max = 300, step = 30, suffix = "s" }
@@ -706,6 +834,13 @@ function ns.BuildOptions()
     -- per-buff checkboxes live in db.on; mirror them as flat keys for the settings page
     local proxy = setmetatable({}, {
         __index = function(_, k)
+            local rk = type(k) == "string" and k:match("^rcon_(.+)$")
+            if rk then
+                for _, c in ipairs(ns.RAID_CONSUMES) do
+                    if c.key == "rc_" .. rk or c.key == rk then return RaidOn(c) end
+                end
+                return false
+            end
             local key = type(k) == "string" and k:match("^on_(.+)$")
             if key then
                 for _, b in ipairs(mine) do if b.key == key then return Enabled(b) end end
@@ -714,6 +849,12 @@ function ns.BuildOptions()
             return db[k]
         end,
         __newindex = function(_, k, v)
+            local rk = type(k) == "string" and k:match("^rcon_(.+)$")
+            if rk then
+                db.rc[playerClass] = db.rc[playerClass] or {}
+                db.rc[playerClass]["rc_" .. rk] = v
+                return
+            end
             local key = type(k) == "string" and k:match("^on_(.+)$")
             if key then db.on[key] = v else db[k] = v end
         end,
@@ -723,6 +864,8 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.4.0", "Raid consumables: in raids, an icon for each consumable your class uses that you're missing or that has under 5 minutes left (flask, the elixir for each stat, food, a stone or oil on each weapon), out of combat. Click one to use it from your bags",
+                       "Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs (Grizzly, Phalanx, Greater Cleric's, Greater Mageblood, Nature Power, the Owl, the Natural flasks). Pick your own under Raid consumables. Dungeons too if you like" },
             { "2.3.2", "Just the icons if you like: turn off \"Show the buff's name under each icon\" (thanks Blesito)",
                        "The icons now sit under the game's windows (bags, character, map) instead of on top of them. \"Draw the icons above the game's windows\" puts them back on top" },
             { "2.3.1", "Click to cast never tries a buff you can't cast yourself (another paladin's Blessing of Kings, another mage's Arcane Brilliance): it casts your own instead" },
@@ -798,7 +941,7 @@ SlashCmdList.BATTLESHOUTREMINDER = function(msg)
     elseif cmd == "list" then
         local names, cant = {}, {}
         for _, b in ipairs(buffs) do
-            if not b.consumable then names[#names + 1] = b.label:gsub("!$", "") .. (Enabled(b) and "" or " (off)") end
+            if not b.consumable and not b.raid then names[#names + 1] = b.label:gsub("!$", "") .. (Enabled(b) and "" or " (off)") end
         end
         for _, b in ipairs(ns.CLASS_BUFFS[playerClass] or {}) do
             if not KnowsBuff(b) then cant[#cant + 1] = b.label:gsub("!$", "") end

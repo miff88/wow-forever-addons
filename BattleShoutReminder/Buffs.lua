@@ -92,3 +92,68 @@ ns.LEVELLING = {
     { key = "sleepingbag", label = "Sleeping bag", match = { "Well Rested", "Well-Rested" },
       item = { 211527 }, itemName = "Cozy Sleeping Bag", icon = "Interface\\Icons\\INV_Misc_Bag_EnchantedRunecloth" },
 }
+
+-- Raid consumables (WoW Forever), one slot per stat: on Forever there's no battle and
+-- guardian elixir split, but two elixirs for the same stat don't add up, so each slot is
+-- "any one of these". Each class gets a suggested set from the WoW Forever raid guides
+-- (icy-veins, conquestcapped, rankedboost); every slot can be turned on or off.
+--
+-- match: words found in the buff's name (the buff is usually named after the item; the
+-- classic ones that aren't are listed by their buff name). exact: buff names that must
+-- match exactly (short ones like "Regeneration" that would catch other buffs).
+-- items: the item names; a carried one is what a click uses, and the game is asked for
+-- its buff name, so new Forever items are recognised even if their buff is named
+-- differently. icon: an item ID (its icon) or a texture path.
+local ALL = { WARRIOR = true, ROGUE = true, HUNTER = true, MAGE = true, WARLOCK = true,
+              PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true }
+local MELEE = { WARRIOR = true, ROGUE = true, HUNTER = true }
+local CASTER = { MAGE = true, WARLOCK = true }
+local HEALER = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true }
+ns.RAID_CONSUMES = {
+    { key = "flask", label = "Flask", for_ = ALL, icon = 13510,
+      match = { "Flask", "Titans", "Supreme Power", "Distilled Wisdom", "Chromatic Resistance",
+                "Natural Aggression", "Natural Accuracy", "Natural Precision", "Natural Swiftness" },
+      items = { "Flask of the Titans", "Flask of Supreme Power", "Flask of Distilled Wisdom",
+                "Flask of Natural Aggression", "Flask of Natural Accuracy", "Flask of Natural Precision",
+                "Flask of Natural Swiftness", "Flask of Chromatic Resistance" } },
+    { key = "strength", label = "Strength elixir", for_ = { WARRIOR = true }, icon = 9206,
+      match = { "Grizzly", "Brute Force", "Giants", "Greater Strength", "Juju Power", "Rage of Ages" },
+      items = { "Elixir of the Grizzly", "Elixir of Brute Force", "Elixir of Giants", "Elixir of Greater Strength" } },
+    { key = "agility", label = "Agility elixir", for_ = MELEE, icon = 13452,
+      match = { "Mongoose", "Greater Agility", "Strike of the Scorpok", "Cunning" },
+      items = { "Elixir of the Mongoose", "Elixir of Greater Agility", "Elixir of Cunning" } },
+    { key = "attack", label = "Attack power", for_ = { WARRIOR = true, ROGUE = true }, icon = 12820,
+      match = { "Firewater", "Ferocity", "Juju Might" },
+      items = { "Distilled Firewater", "Winterfall Firewater", "Elixir of Ferocity" } },
+    { key = "spell", label = "Spell power elixir", for_ = CASTER, icon = 13454,
+      match = { "Arcane Elixir" },
+      items = { "Greater Arcane Elixir", "Arcane Elixir", "Lesser Arcane Elixir" } },
+    { key = "school", label = "Second caster elixir", for_ = CASTER, icon = 9264,
+      match = { "Shadow Power", "Firepower", "Fire Power", "Frost Power", "Nature Power", "the Owl" },
+      items = { "Elixir of Shadow Power", "Elixir of Greater Firepower", "Elixir of Frost Power",
+                "Elixir of Nature Power", "Elixir of the Owl" } },
+    { key = "healing", label = "Healing elixir", for_ = HEALER, icon = "Interface\\Icons\\INV_Potion_76",
+      match = { "Cleric", "Holy Power" },
+      items = { "Greater Cleric's Elixir", "Elixir of Holy Power" } },
+    { key = "mana", label = "Mana elixir", for_ = HEALER, icon = 20007,
+      match = { "Mageblood", "Mana Regeneration", "Sages", "the Whale" },
+      items = { "Greater Mageblood Elixir", "Mageblood Potion", "Elixir of Sages", "Elixir of the Sages", "Elixir of the Whale" } },
+    { key = "tank", label = "Tank elixir", for_ = {}, icon = 13445,
+      match = { "Phalanx", "Greater Armor", "Greater Defense", "Superior Defense", "Troll's Blood",
+                "Greater Fortitude", "Health II" },
+      exact = { "Regeneration" },
+      items = { "Elixir of the Phalanx", "Elixir of Superior Defense", "Elixir of Greater Defense",
+                "Major Troll's Blood Elixir", "Elixir of Greater Fortitude", "Elixir of Fortitude" } },
+    { key = "food", label = "Food", for_ = ALL, icon = "Interface\\Icons\\INV_Misc_Food_14",
+      match = { "Well Fed" } },
+    -- a sharpening stone, weightstone or oil on each weapon (rogues and shamans use those
+    -- slots for poisons and imbues, already covered by their own reminders). The off hand
+    -- only counts when you hold a weapon there, not a shield or an off-hand item.
+    { key = "weapon", label = "Main-hand stone or oil", weaponItem = "main", icon = 12404, casterIcon = 20749,
+      for_ = { WARRIOR = true, PALADIN = true, PRIEST = true, MAGE = true, WARLOCK = true, DRUID = true },
+      items = { "Elemental Sharpening Stone", "Dense Sharpening Stone", "Dense Weightstone",
+                "Brilliant Wizard Oil", "Brilliant Mana Oil", "Wizard Oil", "Lesser Mana Oil" } },
+    { key = "weaponOff", label = "Off-hand stone", weaponItem = "off", icon = 12404,
+      for_ = { WARRIOR = true },
+      items = { "Elemental Sharpening Stone", "Dense Sharpening Stone", "Dense Weightstone" } },
+}

@@ -1894,7 +1894,10 @@ if addonName == "BattleShoutReminder" then
     local function clicks()
         local out = {}
         for i, b in ipairs(ns.clickButtons) do
-            if b._shown then out[#out + 1] = i .. ":" .. tostring(b._attr and b._attr.type) .. "=" .. tostring(b._attr and b._attr[b._attr.type]) end
+            if b._shown then
+                local t = b._attr and b._attr.type
+                out[#out + 1] = i .. ":" .. tostring(t) .. "=" .. tostring(b._attr and b._attr[t == "macro" and "macrotext" or t])
+            end
         end
         return #out > 0 and table.concat(out, " ") or "(no buttons)"
     end
@@ -1989,6 +1992,132 @@ if addonName == "BattleShoutReminder" then
     print("  rogue, no poisons:", kinds(), " ", clicks())
     assert(not clicks():find("Poison"))
     GetWeaponEnchantInfo = nil
+
+    -- 2.4: raid consumables (Forever's raids open 9 Dec)
+    print("Buff Notice 2.4: raid consumables")
+    UnitClass = function() return "Warrior", "WARRIOR" end
+    IsPlayerSpell = function(id) return id == 6673 end
+    SPELLS = { [6673] = "Battle Shout" }
+    UnitLevel = function() return 60 end
+    for k in pairs(AURAS) do AURAS[k] = nil end
+    AURAS["player:Battle Shout"] = { expirationTime = now + 100, duration = 120 }
+    local auraList = {}
+    C_UnitAuras.GetAuraDataByIndex = function(_, i) return auraList[i] end
+    local function buffsUp(t)
+        auraList = {}
+        for name, left in pairs(t) do auraList[#auraList + 1] = { name = name, expirationTime = now + left } end
+    end
+    local BAGS = {}
+    local ITEMSPELL = {}
+    C_Item = { GetItemCount = function(n) return BAGS[n] or 0 end,
+               GetItemSpell = function(n) return ITEMSPELL[n] end,
+               GetItemIconByID = function(id) return "icon:" .. id end,
+               GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, 2 end }
+    local mainEnchant, offEnchant = false, false
+    GetWeaponEnchantInfo = function()
+        return mainEnchant and true or false, mainEnchant or 0, 0, 0, offEnchant and true or false, offEnchant or 0, 0, 0
+    end
+    local offhand = 12345 -- a weapon in the off hand
+    GetInventoryItemID = function(_, slot) if slot == 17 then return offhand end return 100 end
+    local where = "raid"
+    IsInInstance = function() return where ~= "none", where end
+    local fighting = false
+    UnitAffectingCombat = function() return fighting end
+    local function keys()
+        local out = {}
+        for _, sh in ipairs(ns.lastShows or {}) do
+            if sh.b.raid then out[#out + 1] = sh.b.key:gsub("^rc_", "") .. (sh.kind == "expiring" and ("(" .. math.floor(sh.remaining / 60) .. "m)") or "") end
+        end
+        return table.concat(out, " ")
+    end
+    db.raidConsumes, db.raidDungeons, db.consumables = true, false, true
+    db.rc = {}
+    ns.Rebuild()
+    -- flask and food up, nothing else
+    buffsUp({ ["Flask of the Titans"] = 5000, ["Well Fed"] = 3000 })
+    ns.Update()
+    print("  warrior in a raid, flask and food up:", keys())
+    assert(keys() == "strength agility attack weapon weaponOff", "a warrior's suggested set, minus what's up")
+    -- the old dungeon food/flask reminder doesn't double up in a raid
+    for _, sh in ipairs(ns.lastShows) do assert(sh.b.key ~= "food" and sh.b.key ~= "flask", "no old food/flask icons in a raid") end
+    -- one click: carried items, a stone goes on the right hand
+    BAGS["Elixir of the Grizzly"] = 2
+    BAGS["Elemental Sharpening Stone"] = 4
+    ns.Update()
+    print("  clicks:", clicks())
+    assert(clicks():find("item=Elixir of the Grizzly", 1, true))
+    assert(clicks():find("/use Elemental Sharpening Stone\n/use 16", 1, true) and clicks():find("/use Elemental Sharpening Stone\n/use 17", 1, true),
+        "stone on each hand")
+    assert(not clicks():find("Mongoose"), "nothing to click for what you don't carry")
+    -- a shield in the off hand: no off-hand stone
+    offhand = nil
+    ns.Update()
+    print("  shield in the off hand:", keys())
+    assert(not keys():find("weaponOff"))
+    offhand = 12345
+    -- stones on, elixirs up; the Forever firewater's buff is learned from the bag
+    mainEnchant, offEnchant = 1800000, 1800000
+    BAGS["Distilled Firewater"] = 1
+    ITEMSPELL["Distilled Firewater"] = "Liquid Courage"
+    buffsUp({ ["Flask of the Titans"] = 5000, ["Well Fed"] = 3000, ["Elixir of the Grizzly"] = 1700,
+              ["Elixir of the Mongoose"] = 1700, ["Liquid Courage"] = 1700 })
+    ns.LearnItemBuffs()
+    ns.Update()
+    print("  everything up (firewater's buff learned from the bag):", "'" .. keys() .. "'")
+    assert(keys() == "", "all covered")
+    -- under 5 minutes left: a warning with minutes on it
+    buffsUp({ ["Flask of the Titans"] = 250, ["Well Fed"] = 3000, ["Elixir of the Grizzly"] = 1700,
+              ["Elixir of the Mongoose"] = 1700, ["Liquid Courage"] = 1700 })
+    mainEnchant = 200000
+    ns.Update()
+    print("  flask at 4m10s, main-hand stone at 3m20s:", keys())
+    assert(keys() == "flask(4m) weapon(3m)")
+    db.consumeWarn = 120
+    ns.Update()
+    assert(keys() == "", "the warning time is a setting")
+    db.consumeWarn = 300
+    -- your own choices: no attack power slot, add the tank elixir
+    db.rc.WARRIOR = { rc_attack = false, rc_tank = true }
+    buffsUp({ ["Flask of the Titans"] = 5000 })
+    mainEnchant, offEnchant = false, false
+    ns.Update()
+    print("  attack power off, tank elixir on:", keys())
+    assert(not keys():find("attack") and keys():find("tank"))
+    -- "Regeneration" (Major Troll's Blood) is matched exactly, not by Mana Regeneration
+    buffsUp({ ["Flask of the Titans"] = 5000, ["Mana Regeneration"] = 3000 })
+    ns.Update()
+    assert(keys():find("tank"), "Mana Regeneration isn't a tank elixir")
+    buffsUp({ ["Flask of the Titans"] = 5000, ["Regeneration"] = 3000 })
+    ns.Update()
+    assert(not keys():find("tank"), "Regeneration is")
+    db.rc = {}
+    -- in combat: nothing (buffs can't be read)
+    fighting = true; ns.Update()
+    print("  in combat:", "'" .. keys() .. "'")
+    assert(keys() == "")
+    fighting = false
+    -- dungeons only if asked
+    where = "party"; ns.Update()
+    print("  dungeon:", "'" .. keys() .. "'")
+    assert(keys() == "")
+    db.raidDungeons = true; ns.Update()
+    assert(keys() ~= "", "dungeons when turned on")
+    db.raidDungeons = false
+    -- a mage: caster set, oil icon
+    UnitClass = function() return "Mage", "MAGE" end
+    IsPlayerSpell = function() return false end
+    where = "raid"
+    ns.Rebuild(); ns.Update()
+    print("  mage in a raid:", keys())
+    assert(keys() == "spell school food weapon", "flask still up from before")
+    for _, c in ipairs(ns.RAID_CONSUMES) do
+        if c.key == "rc_weapon" then assert(c.icon == "icon:20749", "wizard oil icon for casters") end
+    end
+    -- off by default in nobody's way: turned off entirely
+    db.raidConsumes = false; ns.Update()
+    assert(keys() == "")
+    db.raidConsumes, db.consumables = true, false
+    IsInInstance, GetInventoryItemID, GetWeaponEnchantInfo = nil, nil, nil
     ns.AfterDraw = afterDraw
     UnitClass, IsPlayerSpell, C_UnitAuras, C_Secrets, UnitLevel, C_Item, UnitAffectingCombat, InCombatLockdown, GetTime, UnitExists, IsResting =
         old[1], old[2], old[3], old[4], old[5], old[6], old[7], old[8], old[9], old[10], old[11]

@@ -45,6 +45,15 @@ ns.KnowsSpellName = KnowsName
 local function ActionFor(s)
     local b = s.b
     if not b or s.kind == "party" then return nil end
+    if b.raid then
+        local item = ns.CarriedItem and ns.CarriedItem(b)
+        if not item then return nil end
+        -- a stone or oil goes on the main-hand weapon
+        if b.weaponItem then
+            return "macro", "/use " .. item .. "\n/use " .. (b.weaponItem == "off" and 17 or 16)
+        end
+        return "item", item
+    end
     if b.levelling or b.consumable then
         if b.itemName then return "item", b.itemName end
         return nil
@@ -85,8 +94,14 @@ local function Button(i)
     b:SetScript("OnEnter", function(self)
         if not GameTooltip or not self.what then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(self.what)
-        GameTooltip:AddLine(self.kind == "item" and "Click to use it" or "Click to cast it", 0.6, 0.8, 1)
+        if self.kind == "macro" then
+            GameTooltip:SetText(self.what:match("^/use ([^\n]+)") or self.what)
+            GameTooltip:AddLine(self.what:find("/use 17", 1, true) and "Click to put it on your off-hand weapon"
+                or "Click to put it on your main-hand weapon", 0.6, 0.8, 1)
+        else
+            GameTooltip:SetText(self.what)
+            GameTooltip:AddLine(self.kind == "item" and "Click to use it" or "Click to cast it", 0.6, 0.8, 1)
+        end
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -125,8 +140,8 @@ function ns.AfterDraw(shows, icons)
         if btn then
             if kind and what and Place(btn, icons[i]) then
                 btn:SetAttribute("type", kind)
-                btn:SetAttribute(kind, what)
-                btn:SetAttribute(kind == "spell" and "item" or "spell", nil)
+                for _, k in ipairs({ "spell", "item", "macrotext" }) do btn:SetAttribute(k, nil) end
+                btn:SetAttribute(kind == "macro" and "macrotext" or kind, what)
                 btn:SetAttribute("unit", kind == "spell" and "player" or nil)
                 btn:SetAttribute("wanted", true)
                 btn.kind, btn.what = kind, what
