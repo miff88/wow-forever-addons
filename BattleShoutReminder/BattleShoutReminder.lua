@@ -28,6 +28,7 @@ local defaults = {
     raidDungeons = false, -- the same in dungeons
     rc        = {},    -- [class] = { [slot key] = true/false } to change a class's suggested set
     consumeWarn = 300, -- raid consumables: warn with this many seconds left
+    raidExtras = false, -- also Juju Power, Juju Might and R.O.I.D.S.
     levelling = true,  -- under max level: Well Fed and the Cozy Sleeping Bag's Well Rested (XP buffs)
     click     = true,  -- click an icon to cast the buff (out of combat; Click.lua)
     lastCast  = {},    -- [key] = the version of a buff you last had (Mage Armor, Aspect of the Hawk...)
@@ -250,6 +251,7 @@ local CASTER_WEAPON = { MAGE = true, WARLOCK = true, PRIEST = true }
 
 -- is this slot on for your class: your choice, or the suggested set
 local function RaidOn(c)
+    if c.extra and not db.raidExtras then return false end
     local mine = db.rc[playerClass]
     if mine and mine[c.key] ~= nil then return mine[c.key] end
     return c.for_[playerClass] == true
@@ -803,6 +805,7 @@ function ns.BuildOptions()
     controls[#controls + 1] = { type = "header", label = "Raid consumables" }
     controls[#controls + 1] = { type = "check", key = "raidConsumes", label = "In raids, show the consumables I'm missing (out of combat). Click one to use it" }
     controls[#controls + 1] = { type = "check", key = "raidDungeons", label = "In dungeons too" }
+    controls[#controls + 1] = { type = "check", key = "raidExtras", label = "Also track Juju Power, Juju Might and R.O.I.D.S." }
     for _, c in ipairs(ns.RAID_CONSUMES) do
         local suggested = c.for_[playerClass] and "  |cff4cd964(suggested for you)|r" or ""
         local items = c.items and ("  |cff999999" .. table.concat(c.items, ", ", 1, math.min(3, #c.items)) .. (#c.items > 3 and "..." or "") .. "|r") or ""
@@ -864,6 +867,7 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.4.1", "Optional: also track Juju Power, Juju Might and R.O.I.D.S. (turn it on under Raid consumables). A click uses a Juju on you, whatever you're targeting" },
             { "2.4.0", "Raid consumables: in raids, an icon for each consumable your class uses that you're missing or that has under 5 minutes left (flask, the elixir for each stat, food, a stone or oil on each weapon), out of combat. Click one to use it from your bags",
                        "Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs (Grizzly, Phalanx, Greater Cleric's, Greater Mageblood, Nature Power, the Owl, the Natural flasks). Pick your own under Raid consumables. Dungeons too if you like" },
             { "2.3.2", "Just the icons if you like: turn off \"Show the buff's name under each icon\" (thanks Blesito)",

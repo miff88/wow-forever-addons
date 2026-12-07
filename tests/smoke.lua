@@ -2091,6 +2091,31 @@ if addonName == "BattleShoutReminder" then
     ns.Update()
     assert(not keys():find("tank"), "Regeneration is")
     db.rc = {}
+    -- 2.4.1: Juju and R.O.I.D.S., only when asked for
+    buffsUp({ ["Flask of the Titans"] = 5000, ["Well Fed"] = 3000, ["Elixir of the Grizzly"] = 1700,
+              ["Elixir of the Mongoose"] = 1700, ["Liquid Courage"] = 1700 })
+    mainEnchant, offEnchant = 1800000, 1800000
+    ns.Update()
+    print("  Juju and R.O.I.D.S. off:", "'" .. keys() .. "'")
+    assert(keys() == "")
+    db.raidExtras = true
+    BAGS["Juju Power"] = 3
+    ns.Update()
+    print("  turned on:", keys(), " ", clicks())
+    assert(keys() == "jujupower jujumight roids")
+    assert(clicks():find("macro=/use [@player] Juju Power", 1, true), "a Juju is used on yourself")
+    buffsUp({ ["Flask of the Titans"] = 5000, ["Well Fed"] = 3000, ["Elixir of the Grizzly"] = 1700,
+              ["Elixir of the Mongoose"] = 1700, ["Liquid Courage"] = 1700, ["Juju Power"] = 1700,
+              ["Juju Might"] = 1700, ["Rage of Ages"] = 3000 })
+    ns.Update()
+    assert(keys() == "", "all three up")
+    db.rc.WARRIOR = { rc_roids = false }
+    buffsUp({ ["Flask of the Titans"] = 5000 })
+    mainEnchant, offEnchant = false, false
+    ns.Update()
+    print("  R.O.I.D.S. turned off for warriors:", keys())
+    assert(not keys():find("roids") and keys():find("jujupower"))
+    db.rc, db.raidExtras = {}, false
     -- in combat: nothing (buffs can't be read)
     fighting = true; ns.Update()
     print("  in combat:", "'" .. keys() .. "'")

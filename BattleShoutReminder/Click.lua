@@ -52,6 +52,8 @@ local function ActionFor(s)
         if b.weaponItem then
             return "macro", "/use " .. item .. "\n/use " .. (b.weaponItem == "off" and 17 or 16)
         end
+        -- a Juju goes on your target: use it on yourself
+        if b.onSelf then return "macro", "/use [@player] " .. item end
         return "item", item
     end
     if b.levelling or b.consumable then
@@ -95,8 +97,10 @@ local function Button(i)
         if not GameTooltip or not self.what then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         if self.kind == "macro" then
-            GameTooltip:SetText(self.what:match("^/use ([^\n]+)") or self.what)
-            GameTooltip:AddLine(self.what:find("/use 17", 1, true) and "Click to put it on your off-hand weapon"
+            local onSelf = self.what:match("^/use %[@player%] (.+)$")
+            GameTooltip:SetText(onSelf or self.what:match("^/use ([^\n]+)") or self.what)
+            GameTooltip:AddLine(onSelf and "Click to use it on yourself"
+                or self.what:find("/use 17", 1, true) and "Click to put it on your off-hand weapon"
                 or "Click to put it on your main-hand weapon", 0.6, 0.8, 1)
         else
             GameTooltip:SetText(self.what)

@@ -2,6 +2,9 @@
 
 ## 2026-12-07
 
+Buff Notice 2.4.1
+- Optional: also track Juju Power, Juju Might and R.O.I.D.S. (turn it on under Raid consumables). Each has its own icon on top of the elixirs, and a click uses a Juju on you, whatever you're targeting.
+
 Buff Notice 2.4.0
 - Raid consumables. In raids, an icon for each consumable your class uses that you're missing or that has under 5 minutes left: flask, the elixir for each stat, food, and a stone or oil on each weapon (the off hand only when you hold a weapon there). Out of combat, since Forever hides buffs in combat.
 - Click one to use it from your bags. A stone or oil goes straight onto the right weapon.

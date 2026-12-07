@@ -145,7 +145,7 @@ Formerly Battle Shout Notice. Shows an icon when a buff your class keeps up is m
 
 - Red and pulsing: missing. Gold with seconds: running out (10 seconds for short buffs, 60 for long ones, both adjustable).
 - Blue with a number: that many party or raid members nearby are missing your group buff (Intellect and Spirit skip warriors and rogues).
-- **Raid consumables:** in raids, an icon for each consumable your class uses that you're missing, or that has under 5 minutes left: flask, the elixir for each stat, food, and a stone or oil on each weapon (the off hand only when it's a weapon). Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs; pick your own on the settings page, and turn it on for dungeons too if you like. Out of combat only, since Forever hides buffs in combat.
+- **Raid consumables:** in raids, an icon for each consumable your class uses that you're missing, or that has under 5 minutes left: flask, the elixir for each stat, food, and a stone or oil on each weapon (the off hand only when it's a weapon). Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs; pick your own on the settings page, and turn it on for dungeons too if you like. Juju Power, Juju Might and R.O.I.D.S. can be tracked too (off unless you turn them on). Out of combat only, since Forever hides buffs in combat.
 - Click a consumable's icon to use it from your bags (a stone or oil goes straight onto the right weapon).
 - Optional food and flask/elixir reminder in dungeons.
 - Click an icon to cast the missing buff, out of combat (the game doesn't allow it in combat).

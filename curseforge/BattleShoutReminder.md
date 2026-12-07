@@ -30,6 +30,7 @@ Made for **World of Warcraft: Forever**. Every class.
 - **One click to use it:** click a consumable's icon to use it from your bags. A stone or oil goes straight onto the right weapon.
 - Each class gets a suggested set from the WoW Forever raid guides, including Forever's new elixirs (Grizzly, Phalanx, Greater Cleric's, Greater Mageblood, Nature Power, the Owl, Sages) and the Natural flasks. One slot per stat, since two elixirs for the same stat don't add up on Forever.
 - Pick which ones to track, set the warning time, and turn it on for dungeons too if you like.
+- Optional: Juju Power, Juju Might and R.O.I.D.S. too. A click uses a Juju on you, whatever you're targeting.
 - Checked out of combat, since Forever hides buffs in combat.
 
 ### Food and flasks in dungeons

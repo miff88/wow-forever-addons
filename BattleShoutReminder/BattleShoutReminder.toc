@@ -2,7 +2,7 @@
 ## Title: |cff33ccffBuff|r Notice
 ## Notes: Reminds you when your class buffs, poisons, weapon imbues or raid consumables are missing or running out. In raids it shows the flask, elixirs, food and weapon stones or oils your class uses that you're missing; click any icon to cast the buff or use the consumable. Counts party members missing your group buffs, levelling XP buff reminders, and the Argent Dawn trinket in Scholomance and Stratholme. Every class.
 ## Author: Mitch Brindle
-## Version: 2.4.0
+## Version: 2.4.1
 ## IconTexture: Interface\Icons\Spell_Holy_WordFortitude
 ## Category: Combat
 ## X-Website: https://github.com/miff88/wow-forever-addons
