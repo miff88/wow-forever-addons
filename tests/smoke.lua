@@ -1388,6 +1388,93 @@ if addonName == "MageServices" then
     ns.db.idleBar = false
     GetTime = oldTime; IsPlayerSpell, C_SpellBook, GetChannelList = nil, nil, nil; ns.SpellsChanged()
 end
+
+-- Mage Services 2.3.2: adverts, other mages and Dalaran (pektics on CurseForge)
+if addonName == "MageServices" then
+    print("Mage Services 2.3.2: who counts as a customer")
+    local db = MageServicesDB
+    local opts = { ports = true, water = true, faction = "Horde", custom = {}, excludes = {} }
+    local function kind(line)
+        local info, why = ns.Classify(line, opts)
+        return info and (info.kind .. (info.dest and (":" .. info.dest) or "")) or ("skip" .. (why and (":" .. why) or ""))
+    end
+    local cases = {
+        -- adverts: skipped
+        { "Mage here, ports to UC Org TB, tips appreciated", "skip:advert" },
+        { "Mage here! Any port, PST", "skip:advert" },
+        { "Enchanter LF customers, can do crusader, and need port? whisper", "skip:advert" },
+        { "Enchanting: fiery and crusader, anyone need? also have water", "skip:advert" },
+        { "Free ports to Org, mage LF work", "skip:advert" },
+        { "Mage services: portals and water, whisper me", "skip:advert" },
+        { "Ports to Org UC TB, whisper me any time", "skip:advert" },
+        { "porting to all cities, tips welcome", "skip:advert" },
+        { "WTS portals to all cities 5s", "skip:advert" },
+        -- places you can't portal to: skipped
+        { "LF port to Dalaran", "skip:elsewhere" },
+        { "anyone port dal pls", "skip:elsewhere" },
+        { "need a portal to shattrath", "skip:elsewhere" },
+        { "lf mage port to theramore?", "skip:elsewhere" },
+        -- real customers: still requests
+        { "LF port to UC pls", "port:Undercity" },
+        { "any mage here? need port to org", "port:Orgrimmar" },
+        { "LF mage services, port to TB", "port:Thunder Bluff" },
+        { "anyone free to port me to UC? will tip", "port:Undercity" },
+        { "WTB port to UC or TB", "port:Undercity" },
+        { "LF port from Dalaran to Org", "port:Orgrimmar" },
+        { "anyone port to UC or dal?", "port:Undercity" },
+        { "WTB mage water x40", "water" },
+        { "LF port", "port" },
+    }
+    local bad = 0
+    for _, c in ipairs(cases) do
+        local got = kind(c[1])
+        if got ~= c[2] then bad = bad + 1; print("  WRONG:", c[1], "->", got, "expected", c[2]) end
+    end
+    print(("  %d lines, %d as expected"):format(#cases, #cases - bad))
+    assert(bad == 0, "classification")
+    -- turned off: adverts and far places come back as requests
+    opts.ignoreAds, opts.ignoreElsewhere = false, false
+    print("  checks off:", kind("Mage here, ports to UC Org TB, tips appreciated"), kind("LF port to Dalaran"))
+    assert(kind("LF port to Dalaran") == "port" and kind("Mage here, ports to UC Org TB, tips appreciated"):find("^port"))
+    opts.ignoreAds, opts.ignoreElsewhere = nil, nil
+
+    -- through the chat path: an advertiser's later lines are skipped for 20 minutes, mages always
+    local oldInfo, oldTime, oldAuto, oldInvite = GetPlayerInfoByGUID, GetTime, db.autoInvite, C_PartyInfo and C_PartyInfo.InviteUnit
+    local invited = {}
+    if C_PartyInfo then C_PartyInfo.InviteUnit = function(n) invited[#invited + 1] = n end end
+    InviteUnit = function(n) invited[#invited + 1] = n end
+    local now = 5000
+    GetTime = function() return now end
+    GetPlayerInfoByGUID = function(guid) if guid == "Player-1-MAGE" then return "Mage", "MAGE" end return "Warrior", "WARRIOR" end
+    db.autoInvite = true
+    db.chTrade = true
+    wipe(ns.requests)
+    local function has(name) for _, r in ipairs(ns.requests) do if r.display == name or r.first == name then return true end end return false end
+    ns.HandleChat("Enchanter here, LF customers, crusader and mongoose", "Enchy-Realm", "other", false, nil, "Player-1-WARR")
+    ns.HandleChat("anyone need a port to UC? inv me", "Enchy-Realm", "other", false, nil, "Player-1-WARR")
+    print("  enchanter's advert then a port line:", has("Enchy"), " invited:", #invited)
+    assert(not has("Enchy") and #invited == 0, "an advertiser's next line is skipped")
+    now = now + 21 * 60
+    ns.HandleChat("LF port to UC pls", "Enchy-Realm", "other", false, nil, "Player-1-WARR")
+    print("  21 minutes later, asking:", has("Enchy"))
+    assert(has("Enchy"), "the memory runs out")
+    ns.HandleChat("LF port to UC", "Frosty-Realm", "other", false, nil, "Player-1-MAGE")
+    print("  another mage's line:", has("Frosty"))
+    assert(not has("Frosty"), "other mages are skipped")
+    db.ignoreMages = false
+    ns.HandleChat("LF port to UC", "Frosty-Realm", "other", false, nil, "Player-1-MAGE")
+    print("  with Skip other mages off:", has("Frosty"))
+    assert(has("Frosty"))
+    db.ignoreMages = true
+    ns.HandleChat("LF port to Dalaran pls", "Dally-Realm", "other", false, nil, "Player-1-WARR")
+    print("  Dalaran request:", has("Dally"), " invited:", table.concat(invited, ", "))
+    assert(not has("Dally"))
+    for _, n in ipairs(invited) do assert(not n:find("Dally") and not n:find("Frosty-Realm") or n:find("Frosty"), "no invite for skipped lines") end
+    wipe(ns.requests); wipe(ns.advertisers)
+    GetPlayerInfoByGUID, GetTime, db.autoInvite = oldInfo, oldTime, oldAuto
+    if C_PartyInfo then C_PartyInfo.InviteUnit = oldInvite end
+    InviteUnit = nil
+end
 if addonName == "TargetArrow" then
     local db = TargetArrowDB
     local function arrows()

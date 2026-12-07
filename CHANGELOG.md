@@ -2,6 +2,11 @@
 
 ## 2026-12-07
 
+Mage Services 2.3.2
+- Fewer wrong requests (thanks pektics). Other people's adverts are skipped even without "WTS": "mage here", "LF customers", "tips appreciated", "free ports", enchanters, and lines listing every city. That person's other lines are skipped for 20 minutes too, so an advertiser isn't auto-invited a minute later. Other mages are skipped as well.
+- Portal requests for places a mage can't portal to (Dalaran, Shattrath, Exodar, Silvermoon, Theramore, Stonard) are skipped. A request that also names a city you can port to still counts.
+- All three can be turned off under Who counts as a customer on the settings page.
+
 Proc City 2.3.3
 - Spearing Strike in dungeons, take two. Once you're fighting, the game hides a mob's type, name and ID from addons, so it has to be learned before the pull: Proc City now checks every nameplate on screen once a second while you're out of combat, keeps your target's type through the pull until you change target, and finds your target's nameplate more ways.
 - `/proc debug` counts how many types the game showed out of combat and hid in combat where you are.

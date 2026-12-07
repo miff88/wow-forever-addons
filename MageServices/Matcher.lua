@@ -18,6 +18,28 @@ local SELL_WORDS  = { "wts", "selling", "sell", "offering", "lfw" }
 -- "water" used for something other than drinks
 local NOT_DRINK   = { "walking", "breathing", "elemental", "elementals", "totem" }
 
+-- Adverts that don't say "WTS" or "selling": other mages, enchanters and the like
+-- offering their services. Each is a run of words next to each other.
+local AD_RUNS = {
+    { "mage", "here" }, { "lf", "customers" }, { "lf", "customer" }, { "lf", "clients" },
+    { "lf", "work" }, { "lf", "job" }, { "lf", "jobs" }, { "for", "hire" }, { "taking", "orders" },
+    { "tips", "appreciated" }, { "tips", "welcome" }, { "tips", "accepted" }, { "tip", "appreciated" },
+    { "free", "port" }, { "free", "ports" }, { "free", "portal" }, { "free", "portals" },
+    { "free", "water" }, { "free", "food" }, { "all", "cities" }, { "all", "capitals" },
+    { "mage", "service" }, { "mage", "services" }, { "portal", "service" }, { "portal", "services" },
+    { "port", "service" }, { "port", "services" },
+}
+-- words a customer uses: with these, "mage services" is someone asking for them
+local BUYING = { wtb = true, lf = true, lfm = true, need = true, needs = true, buying = true, buy = true }
+-- "any mage here?" is a customer: these before "mage here" make it a question
+local ASKING_BEFORE = { any = true, anyone = true, a = true, is = true, some = true, someone = true }
+-- an enchanter (or other crafter) advertising, not someone after a portal or water
+local CRAFT_WORDS = { enchanter = true, enchanting = true, enchants = true, enchant = true, ench = true }
+
+-- Places a mage can't portal to on WoW Forever: a request for one of these is skipped
+local ELSEWHERE = { "dalaran", "dala", "dal", "dalar", "shattrath", "shatt", "shat", "exodar", "exo",
+                    "silvermoon", "theramore", "stonard" }
+
 -- Destinations. Short aliases match exactly; longer ones allow one typo.
 -- strict = only counts straight after "to", "port" or "portal" (for "if", a common word).
 ns.DESTINATIONS = {
@@ -126,6 +148,31 @@ local function HasAny(tokens, list)
     return false
 end
 
+-- Someone offering a service rather than asking for one
+local function IsAdvert(tokens)
+    local buying = false
+    for _, t in ipairs(tokens) do if BUYING[t] then buying = true break end end
+    for i = 1, #tokens - 1 do
+        local a, b = tokens[i], tokens[i + 1]
+        for _, run in ipairs(AD_RUNS) do
+            if a == run[1] and b == run[2] then
+                if run[1] == "mage" and run[2] == "here" then
+                    if not ASKING_BEFORE[tokens[i - 1] or ""] then return true end
+                elseif b == "service" or b == "services" then
+                    if not buying then return true end
+                else
+                    return true
+                end
+            end
+        end
+    end
+    for _, t in ipairs(tokens) do
+        if CRAFT_WORDS[t] then return true end
+    end
+    return false
+end
+ns.IsAdvert = IsAdvert
+
 -- Every word of the phrase appears somewhere in the message (order doesn't matter).
 local function PhraseMatch(tokens, phrase)
     local any = false
@@ -206,6 +253,8 @@ end
 ---------------------------------------------------------------------------
 -- Classify a chat line
 -- returns nil, or { kind = "port"|"water"|"custom", dest = name|nil, icon = path, label = text }
+-- When a line is skipped for a reason worth knowing, the second value says which:
+-- "advert" (someone offering a service) or "elsewhere" (a portal you can't make).
 ---------------------------------------------------------------------------
 function ns.Classify(msg, opts)
     if type(msg) ~= "string" or msg == "" then return nil end
@@ -224,7 +273,8 @@ function ns.Classify(msg, opts)
         end
     end
 
-    if HasAny(tokens, SELL_WORDS) then return nil end
+    if HasAny(tokens, SELL_WORDS) then return nil, "advert" end
+    if opts.ignoreAds ~= false and IsAdvert(tokens) then return nil, "advert" end
 
     local asking = HasAny(tokens, ASK_WORDS) or msg:find("%?") ~= nil
 
@@ -239,6 +289,21 @@ function ns.Classify(msg, opts)
             end
         end
         local d = FindDestination(rest, opts.faction, opts.allFactions)
+        if not d and opts.ignoreElsewhere ~= false and HasAny(rest, ELSEWHERE) then
+            return nil, "elsewhere" -- Dalaran and the like: no portal for it
+        end
+        -- listing three or more cities is an advert ("ports to Org, UC and TB")
+        if opts.ignoreAds ~= false then
+            local cities = 0
+            for _, f in ipairs({ "Horde", "Alliance" }) do
+                for _, dd in ipairs(ns.DESTINATIONS[f]) do
+                    for _, alias in ipairs(dd.aliases) do
+                        if AliasMatch(rest, alias) then cities = cities + 1 break end
+                    end
+                end
+            end
+            if cities >= 3 then return nil, "advert" end
+        end
         return {
             kind = "port",
             dest = d and d.name or nil,

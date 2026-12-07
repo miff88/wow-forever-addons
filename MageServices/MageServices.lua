@@ -36,6 +36,10 @@ local defaults = {
     soundFile = "alert.ogg", -- your own sound (soundKey "CUSTOM"), in Interface\\AddOns\\MageServices\\Sounds -- which game sound plays (see /ms sounds)
     flash  = true,        -- flash the WoW icon on the taskbar
     autoInvite = false,
+    -- who counts as a customer
+    ignoreAds = true,       -- other people's adverts ("mage here", "LF customers", enchanters)
+    ignoreMages = true,     -- other mages: they're offering, not asking
+    ignoreElsewhere = true, -- portals you can't make (Dalaran, Shattrath and so on)
     expire = 120,         -- seconds a request stays in the list
     -- location
     zone = "auto",        -- "auto" = the zone you're in, or a city name you pick
@@ -218,6 +222,7 @@ local function MatchOptions()
         ports = db.ports, water = db.water,
         faction = Faction(), allFactions = db.allFactions,
         custom = db.custom, excludes = db.excludes,
+        ignoreAds = db.ignoreAds, ignoreElsewhere = db.ignoreElsewhere,
     }
 end
 
@@ -1146,7 +1151,18 @@ end
 -- source: "say" (say/yell, so they're close), "local" (your zone's General or
 -- LocalDefense channel), or "other" (trade, whispers, guild: could be anywhere)
 local playerKey -- your own name key: it doesn't change, so it's worked out once
-function ns.HandleChat(msg, sender, source, whispered, heardIn)
+local advertisers = {} -- [name key] = when they last advertised: their other lines are skipped
+ns.advertisers = advertisers
+local AD_MEMORY = 20 * 60
+
+-- their class from the chat line's GUID, if the game says
+local function ClassOf(guid)
+    if type(guid) ~= "string" or IsSecret(guid) or guid == "" or not GetPlayerInfoByGUID then return nil end
+    local ok, _, class = pcall(GetPlayerInfoByGUID, guid)
+    if ok and type(class) == "string" and not IsSecret(class) then return class end
+end
+
+function ns.HandleChat(msg, sender, source, whispered, heardIn, guid)
     if not db then return end
     if ns.IsPaused() and not testMode then return end -- paused: not taking requests
     if IsSecret(msg) or IsSecret(sender) then return end -- inside instances: unreadable
@@ -1157,7 +1173,14 @@ function ns.HandleChat(msg, sender, source, whispered, heardIn)
     if key == playerKey then return end                          -- yourself
     if ns.InGroupWith(key) then return end                       -- already grouped
 
-    local info = ns.Classify(msg, MatchOptions())
+    -- another mage: offering, not asking (unless you've said otherwise)
+    if db.ignoreMages and not testMode and ClassOf(guid) == "MAGE" then return end
+    -- someone who's been advertising lately: their other lines aren't requests either
+    local adAt = advertisers[key]
+    if adAt and GetTime() - adAt < AD_MEMORY and db.ignoreAds then return end
+
+    local info, why = ns.Classify(msg, MatchOptions())
+    if why == "advert" then advertisers[key] = GetTime() end
     if info then AddRequest(sender, msg, info, source or "other", whispered, heardIn) end
 end
 
@@ -1286,7 +1309,7 @@ end
 SafeRegister("ADDON_LOADED")
 SafeRegister("PLAYER_LOGIN")
 
-ev:SetScript("OnEvent", function(_, event, arg1, arg2, _, arg4, _, _, _, _, arg9)
+ev:SetScript("OnEvent", function(_, event, arg1, arg2, _, arg4, _, _, _, _, arg9, _, _, arg12)
     local setting = CHANNEL_EVENTS[event]
     if setting then
         local whispered = event == "CHAT_MSG_WHISPER"
@@ -1294,7 +1317,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, _, arg4, _, _, _, _, arg9
             local source, heardIn = SOURCE[event], nil
             if not source then source, heardIn = ChannelSource(arg4, arg9) end
             if source == "say" or (source == "local" and not heardIn) then heardIn = ns.RealZone() end
-            ns.HandleChat(arg1, arg2, source, whispered, heardIn)
+            ns.HandleChat(arg1, arg2, source, whispered, heardIn, arg12)
         end
 
     elseif event == "WHO_LIST_UPDATE" then
@@ -1415,6 +1438,8 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.3.2", "Fewer wrong requests (thanks pektics): other people's adverts are skipped even without \"WTS\" (\"mage here\", \"LF customers\", \"tips appreciated\", enchanters, ports to every city), along with that person's other lines for 20 minutes, and so are other mages",
+                       "Portal requests for places you can't portal to (Dalaran, Shattrath, Exodar, Silvermoon, Theramore, Stonard) are skipped. All three can be turned off under Who counts as a customer" },
             { "2.3.1", "Clicking Trade again with the trade window open adds only stacks that aren't in it yet" },
             { "2.3.0", "Trade button on water requests: opens a trade with them and puts your conjured water (and food, if you like) in it",
                        "When a water customer opens a trade with you, their water goes in by itself. You still click Trade to finish" },
@@ -1505,6 +1530,10 @@ function ns.BuildOptions()
               preview = function(t) return (ns.SoundPath(t) or "") .. "  |cff999999(.ogg or .mp3; restart the game after adding a file)|r" end },
             { type = "check", key = "flash", label = "Flash the WoW icon on the taskbar" },
             { type = "check", key = "autoInvite", label = "Invite them automatically" },
+            { type = "header", label = "Who counts as a customer" },
+            { type = "check", key = "ignoreAds", label = "Skip other people's adverts (\"mage here\", \"LF customers\", enchanters, ports to every city), and their other lines for 20 minutes" },
+            { type = "check", key = "ignoreMages", label = "Skip other mages" },
+            { type = "check", key = "ignoreElsewhere", label = "Skip portals you can't make (Dalaran, Shattrath, Exodar, Silvermoon, Theramore, Stonard)" },
             { type = "header", label = "Advertise" },
             { type = "text", key = "adMsg", label = "Your advert", default = defaults.adMsg,
               preview = function(t) return ns.FillAd(t) end },

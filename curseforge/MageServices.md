@@ -9,7 +9,7 @@ Made for **World of Warcraft: Forever**. Works on any class, built for mages.
 ### Spots requests in chat
 - Picks up portal requests ("LF port to UC", "anyone port tb?", "need a portal to orgrimar") and food and water requests ("WTB mage water", "any mage for table?"), including linked Conjured items.
 - Loose matching: ignores case and punctuation, allows small typos, and knows city shorthand (Org, UC, TB, SW, IF, Darn).
-- Ignores other mages' adverts ("WTS portals"), "water walking" and other false alarms.
+- Ignores other people's adverts ("WTS portals", "mage here", "LF customers", enchanters, ports to every city) and that person's other lines for 20 minutes, other mages, portals you can't make (Dalaran, Shattrath and the like), "water walking" and other false alarms. Each can be turned off.
 - Add your own phrases (`/ms add lf summon`) and words to ignore (`/ms exclude ratchet`).
 
 ### Only the requests you can serve
