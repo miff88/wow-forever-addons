@@ -2,6 +2,10 @@
 
 ## 2026-12-07
 
+Buff Notice 2.3.2
+- Just the icons if you like: turn off "Show the buff's name under each icon" on the settings page (thanks Blesito).
+- The icons now sit under the game's windows (bags, character, map) instead of on top of them. "Draw the icons above the game's windows" puts them back on top.
+
 Mage Services 2.3.2
 - Fewer wrong requests (thanks pektics). Other people's adverts are skipped even without "WTS": "mage here", "LF customers", "tips appreciated", "free ports", enchanters, and lines listing every city. That person's other lines are skipped for 20 minutes too, so an advertiser isn't auto-invited a minute later. Other mages are skipped as well.
 - Portal requests for places a mage can't portal to (Dalaran, Shattrath, Exodar, Silvermoon, Theramore, Stonard) are skipped. A request that also names a city you can port to still counts.

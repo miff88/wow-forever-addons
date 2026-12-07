@@ -149,6 +149,7 @@ Formerly Battle Shout Notice. Shows an icon when a buff your class keeps up is m
 - Click an icon to cast the missing buff, out of combat (the game doesn't allow it in combat).
 - While levelling: reminders for Well Fed and the Cozy Sleeping Bag's Well Rested, if you carry the food or the bag.
 - Argent Dawn trinket: entering Scholomance or Stratholme without your Argent Dawn Commission, Seal of the Dawn or Rune of the Dawn on, a box reminds you, with a button to put it on; entering any other dungeon or raid with one still on, a box offers to put your old trinket back. Both can be dismissed and show once a visit.
+- Names under the icons, or just the icons. The icons sit under the game's windows (bags, character, map) unless you ask for them on top.
 - Quiet in cities and inns. Forever hides buffs from addons in combat, so it checks them out of combat and times them from your own casts in between.
 - `/bsn unlock`, `/bsn lock` move the icons, `/bsn test`, `/bsn list` the buffs it watches, `/bsn time <n>`, `/bsn size <n>`, `/bsn sound`, `/bsn reset`, `/bsn argent` (test the trinket box, `/bsn argent on|off`)
 

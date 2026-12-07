@@ -71,7 +71,7 @@ local function Button(i)
         "SecureActionButtonTemplate, SecureHandlerStateTemplate")
     if not ok or not b then return nil end
     b:RegisterForClicks("AnyUp", "AnyDown")
-    b:SetFrameStrata("HIGH")
+    b:SetFrameStrata(ns.Strata and ns.Strata() or "LOW")
     b:SetFrameLevel(50)
     b:Hide()
     -- hide in combat (secure code, so it works while the game locks things down), and
@@ -101,6 +101,9 @@ local function Place(btn, icon)
     local s = icon:GetEffectiveScale() / UIParent:GetEffectiveScale()
     btn:ClearAllPoints()
     btn:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * s, y * s)
+    -- same layer as the icons, so a window covering them covers the button too
+    local strata = ns.Strata and ns.Strata() or "LOW"
+    if btn:GetFrameStrata() ~= strata then btn:SetFrameStrata(strata); btn:SetFrameLevel(50) end
     btn:SetSize(w * s, h * s)
     return true
 end

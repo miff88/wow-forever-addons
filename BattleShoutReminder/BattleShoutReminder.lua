@@ -19,6 +19,8 @@ local defaults = {
     threshold = 10,    -- short buffs (under 10 minutes): warn with this many seconds left
     longThreshold = 60,-- long buffs: warn with this many seconds left
     size      = 52,
+    names     = true,  -- the buff's name under each icon (off: just the icons)
+    onTop     = false, -- draw above the game's windows (bags, character, map); off: windows cover it
     sound     = true,  -- sound when a buff drops off in combat
     party     = true,  -- count party and raid members missing your group buffs
     consumables = false, -- food and flask/elixir in dungeons and raids
@@ -269,7 +271,8 @@ ns.State = function() return state end
 -- Display: a row of icons, one per buff that needs you
 ---------------------------------------------------------------------------
 local frame = CreateFrame("Frame", "BattleShoutReminderFrame", UIParent)
-frame:SetFrameStrata("HIGH")
+-- under the game's windows (bags, character, map), so they cover it; "onTop" puts it above
+frame:SetFrameStrata("LOW")
 frame:SetClampedToScreen(true)
 frame:SetMovable(true)
 frame:SetSize(52, 52)
@@ -288,6 +291,7 @@ mover:SetColorTexture(1, 0.82, 0, 0.3)
 mover:Hide()
 
 local icons = {}
+ns.icons = icons
 local function Icon(i)
     if icons[i] then return icons[i] end
     local f = CreateFrame("Frame", nil, frame)
@@ -323,7 +327,10 @@ local function ApplyLayout()
     frame:ClearAllPoints()
     local p = db.point
     frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+    frame:SetFrameStrata(db.onTop and "HIGH" or "LOW")
 end
+ns.Strata = function() return db and db.onTop and "HIGH" or "LOW" end
+ns.ApplyLayout = function() ApplyLayout() end
 
 -- shows: list of { b = entry, kind = "missing" | "expiring" | "party", remaining, count }
 local function Draw(shows)
@@ -352,6 +359,7 @@ local function Draw(shows)
                 f.cd:Hide()
             end
             f.count:SetText(s.kind == "party" and tostring(s.count) or "")
+            f.label:SetShown(db.names)
             if s.kind == "missing" then
                 f.border:SetColorTexture(1, 0.2, 0.1, 1)
                 f.label:SetText(s.b.label)
@@ -684,6 +692,8 @@ function ns.BuildOptions()
     controls[#controls + 1] = { type = "check", key = "sound", label = "Play a sound when a buff drops off in combat" }
     controls[#controls + 1] = { type = "header", label = "Icons" }
     controls[#controls + 1] = { type = "range", key = "size", label = "Icon size", min = 24, max = 120, step = 4 }
+    controls[#controls + 1] = { type = "check", key = "names", label = "Show the buff's name under each icon" }
+    controls[#controls + 1] = { type = "check", key = "onTop", label = "Draw the icons above the game's windows (bags, character, map)" }
     controls[#controls + 1] = { type = "button", dynamicLabel = function() return unlocked and "Lock position" or "Unlock to move" end,
         label = "Unlock to move", func = function() SetUnlocked(not unlocked) end }
     controls[#controls + 1] = { type = "button", label = "Reset position", func = function() db.point = { unpack(defaults.point) }; ApplyLayout() end }
@@ -713,6 +723,8 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.3.2", "Just the icons if you like: turn off \"Show the buff's name under each icon\" (thanks Blesito)",
+                       "The icons now sit under the game's windows (bags, character, map) instead of on top of them. \"Draw the icons above the game's windows\" puts them back on top" },
             { "2.3.1", "Click to cast never tries a buff you can't cast yourself (another paladin's Blessing of Kings, another mage's Arcane Brilliance): it casts your own instead" },
             { "2.3.0", "Click an icon to cast the buff that's missing, or to use your Cozy Sleeping Bag (out of combat)",
                        "While levelling: reminders for the XP buffs, Well Fed and the sleeping bag's Well Rested (if you carry one)",

@@ -45,6 +45,7 @@ Made for **World of Warcraft: Forever**. Every class.
 ### Easy to set up
 - Full settings page under Options > AddOns, with an entry on the minimap's addon button.
 - Drag the icons anywhere on screen and change their size. Test mode shows sample icons so you can place them.
+- Names under the icons, or just the icons. The icons sit under the game's windows (bags, character, map), or on top if you prefer.
 - Tells you when a newer version is out.
 
 ## Commands

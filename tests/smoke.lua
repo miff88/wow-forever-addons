@@ -1994,6 +1994,43 @@ if addonName == "BattleShoutReminder" then
         old[1], old[2], old[3], old[4], old[5], old[6], old[7], old[8], old[9], old[10], old[11]
     ns.Rebuild()
 end
+-- Buff Notice 2.3.2: icons only, and under the game's windows (Blesito on CurseForge)
+if addonName == "BattleShoutReminder" then
+    print("Buff Notice 2.3.2: names off, window layer")
+    local db = BattleShoutReminderDB
+    local frame = BattleShoutReminderFrame
+    local strata
+    rawset(frame, "SetFrameStrata", function(_, v) strata = v end)
+    db.names, db.onTop = true, false
+    ns.SetTest(true)
+
+    local function labels()
+        local shown, total = 0, 0
+        for _, f in ipairs(ns.icons) do
+            if f._shown then total = total + 1; if f.label._shown ~= false and (f.label._text or "") ~= "" then shown = shown + 1 end end
+        end
+        return shown, total
+    end
+    ns.Update()
+    local s1, t1 = labels()
+    print("  names on: labels", s1, "of", t1, " layer:", tostring(strata))
+    assert(t1 > 0 and s1 > 0)
+    db.names = false
+    ns.Update()
+    local s2, t2 = labels()
+    print("  names off: labels", s2, "of", t2)
+    assert(t2 == t1 and s2 == 0, "names hidden, icons still there")
+    db.onTop = true
+    ns.ApplyLayout()
+    print("  above windows on: layer", strata, " click buttons follow:", ns.Strata())
+    assert(strata == "HIGH" and ns.Strata() == "HIGH")
+    db.onTop = false
+    ns.ApplyLayout()
+    assert(strata == "LOW" and ns.Strata() == "LOW", "under the game's windows by default")
+    db.names = true
+    ns.SetTest(false)
+    rawset(frame, "SetFrameStrata", nil)
+end
 
 -- Proc City 2.2: abilities your target is weak to
 if addonName == "ProcCity" then
