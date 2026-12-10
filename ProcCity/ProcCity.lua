@@ -710,6 +710,8 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.3.5", "Raids: Forever hides a mob's type, name and ID there even before the pull, so Proc City goes by where you are. Every enemy in Onyxia's Lair counts as Dragonkin, and so does every Blackwing Lair boss (Spearing Strike, Hibernate)",
+                       "/proc debug shows the instance and whether your target is a boss" },
             { "2.3.4", "Settings page in order: what to show, what to keep on screen, alerts, Overpower (warriors), then the icons with Move and Test together at the bottom" },
             { "2.3.3", "Spearing Strike in dungeons, take two: once you're fighting, the game hides a mob's type, name and ID, so Proc City now learns every nameplate on screen while you're out of combat, keeps your target's type through the pull, and finds your target's nameplate more ways",
                        "/proc debug counts what the game showed out of combat and hid in combat" },

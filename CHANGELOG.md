@@ -9,6 +9,10 @@ Mage Services 2.4.0 (suggestions on CurseForge)
 
 ## 2026-12-10
 
+Proc City 2.3.5
+- Raids: Forever hides a mob's type, name and ID there even before the pull (seen in Onyxia's Lair), so Proc City goes by where you are. Every enemy in Onyxia's Lair counts as Dragonkin, and so does every Blackwing Lair boss, so Spearing Strike (and Hibernate) light up there.
+- `/proc debug` shows the instance and whether your target is a boss.
+
 Buff Notice 2.4.4
 - Names under the icons no longer run into each other. Raid consumables use short names (Flask, Str, Agi, AP, Spell, Food, MH, OH), and every name stays within its own icon, wrapping or trimming if it's long.
 - Names have an outline so they read over any background, and stay solid while a missing icon pulses.

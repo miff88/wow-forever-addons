@@ -2743,6 +2743,51 @@ if addonName == "ProcCity" then
             if UNITS[token] and UNITS[u] and UNITS[token].guid == UNITS[u].guid then return plate end
         end
     end
+    -- 2.3.5: raids hide type, name and ID even out of combat (Onyxia's Lair, 10 Dec)
+    print("Proc City 2.3.5: raids, where the game hides everything")
+    local oldInst, oldIsUnit2, oldClass = GetInstanceInfo, UnitIsUnit, UnitClassification
+    local INST = { "Onyxia's Lair", 249 }
+    GetInstanceInfo = function() return INST[1], "raid", 9, "40 Player", 40, 0, false, INST[2] end
+    fire("PLAYER_ENTERING_WORLD")
+    db.creatureTypes = nil
+    PLATES = {}
+    dungeon(true)
+    mob("nameplate1", "Onyxian Warder", "Dragonkin", 12129, "J1")
+    target("nameplate1")
+    print("  Onyxian Warder, everything hidden, out of combat:", lit(), "|", ns.TargetWhy():match("your target: [^.]*"))
+    assert(lit(), "every enemy in Onyxia's Lair is Dragonkin")
+    -- the ID hidden too: the zone's name does it
+    INST[2] = "SECRET"
+    target("nameplate1")
+    print("  instance ID hidden, by the zone's name:", lit())
+    assert(lit())
+    -- Blackwing Lair: bosses only
+    INST[1], INST[2] = "Blackwing Lair", 469
+    mob("nameplate2", "Blackwing Legionnaire", "Humanoid", 12416, "K1")
+    mob("boss1", "Broodlord Lashlayer", "Dragonkin", 12017, "L1")
+    mob("nameplate3", "Broodlord Lashlayer", "Dragonkin", 12017, "L1")
+    UnitIsUnit = function(a, b) return UNITS[a] ~= nil and UNITS[b] ~= nil and UNITS[a].guid == UNITS[b].guid end
+    target("nameplate2")
+    print("  BWL trash:", lit())
+    assert(not lit(), "BWL trash is mixed, so it's left dark")
+    target("nameplate3")
+    print("  BWL boss:", lit(), "|", ns.TargetWhy():match("your target: [^.]*"))
+    assert(lit(), "every BWL boss is Dragonkin")
+    -- the boss frames don't say: a skull-level mob counts
+    UnitIsUnit = nil
+    UnitClassification = function(u) return UNITS[u] and UNITS[u].name == "Broodlord Lashlayer" and "worldboss" or "elite" end
+    target("nameplate3")
+    print("  BWL boss by skull level:", lit())
+    assert(lit())
+    UNITS.boss1 = nil
+    -- somewhere else, everything hidden: still dark
+    INST[1], INST[2] = "Molten Core", 409
+    target("nameplate3")
+    print("  another raid, nothing known:", lit())
+    assert(not lit())
+    dungeon(false)
+    GetInstanceInfo, UnitIsUnit, UnitClassification = oldInst, oldIsUnit2, oldClass
+    fire("PLAYER_ENTERING_WORLD")
     -- the world, where the game says: still straight from the game
     mob("nameplate5", "Cliff Giant", "Giant", 2253, "F6")
     target("nameplate5")

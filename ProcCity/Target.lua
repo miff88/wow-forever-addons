@@ -72,6 +72,47 @@ local function SafeCall(fn, ...)
     if ok then return v end
 end
 
+-- Raids hide a mob's type, name and ID even before the pull (seen in Onyxia's Lair), so
+-- nothing above can be learned there. Where every enemy is one type, the place says it:
+-- by instance ID, or the zone's English name if the ID isn't given.
+local ZONE_TYPES = {
+    [249] = "Dragonkin", ["Onyxia's Lair"] = "Dragonkin",  -- Warders, whelps, Lair Guards, Onyxia
+}
+-- where every boss is one type but the trash is mixed: only a boss counts
+local BOSS_TYPES = {
+    [469] = "Dragonkin", ["Blackwing Lair"] = "Dragonkin",  -- Razorgore to Nefarian
+}
+
+local function Here()
+    local name, _, _, _, _, _, _, id
+    if GetInstanceInfo then
+        local ok
+        ok, name, _, _, _, _, _, _, id = pcall(GetInstanceInfo)
+        if not ok then name, id = nil, nil end
+    end
+    if IsSecret(id) then id = nil end
+    if IsSecret(name) then name = nil end
+    return id, name
+end
+
+local function ByPlace(table_)
+    local id, name = Here()
+    return (id and table_[id]) or (name and table_[name]) or nil
+end
+
+-- your target is one of the encounter's bosses (boss1 to boss5), or a skull-level mob
+local function TargetIsBoss()
+    if UnitIsUnit then
+        for i = 1, 5 do
+            local same = SafeCall(UnitIsUnit, "target", "boss" .. i)
+            if Readable(same) and same then return true, "boss" .. i end
+        end
+    end
+    local c = SafeCall(UnitClassification, "target")
+    if Readable(c) and c == "worldboss" then return true, "skull level" end
+    return false
+end
+
 -- learn a unit's type while the game will say it
 local function Remember(unit)
     local t = SafeCall(UnitCreatureType, unit)
@@ -209,6 +250,13 @@ local function TargetType()
     t, how = Recall("target")
     if t then return t, how end
     if targetKept then return targetKept, "known before the pull" end
+    t = ByPlace(ZONE_TYPES)
+    if t then return t, "every enemy here is " .. t end
+    t = ByPlace(BOSS_TYPES)
+    if t then
+        local boss, how2 = TargetIsBoss()
+        if boss then return t, "every boss here is " .. t .. " (" .. how2 .. ")" end
+    end
 end
 ns.TargetType = TargetType
 
@@ -224,7 +272,8 @@ function ns.TargetWhy()
     local plate, plateHow = ns.PlateOf("target")
     return ("your target: %s (%s). The game says: enemy %s, type %s, name %s, ID %s. In %s, %s. "
         .. "Nameplates: %d on screen, %d with a known type; your target's: %s. "
-        .. "Types read here out of combat %d, hidden %d; in combat read %d, hidden %d"):format(
+        .. "Types read here out of combat %d, hidden %d; in combat read %d, hidden %d. "
+        .. "Instance %s; boss: %s, classification %s"):format(
         tostring(t or "no type found"), tostring(how or "-"),
         show(SafeCall(UnitCanAttack, "player", "target")), show(SafeCall(UnitCreatureType, "target")),
         Readable(SafeCall(UnitName, "target")) and "yes" or "hidden",
@@ -232,7 +281,10 @@ function ns.TargetWhy()
         inInstance and (tostring(kind) .. " instance") or "the world",
         InFight() and "in combat" or "out of combat",
         #tokens, known, plate and (plate .. " via " .. plateHow) or "not found",
-        seen.outRead, seen.outHidden, seen.inRead, seen.inHidden)
+        seen.outRead, seen.outHidden, seen.inRead, seen.inHidden,
+        tostring((Here())) .. " " .. tostring(select(2, Here())),
+        (function() local b, h = TargetIsBoss(); return b and ("yes, " .. h) or "no" end)(),
+        show(SafeCall(UnitClassification, "target")))
 end
 
 local function Update()
