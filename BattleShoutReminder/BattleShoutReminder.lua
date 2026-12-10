@@ -448,30 +448,31 @@ ns.icons = icons
 local function Icon(i)
     if icons[i] then return icons[i] end
     local f = CreateFrame("Frame", nil, frame)
-    f.border = f:CreateTexture(nil, "BACKGROUND")
+    -- the icon and its border pulse; the name underneath stays solid
+    f.art = CreateFrame("Frame", nil, f)
+    f.art:SetAllPoints()
+    f.border = f.art:CreateTexture(nil, "BACKGROUND")
     f.border:SetPoint("TOPLEFT", -2, 2)
     f.border:SetPoint("BOTTOMRIGHT", 2, -2)
-    f.icon = f:CreateTexture(nil, "ARTWORK")
+    f.icon = f.art:CreateTexture(nil, "ARTWORK")
     f.icon:SetAllPoints()
     f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     -- clock-style sweep while a buff runs out
-    f.cd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
+    f.cd = CreateFrame("Cooldown", nil, f.art, "CooldownFrameTemplate")
     f.cd:SetAllPoints(f.icon)
     if f.cd.SetDrawEdge then f.cd:SetDrawEdge(false) end
     if f.cd.SetHideCountdownNumbers then f.cd:SetHideCountdownNumbers(true) end
     f.cd:Hide()
-    f.timer = f:CreateFontString(nil, "OVERLAY", "NumberFontNormalHuge")
+    f.timer = f.art:CreateFontString(nil, "OVERLAY", "NumberFontNormalHuge")
     f.timer:SetPoint("CENTER")
-    f.count = f:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
+    f.count = f.art:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
     f.count:SetPoint("BOTTOMRIGHT", -2, 2)
     f.label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.label:SetPoint("TOP", f, "BOTTOM", 0, -4)
-    f.pulse = f:CreateAnimationGroup()
-    f.pulse:SetLooping("BOUNCE")
-    local fade = f.pulse:CreateAnimation("Alpha")
-    fade:SetFromAlpha(1)
-    fade:SetToAlpha(0.35)
-    fade:SetDuration(0.5)
+    f.label:SetPoint("TOP", f, "BOTTOM", 0, -3)
+    -- kept to the icon's own slot, so long names wrap or trim instead of running into the next one
+    if f.label.SetWordWrap then f.label:SetWordWrap(true) end
+    if f.label.SetMaxLines then f.label:SetMaxLines(2) end
+    f.label:SetJustifyH("CENTER")
     icons[i] = f
     return f
 end
@@ -482,6 +483,15 @@ local function ApplyLayout()
     frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
     frame:SetFrameStrata(db.onTop and "HIGH" or "LOW")
 end
+-- every missing icon pulses together, from one clock
+local PULSE = 1.0  -- seconds per fade out and back
+frame:SetScript("OnUpdate", function()
+    local a = 0.675 + 0.325 * math.cos(GetTime() * 2 * math.pi / PULSE)
+    for _, f in ipairs(icons) do
+        if f.pulsing then f.art:SetAlpha(a) end
+    end
+end)
+
 ns.Strata = function() return db and db.onTop and "HIGH" or "LOW" end
 ns.ApplyLayout = function() ApplyLayout() end
 
@@ -490,6 +500,8 @@ local function Draw(shows)
     ns.lastShows = shows
     local size, gap = db.size, math.max(8, math.floor(db.size / 4))
     local n = #shows
+    -- names scale with the icons and get an outline so they read over any background
+    local fontSize = math.max(9, math.min(14, math.floor(size * 0.22 + 0.5)))
     frame:SetSize(math.max(size, n * size + (n - 1) * gap), size)
     for i = 1, math.max(n, #icons) do
         local f = Icon(i)
@@ -518,22 +530,29 @@ local function Draw(shows)
             end
             f.count:SetText(s.kind == "party" and tostring(s.count) or "")
             f.label:SetShown(db.names)
+            f.label:SetWidth(size + gap - 2)
+            if f.fontSize ~= fontSize then
+                f.fontSize = fontSize
+                f.label:SetFont(STANDARD_TEXT_FONT, fontSize, "OUTLINE")
+            end
             if s.kind == "missing" then
                 f.border:SetColorTexture(1, 0.2, 0.1, 1)
-                f.label:SetText(s.b.label)
-                if not f.pulse:IsPlaying() then f.pulse:Play() end
+                f.label:SetText(s.b.short or s.b.label:gsub("!$", ""))
+                f.label:SetTextColor(1, 0.82, 0)
+                f.pulsing = true
             elseif s.kind == "party" then
                 f.border:SetColorTexture(0.3, 0.6, 1, 1)
-                f.label:SetText(s.count == 1 and "1 missing it" or (s.count .. " missing it"))
-                f.pulse:Stop(); f:SetAlpha(1)
+                f.label:SetText(s.count .. " missing")
+                f.label:SetTextColor(0.55, 0.8, 1)
+                f.pulsing = false; f.art:SetAlpha(1)
             else
                 f.border:SetColorTexture(1, 0.82, 0, 1)
                 f.label:SetText("")
-                f.pulse:Stop(); f:SetAlpha(1)
+                f.pulsing = false; f.art:SetAlpha(1)
             end
             f:Show()
         else
-            f.pulse:Stop()
+            f.pulsing = false
             f:Hide()
         end
     end
@@ -974,6 +993,9 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.4.4", "Names under the icons no longer run into each other: raid consumables use short names (Str, Agi, AP, MH, OH), and every name stays within its own icon",
+                       "Names have an outline so they read over any background, and stay solid while a missing icon pulses",
+                       "Missing icons pulse together instead of out of step" },
             { "2.4.3", "Settings page in order, top to bottom: Your buffs, Raid consumables, Other consumables, Argent Dawn trinket, then Icons",
                        "Juju Power, Juju Might and R.O.I.D.S. get a box each under Raid consumables, marked optional (if you'd turned on the old switch, the ones for your class stay on)",
                        "A Show the reminder button for the Argent Dawn trinket" },

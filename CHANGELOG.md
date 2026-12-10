@@ -7,6 +7,13 @@ Mage Services 2.4.0 (suggestions on CurseForge)
 - Clicking Mage Services on the minimap's addon button shows or hides the window too (right-click for settings), and so do `/ms show`, `/ms hide` and a new key binding. Shown by hand, the window stays up as a slim bar until you close it with x.
 - Ignore players: shift-click the x on a request, type their name under Ignored players on the settings page, or `/ms ignore <name>` (or with them targeted). They're never listed, alerted, invited or replied to, on any of your characters. `/ms ignored` lists them and `/ms unignore` takes someone off.
 
+## 2026-12-10
+
+Buff Notice 2.4.4
+- Names under the icons no longer run into each other. Raid consumables use short names (Flask, Str, Agi, AP, Spell, Food, MH, OH), and every name stays within its own icon, wrapping or trimming if it's long.
+- Names have an outline so they read over any background, and stay solid while a missing icon pulses.
+- Missing icons pulse together instead of out of step.
+
 ## 2026-12-07
 
 Settings pages tidied across the addons: each one now reads top to bottom from what the addon does, to how it tells you, to how it looks, with sizing, moving and Test together in the last section and a line saying what Test shows.

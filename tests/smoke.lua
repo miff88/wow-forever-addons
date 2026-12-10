@@ -2448,6 +2448,34 @@ if addonName == "BattleShoutReminder" then
     db.names = true
     ns.SetTest(false)
     rawset(frame, "SetFrameStrata", nil)
+
+    -- 2.4.4: short names kept to each icon's slot, and the pulse leaves the name solid
+    print("Buff Notice 2.4.4: icon names that don't overlap")
+    local widths, labs = {}, {}
+    for _, f in ipairs(ns.icons) do rawset(f.label, "SetWidth", function(_, w) widths[f] = w end) end
+    ns.SetTest(true)
+    ns.Update()
+    local missingIcon
+    for _, f in ipairs(ns.icons) do
+        if f._shown then
+            labs[#labs + 1] = f.label._text or ""
+            if f.pulsing then missingIcon = f end
+        end
+    end
+    print("  names:", table.concat(labs, " | "))
+    local slot = db.size + math.max(8, math.floor(db.size / 4))
+    for f, w in pairs(widths) do assert(w <= slot, "a name is wider than its icon's slot") end
+    for _, t in ipairs(labs) do assert(not t:find("elixir") and not t:find("stone or oil"), "raid consumables use their short names") end
+    assert(missingIcon, "a missing icon pulses")
+    local oldTime = GetTime
+    GetTime = function() return 1000.5 end
+    scripts[frame].OnUpdate(frame, 0.1)
+    GetTime = oldTime
+    assert(math.abs((rawget(missingIcon.art, "_alpha") or 1) - 0.35) < 0.01, "the icon dims at the middle of a pulse")
+    print("  pulsing: icon alpha", string.format("%.2f", rawget(missingIcon.art, "_alpha") or 1), " name alpha", tostring(rawget(missingIcon.label, "_alpha") or 1), " name parent is the icon, not its art:", missingIcon.label._parent ~= missingIcon.art)
+    assert(rawget(missingIcon.label, "_alpha") == nil or rawget(missingIcon.label, "_alpha") == 1)
+    ns.SetTest(false)
+    for _, f in ipairs(ns.icons) do rawset(f.label, "SetWidth", nil) end
 end
 
 -- Proc City 2.2: abilities your target is weak to
