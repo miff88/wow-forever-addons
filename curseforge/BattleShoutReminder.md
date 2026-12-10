@@ -46,6 +46,11 @@ Made for **World of Warcraft: Forever**. Every class.
 - Entering any other dungeon or raid with one still on, a box warns you, with a button to put your old trinket back.
 - Both can be dismissed, show once a visit and wait until you're out of combat. Turn them off on the settings page, where a button shows you the box.
 
+### Biome
+- A line of text saying which biome you're in (Forest, Desert, Haunted...), so you know when your biome gear gets its bonus.
+- Move it anywhere, and pick its font (SharedMedia fonts too), size, outline and colours: one per biome, or one of your own.
+- From the game's own biome data, since the game doesn't tell addons. Install **[What Biome](https://www.curseforge.com/wow/addons/what-biome)** as well and it shows the line instead, with your biome items.
+
 ### Shows up when it matters
 - Red and pulsing when a buff is missing, gold with a countdown when it's running out.
 - Short buffs warn at 10 seconds, long ones at 60. Both are adjustable.
@@ -53,8 +58,8 @@ Made for **World of Warcraft: Forever**. Every class.
 - Quiet in cities and inns, on flight paths and while you're dead.
 
 ### Easy to set up
-- Full settings page under Options > AddOns, with an entry on the minimap's addon button. It runs top to bottom: your buffs, raid consumables, other consumables, the Argent Dawn trinket, then the icons.
-- Drag the icons anywhere on screen and change their size. Test mode shows sample buff and raid consumable icons so you can size and place them.
+- Full settings page under Options > AddOns, with an entry on the minimap's addon button. It runs top to bottom: your buffs, raid consumables, other consumables, the Argent Dawn trinket, the biome line, then the icons.
+- Drag the icons anywhere on screen and change their size. Test mode shows sample buff and raid consumable icons and the biome line, so you can size and place them.
 - Names under the icons, or just the icons. The icons sit under the game's windows (bags, character, map), or on top if you prefer.
 - Tells you when a newer version is out.
 
@@ -73,6 +78,7 @@ Made for **World of Warcraft: Forever**. Every class.
 | `/bsn size <n>` | Icon size |
 | `/bsn sound` | Turn the sound on or off |
 | `/bsn reset` | Put the icons back in their default spot |
+| `/bsn biome` | Biome line on or off (`/bsn biome move`, `lock`, `reset`) |
 | `/bsn argent` | Show the Argent Dawn trinket box (`/bsn argent on` or `off`) |
 | `/bsn help` | All commands |
 
@@ -92,5 +98,6 @@ Made for **World of Warcraft: Forever**. Every class.
 - **[LFG Whereabouts](https://www.curseforge.com/wow/addons/lfg-whereabouts)**: each player's current zone in the group finder, coloured by how far they are from the dungeon they're queued for.
 - **[Loot the Real](https://www.curseforge.com/wow/addons/loot-the-real)**: a reminder the moment a dungeon boss dies to loot your Tarnished Undermine Real, with a sound of your choice.
 - **[Party CC](https://www.curseforge.com/wow/addons/party-cc)**: shows who in your group is stunned, feared, silenced or interrupted, and warns you loudly when it's the healer.
+- **[What Biome](https://www.curseforge.com/wow/addons/what-biome)**: which biome you're in, and which of your biome items it boosts, equipped or in your bags.
 
 Created by Miff, supported by Claude. Source and changelog: [github.com/miff88/wow-forever-addons](https://github.com/miff88/wow-forever-addons)

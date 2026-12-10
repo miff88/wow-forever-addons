@@ -16,7 +16,8 @@ skipped for the next older one. An addon passes when every run ends in OK.
 usage: python3 tests/lifecycle.py [AddonName ...]   (default: every addon in the repo)
 needs: pip install lupa
 """
-import os, re, subprocess, sys, tempfile, tarfile, io
+import os
+import re, subprocess, sys, tempfile, tarfile, io
 
 REPO = os.environ.get("WFA_REPO") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -81,6 +82,12 @@ def main():
     addons = sys.argv[1:] or sorted(d for d in os.listdir(REPO)
                                     if os.path.isfile(os.path.join(REPO, d, f"{d}.toc")))
     failed = 0
+    # files shared between addons (tools/sync_shared.py) must match their copies
+    sync = subprocess.run([sys.executable, os.path.join(REPO, "tools", "sync_shared.py"), "--check"],
+                          capture_output=True, text=True)
+    if sync.returncode != 0:
+        print(sync.stdout.strip())
+        failed += 1
     for addon in addons:
         here = os.path.join(REPO, addon)
         current = version_of(open(os.path.join(here, f"{addon}.toc")).read())

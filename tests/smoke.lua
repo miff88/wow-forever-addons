@@ -2476,6 +2476,98 @@ if addonName == "BattleShoutReminder" then
     assert(rawget(missingIcon.label, "_alpha") == nil or rawget(missingIcon.label, "_alpha") == 1)
     ns.SetTest(false)
     for _, f in ipairs(ns.icons) do rawset(f.label, "SetWidth", nil) end
+
+    -- 2.5.0: the biome line
+    print("Buff Notice 2.5.0: the biome you're in")
+    local t = ns.biomeText
+    local bf = t.frame
+    local function line() return bf._shown and tostring(bf.text._text) or "(hidden)" end
+    local function plain() return (line():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    local oldSub, oldZone, oldLoaded = GetSubZoneText, ZONE_NOW, C_AddOns.IsAddOnLoaded
+    GetSubZoneText = function() return SUB_NOW or "" end
+    ZONE_NOW, SUB_NOW = "Dun Morogh", ""
+    t:Update()
+    print("  Dun Morogh:", plain())
+    assert(plain() == "Biome: Forest, Snow, Mountain")
+    -- a town with its own set: Everlook is a city, not snowy like Winterspring
+    ZONE_NOW, SUB_NOW = "Winterspring", "Everlook"
+    t:Update()
+    print("  Everlook, Winterspring:", plain())
+    assert(plain() == "Biome: City")
+    -- a raid nobody has mapped yet: nothing, unless asked
+    ZONE_NOW, SUB_NOW = "Hyjal Summit", ""
+    t:Update()
+    print("  Hyjal Summit:", plain())
+    assert(line() == "(hidden)")
+    db.biomeUnknown = true; t:Update()
+    print("  ... with \"not known yet\" on:", plain())
+    assert(plain() == "Biome: not known yet")
+    db.biomeUnknown = false
+    -- full names, no label, one colour
+    ZONE_NOW = "Undercity"
+    db.biomeNames, db.biomeLabel, db.biomeColours, db.biomeColour = "full", false, "one colour", { 1, 0, 0 }
+    t:Update()
+    print("  Undercity, full names, one colour:", line())
+    assert(plain() == "Wasteland, Haunted, Cavernous or Underground, Stronghold or City" and not line():find("|cffe6e6e6") and select(2, line():gsub("|cffff0000", "")) == 4)
+    db.biomeNames, db.biomeLabel, db.biomeColours = "short", true, "each biome"
+    t:Update()
+    print("  each biome its own colour:", line())
+    assert(line():find("|cffcc9e61Wasteland", 1, true) and line():find("|cffb885f2Haunted", 1, true))
+    -- font, size and outline reach the text; an unknown font falls back
+    local fonts = {}
+    rawset(bf.text, "SetFont", function(_, file, size, flags) fonts[#fonts + 1] = { file, size, flags }; return file ~= "Gone.ttf" end)
+    db.biomeFont, db.biomeSize, db.biomeOutline = "Morpheus", 22, "thick"
+    t.Style()
+    print("  font:", fonts[#fonts][1], fonts[#fonts][2], fonts[#fonts][3])
+    assert(fonts[#fonts][1] == "Fonts\\MORPHEUS.TTF" and fonts[#fonts][2] == 22 and fonts[#fonts][3] == "THICKOUTLINE")
+    local list = {}
+    for _, o in ipairs(ns.BiomeFonts()) do list[#list + 1] = o.label end
+    print("  fonts on offer:", table.concat(list, ", "))
+    db.biomeFont, db.biomeSize, db.biomeOutline = "Friz Quadrata", 14, "outline"
+    rawset(bf.text, "SetFont", nil); t.Style()
+    -- hidden in combat if asked
+    db.biomeCombat = false
+    InCombatLockdown = function() return true end
+    t:Update()
+    print("  in combat, set to hide:", line())
+    assert(line() == "(hidden)")
+    InCombatLockdown = function() return false end
+    db.biomeCombat = true
+    -- off: hidden, but Move and Test still show it
+    db.biomeShow = false; t:Update()
+    assert(line() == "(hidden)")
+    t:SetMoving(true)
+    print("  off, moving:", plain(), " mouse:", tostring(bf._mouse))
+    assert(plain():find("drag me"))
+    local dragged
+    rawset(bf, "StartMoving", function() dragged = true end)
+    scripts[bf].OnDragStart(bf); scripts[bf].OnDragStop(bf)
+    print("  dragged, saved at:", table.concat(db.biomePoint, " "))
+    assert(dragged and db.biomePoint[1] == "CENTER")
+    t:SetMoving(false); t:Reset()
+    assert(db.biomePoint == nil)
+    ZONE_NOW = "Hyjal Summit"
+    ns.SetTest(true)
+    print("  off, unknown place, Test (Buff Notice's test):", plain())
+    assert(plain() == "Biome: Forest, Mountain", "Test shows a sample line")
+    ns.SetTest(false)
+    assert(line() == "(hidden)")
+    db.biomeShow = true
+    -- What Biome installed: Buff Notice leaves the line to it
+    ZONE_NOW = "Elwynn Forest"
+    C_AddOns.IsAddOnLoaded = function(n) return n == "WhatBiome" end
+    t:Update()
+    print("  What Biome loaded:", line())
+    assert(line() == "(hidden)")
+    C_AddOns.IsAddOnLoaded = oldLoaded
+    t:Update()
+    assert(plain() == "Biome: Forest")
+    SlashCmdList.BATTLESHOUTREMINDER("biome")
+    assert(db.biomeShow == false and line() == "(hidden)")
+    SlashCmdList.BATTLESHOUTREMINDER("biome")
+    assert(db.biomeShow == true)
+    GetSubZoneText, ZONE_NOW, SUB_NOW = oldSub, oldZone, nil
+    t:Update()
 end
 
 -- Proc City 2.2: abilities your target is weak to
@@ -3062,6 +3154,96 @@ if addonName == "LFGWhereabouts" then
     LFGForeverFrame:Hide()
     LFGForeverFrame = nil
     hooksecurefunc = oldHook
+end
+
+if addonName == "WhatBiome" then
+    print("What Biome: the biome you're in, and your items it boosts")
+    local db = WhatBiomeDB
+    local t = ns.text
+    local bf = t.frame
+    local function plain() return bf._shown and (tostring(bf.text._text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) or "(hidden)" end
+    local oldSub, oldZone, oldInv, oldCont, oldItem = GetSubZoneText, ZONE_NOW, GetInventoryItemID, C_Container, C_Item
+    local NAMES = { [19120] = "Rune of the Guard Captain", [11819] = "Second Wind", [12930] = "Briarwood Reed",
+                    [5000] = "Staff of Westfall", [6000] = "Hearthstone", [7000] = "Mark of Tyranny" }
+    local WORN, BAG = { [13] = 19120 }, { 11819, 6000, 5000, 7000 }
+    GetSubZoneText = function() return SUB_NOW or "" end
+    GetInventoryItemID = function(_, slot) return WORN[slot] end
+    C_Container = { GetContainerNumSlots = function(b) return b == 0 and #BAG or 0 end,
+                    GetContainerItemID = function(b, s) return b == 0 and BAG[s] or nil end }
+    C_Item = { GetItemNameByID = function(id) return NAMES[id] end }
+    local chat = {}
+    DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) chat[#chat + 1] = m end }
+    local function show(where, sub) ZONE_NOW, SUB_NOW = where, sub or ""; t:Update() return plain() end
+
+    print("  your biome items:")
+    for _, i in ipairs(ns.YourItems()) do print("   ", i.name, i.equipped and "equipped" or "bags", table.concat(i.biomes or i.places, ",")) end
+    assert(#ns.YourItems() == 4, "the hearthstone isn't a biome item")
+
+    local s = show("Elwynn Forest")
+    print("  Elwynn Forest:", (s:gsub("\n", " / ")))
+    assert(s:find("Biome: Forest") and s:find("Boosted: Rune of the Guard Captain") and s:find("In your bags: Staff of Westfall"))
+    assert(not s:find("Second Wind"), "Second Wind is for mountains")
+    s = show("Loch Modan")
+    print("  Loch Modan:", (s:gsub("\n", " / ")))
+    assert(s:find("Boosted: Rune of the Guard Captain") and s:find("In your bags: Second Wind"))
+    s = show("Tanaris", "Gadgetzan")
+    print("  Gadgetzan:", (s:gsub("\n", " / ")))
+    assert(s == "Biome: City\nIn your bags: Mark of Tyranny (boosted here)")
+    s = show("Tanaris")
+    print("  Tanaris outside town:", s)
+    assert(s == "Biome: Wasteland, Desert")
+    -- items off: just the biome
+    db.items = false
+    s = show("Loch Modan")
+    assert(s == "Biome: Forest, Mountain")
+    db.items = true
+    -- too many: three lines, then "and N more"
+    WORN[14] = 21565; NAMES[21565] = "Rune of Perfection"; BAG[#BAG + 1] = 271903; NAMES[271903] = "Enriched Seal"
+    s = show("Elwynn Forest")
+    print("  lots boosted:", (s:gsub("\n", " / ")))
+    assert(s:find("and 2 more") and select(2, s:gsub("\n", "")) == 3)
+    WORN[14] = nil; BAG[#BAG] = nil
+    -- the chat nudge: once per place, only for bag items
+    chat = {}
+    ZONE_NOW, SUB_NOW = "Loch Modan", ""
+    local ev  -- What Biome's own event frame (the one that also had PLAYER_LOGIN)
+    for _, f in ipairs(frames) do
+        if f._events and f._events.ZONE_CHANGED_NEW_AREA and f._events.PLAYER_LOGIN then ev = f end
+    end
+    scripts[ev].OnEvent(ev, "ZONE_CHANGED_NEW_AREA")
+    scripts[ev].OnEvent(ev, "ZONE_CHANGED")
+    print("  nudge:", table.concat(chat, " | "))
+    assert(#chat == 1 and chat[1]:find("Second Wind is boosted here %(Loch Modan%)"))
+    db.nudge = false
+    ZONE_NOW = "Redridge Mountains"
+    scripts[ev].OnEvent(ev, "ZONE_CHANGED_NEW_AREA")
+    assert(#chat == 1, "nudge off")
+    db.nudge = true
+    -- the tooltip lists every biome item and where it counts
+    local lines = {}
+    local tt = setmetatable({}, { __index = function() return function() end end })
+    tt.AddLine = function(_, l) lines[#lines + 1] = l end
+    tt.AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. " = " .. b end
+    ZONE_NOW = "Loch Modan"
+    GameTooltip = tt
+    scripts[bf].OnEnter(bf)
+    print("  tooltip:", table.concat(lines, " | "))
+    assert(table.concat(lines, "|"):find("Second Wind %(bags%) = Mountainous"))
+    -- test: sample line and items, even somewhere unknown
+    ZONE_NOW = "Hyjal Summit"
+    t:Update()
+    assert(plain() == "(hidden)")
+    SlashCmdList.WHATBIOME("test")
+    print("  test at Hyjal Summit:", (plain():gsub("\n", " / ")))
+    assert(plain():find("Biome: Forest, Mountain") and plain():find("Rune of the Guard Captain"))
+    SlashCmdList.WHATBIOME("test")
+    SlashCmdList.WHATBIOME("where")
+    SlashCmdList.WHATBIOME("items")
+    print("  /whatbiome where, items:", table.concat(chat, " | "):sub(-300))
+    -- Buff Notice's line isn't here to clash: this addon makes its own frame
+    assert(_G.WhatBiomeText == bf)
+    GetSubZoneText, ZONE_NOW, SUB_NOW, GetInventoryItemID, C_Container, C_Item = oldSub, oldZone, nil, oldInv, oldCont, oldItem
+    DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) note("chat: " .. m) end }
 end
 
 if addonName == "LootTheReal" then

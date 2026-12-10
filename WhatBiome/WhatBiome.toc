@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: |cff33ccffWhat|r Biome
+## Notes: Shows which biome you're in (forest, desert, haunted...) so you know when biome gear gets its bonus, and which of your biome items are boosted here, equipped or in your bags. Movable text with your choice of font, size and colours. Any class.
+## Author: Mitch Brindle
+## Version: 1.0.0
+## IconTexture: Interface\Icons\INV_Misc_Map_01
+## Category: Interface Enhancements
+## X-Website: https://github.com/miff88/wow-forever-addons
+## AddonCompartmentFunc: WhatBiome_OnAddonCompartmentClick
+## SavedVariables: WhatBiomeDB
+
+Options.lua
+VersionCheck.lua
+Biomes.lua
+BiomeText.lua
+WhatBiome.lua

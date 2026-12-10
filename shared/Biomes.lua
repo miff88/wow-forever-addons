@@ -167,6 +167,50 @@ ns.ZONE_ITEMS = {
     { item = "Arena Grand Master", places = { "The Maul", "Battle Ring" } },
 }
 
+-- items with a biome bonus: [item ID] = biomes it counts in (from the same game data).
+-- Some names have one ID per biome (Royal Seal of Eldre'Thalas) or per level.
+ns.BIOME_ITEMS = {
+    -- Forest and Grassland
+    [271903] = { F }, [271906] = { F }, [272060] = { F }, [272061] = { F },  -- level 48 seals
+    [271904] = { F }, [271905] = { F }, [272059] = { F }, [272062] = { F },  -- level 33 seals
+    [21565] = { F }, [21567] = { F }, [21566] = { F }, [21568] = { F },      -- Runes of Perfection and Duty
+    [19120] = { F },   -- Rune of the Guard Captain
+    [270225] = { F },  -- Jewel of the Guard Captain
+    [270275] = { F },  -- Cleansed Vilebranch Medallion
+    [270276] = { F },  -- Cleansed Vilebranch Icon
+    [270226] = { F },  -- Golden Banana
+    [277910] = { F },  -- Mysticbloom Seed
+    [18470] = { F },   -- Royal Seal of Eldre'Thalas
+    -- Snowy
+    [249469] = { S },  -- Frozen Heart of the Mountain
+    [274760] = { S },  -- Everlook Delivery Bot
+    -- Desert
+    [286556] = { D },  -- Winds of Tanaris
+    [277844] = { D },  -- Mirage Mirror
+    [274648] = { D },  -- The Desert Rose
+    -- Mountainous
+    [11819] = { MT },  -- Second Wind
+    -- Marsh and Swamp
+    [12930] = { M },   -- Briarwood Reed
+    -- Wasteland and Haunted
+    [11302] = { W, H },   -- Uther's Strength
+    [271214] = { W, H }, [286978] = { W, H }, [271207] = { W, H }, [286979] = { W, H }, [286980] = { W, H },  -- Rotmender's
+    [20512] = { W, H },   -- Sanctified Orb
+    [277950] = { W },     -- Wastewanderer Rations
+    -- Haunted
+    [18472] = { H },   -- Royal Seal of Eldre'Thalas
+    -- Volcanic
+    [249470] = { V },  -- Molten Heart of the Mountain
+    -- Cavernous or Underground
+    [18469] = { C },   -- Royal Seal of Eldre'Thalas
+}
+
+-- the same by name, for ones whose ID isn't published yet
+ns.BIOME_ITEM_NAMES = {
+    ["Mark of Tyranny"] = { SC },
+    ["Black Horn Necklace"] = { SC },
+}
+
 -- the biomes where you are now: a town with its own set, else the zone or instance
 function ns.BiomesHere()
     local sub = GetSubZoneText and GetSubZoneText() or ""

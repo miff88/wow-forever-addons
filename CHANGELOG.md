@@ -9,6 +9,15 @@ Mage Services 2.4.0 (suggestions on CurseForge)
 
 ## 2026-12-10
 
+What Biome 1.0.0
+- New addon: which biome you're in (forest, desert, haunted...), as movable text with your choice of font, size, outline and colours.
+- Your biome items that are boosted here, green if equipped and orange if in your bags, and a note in chat when one in your bags is boosted where you've arrived. Hover for every biome item you have and where it counts.
+- Uses the game's own biome data for every zone, town, dungeon, raid and battleground. Hyjal Summit, The Barrow Deeps and Volcanic places aren't known yet.
+
+Buff Notice 2.5.0
+- Shows the biome you're in, so you know when biome gear gets its bonus. Move it anywhere and pick its font, size, outline and colours (settings page, under Biome). Hidden when What Biome is installed, which shows it instead.
+- Test shows the biome line too. `/bsn biome` turns it on or off, `/bsn biome move|lock|reset` places it.
+
 Proc City 2.3.5
 - Raids: Forever hides a mob's type, name and ID there even before the pull (seen in Onyxia's Lair), so Proc City goes by where you are. Every enemy in Onyxia's Lair counts as Dragonkin, and so does every Blackwing Lair boss, so Spearing Strike (and Hibernate) light up there.
 - `/proc debug` shows the instance and whether your target is a boss.

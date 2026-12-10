@@ -801,6 +801,11 @@ ev:SetScript("OnEvent", function(_, event, arg1, _, arg3)
         db.duration = nil
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "Buff Notice") end
         ApplyLayout()
+        -- the biome line (shared with What Biome; What Biome shows it instead when it's installed)
+        ns.biomeText = ns.BiomeText({
+            db = db, name = "BuffNoticeBiomeText", print = Print,
+            enabled = function() return not ns.WhatBiomeLoaded() end,
+        })
 
     elseif event == "PLAYER_LOGIN" then
         local _, class = UnitClass("player")
@@ -848,7 +853,16 @@ end
 
 local function SetTest(v)
     testMode = v
+    if ns.biomeText then ns.biomeText:SetTest(v) end
     Update()
+end
+
+-- What Biome does the biome line itself, with more; Buff Notice's stays hidden then
+function ns.WhatBiomeLoaded()
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    if not loaded then return false end
+    local ok, v = pcall(loaded, "WhatBiome")
+    return ok and v and true or false
 end
 ns.SetTest = SetTest
 
@@ -929,7 +943,16 @@ function ns.BuildOptions()
     add({ type = "check", key = "argent", label = "Remind me to put it on in Scholomance and Stratholme, and warn me if it's still on in any other dungeon or raid" })
     add({ type = "button", label = "Show the reminder", func = function() if ns.TestArgent then ns.TestArgent() end end })
 
-    -- 5. Icons: look, clicking, position, test
+    -- 5. Biome: the line saying which biome you're in, for biome gear
+    add({ type = "header", label = "Biome" })
+    for _, c in ipairs(ns.BiomeTextControls(ns.biomeText)) do add(c) end
+    add({ type = "info", height = 58, lines = function()
+        return "|cff999999Some Forever gear gets a bonus in the right biome (forest, desert, haunted and so on). "
+            .. "The game doesn't tell addons which biome you're in, so this goes by its own biome data, by zone and town. "
+            .. "Hyjal Summit and The Barrow Deeps aren't known yet."
+            .. (ns.WhatBiomeLoaded() and "|r\n|cff40ff40What Biome is installed, so it shows the line instead of Buff Notice.|r" or "|r") end })
+
+    -- 6. Icons: look, clicking, position, test
     add({ type = "header", label = "Icons" })
     add({ type = "check", key = "click", label = "Click an icon to cast the buff or use the consumable (out of combat)" })
     add({ type = "range", key = "size", label = "Icon size", min = 24, max = 120, step = 4 })
@@ -993,6 +1016,8 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.5.0", "Shows the biome you're in, so you know when biome gear gets its bonus. Move it anywhere and pick its font, size, outline and colours (settings page, under Biome)",
+                       "Test shows the biome line too" },
             { "2.4.4", "Names under the icons no longer run into each other: raid consumables use short names (Str, Agi, AP, MH, OH), and every name stays within its own icon",
                        "Names have an outline so they read over any background, and stay solid while a missing icon pulses",
                        "Missing icons pulse together instead of out of step" },
@@ -1028,7 +1053,7 @@ function ns.BuildOptions()
         credit = "Created by Miff, supported by Claude",
         slash = "/bsn",
         db = proxy,
-        onChange = function() ApplyLayout(); Update() end,
+        onChange = function() ApplyLayout(); Update(); if ns.biomeText then ns.biomeText:Update() end end,
         controls = controls,
     })
 end
@@ -1060,6 +1085,16 @@ SlashCmdList.BATTLESHOUTREMINDER = function(msg)
             Print("Argent Dawn trinket reminders " .. val)
         elseif ns.TestArgent then
             ns.TestArgent()
+        end
+    elseif cmd == "biome" then
+        local t = ns.biomeText
+        if val == "move" or val == "unlock" then t:SetMoving(true); Print("drag the biome text where you want it, then /bsn biome lock")
+        elseif val == "lock" then t:SetMoving(false); Print("biome text locked")
+        elseif val == "reset" then t:Reset(); Print("biome text back in its default spot")
+        else
+            db.biomeShow = not db.biomeShow
+            t:Update()
+            Print("biome text " .. (db.biomeShow and "on" or "off") .. (ns.WhatBiomeLoaded() and " (What Biome is showing it instead)" or ""))
         end
     elseif cmd == "test" then
         SetTest(not testMode)
@@ -1117,6 +1152,7 @@ SlashCmdList.BATTLESHOUTREMINDER = function(msg)
         Print("/bsn size <n> - icon size (now " .. db.size .. ")")
         Print("/bsn sound - sound when a buff drops off in combat (now " .. (db.sound and "on" or "off") .. ")")
         Print("/bsn reset - put the icons back in the default spot")
+        Print("/bsn biome - the biome line on or off, /bsn biome move|lock|reset")
         Print("/bsn argent - test the Argent Dawn trinket boxes, /bsn argent on|off (now " .. (db.argent and "on" or "off") .. ")")
     end
     Update()
