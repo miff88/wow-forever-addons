@@ -198,14 +198,16 @@ local function BuildOptions()
     note(70, "Some Forever gear gets a bonus in the right biome. The game doesn't tell addons which biome you're in, "
         .. "so What Biome uses the game's own biome data for every zone, town, dungeon, raid and battleground. "
         .. "A town with its own biome (Everlook, Gadgetzan, Booty Bay) counts instead of its zone. "
-        .. "Hyjal Summit, The Barrow Deeps and any Volcanic places aren't known yet, and come in updates.")
+        .. "Hyjal Summit, The Barrow Deeps and any Volcanic places aren't known yet; there the text names the area "
+        .. "you're in (Verdant Labyrinth, Southern Peaks...), and they come in updates.")
 
     ns.CreateOptions({
         title = "What Biome",
         updateNotice = true,
         changes = {
             { "1.0.0", "First release: the biome you're in, as movable text with your choice of font, size, outline and colours",
-                       "Your biome items that are boosted here, equipped or in your bags, and a note in chat when one in your bags is" },
+                       "Your biome items that are boosted here, equipped or in your bags, and a note in chat when one in your bags is",
+                       "Where the biome isn't known yet, it says so and names the area you're in" },
         },
         icon = "Interface\\Icons\\INV_Misc_Map_01",
         about = "Which biome you're in, and which of your items it boosts",

@@ -9,6 +9,9 @@ Mage Services 2.4.0 (suggestions on CurseForge)
 
 ## 2026-12-10
 
+Buff Notice 2.5.2
+- Where the biome isn't known yet (Hyjal Summit, The Barrow Deeps), the biome line says so and names the area you're in, like Verdant Labyrinth or Southern Peaks. On for everyone once; turn it off under Biome if you'd rather.
+
 Buff Notice 2.5.1
 - Updating while the game is running no longer stops Buff Notice starting up. 2.5.0 added new files, which the game only loads when it starts, so after a `/reload` Buff Notice's startup stopped partway (no biome line, settings page not built). Now it starts normally without the biome line and asks you to restart the game to finish.
 

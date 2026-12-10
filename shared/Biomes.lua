@@ -14,7 +14,15 @@
 -- data, used instead of its zone's.
 --
 -- Not known yet (as of 10 Dec 2026): Hyjal Summit and The Barrow Deeps (raids from 9 Dec),
--- any Volcanic area, and raids whose wings differ.
+-- any Volcanic area, and raids whose wings differ. Their areas, for when they are (names from
+-- the game files, via wago.tools, and raid quests; subzone text is readable inside raids):
+--   Hyjal Summit: The Rootspire (first boss), Verdant Labyrinth, The Undergrove, Southern Peaks,
+--     Hyjal Caverns, The Sunken Monolith, Burial Chamber, Emerald Antechamber, Dreambound Pinnacle.
+--     Reported by one guide (Warcraft Tavern), not confirmed: The Rootspire Forest and Grassland,
+--     The Undergrove Marsh and Swamp, Southern Peaks Snowy.
+--   The Barrow Deeps: The Barrow Deeps (entrance halls), Blackmaw Den, Shimmering Cavern, Lucent
+--     Grotto, Fungi Forest, Silken Hollow, Lair of the Seer, Seat of the Raven, The Shadow Expanse,
+--     Vault of Chains, Vor'danaar Prison (with the Prison of Desire and Enfeeblement Chamber).
 --
 -- Last checked: 2026-12-10
 
@@ -211,13 +219,18 @@ ns.BIOME_ITEM_NAMES = {
     ["Black Horn Necklace"] = { SC },
 }
 
--- the biomes where you are now: a town with its own set, else the zone or instance
+-- the biomes where you are now: a place with its own set (a town, or an area inside a raid),
+-- else the zone or instance. Returns biomes (nil if not known), and the place's name: where
+-- they're not known, the most exact name there is (the subzone), so it can be reported.
+-- Subzones are readable inside raids (Hyjal Summit: "Verdant Labyrinth", checked 10 Dec).
 function ns.BiomesHere()
     local sub = GetSubZoneText and GetSubZoneText() or ""
+    if type(sub) ~= "string" then sub = "" end
     if ns.BIOME_SUBZONES[sub] then return ns.BIOME_SUBZONES[sub], sub end
     local zone = GetRealZoneText and GetRealZoneText() or ""
+    if type(zone) ~= "string" then zone = "" end
     if ns.BIOMES[zone] then return ns.BIOMES[zone], zone end
-    return nil, zone
+    return nil, (sub ~= "" and sub ~= zone) and sub or zone
 end
 
 return ns

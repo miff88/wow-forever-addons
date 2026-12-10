@@ -29,7 +29,7 @@ Forest and Grassland, Marsh and Swamp, Wasteland, Desert, Snowy, Mountainous, Ha
 
 ## Good to know
 - The game doesn't tell addons which biome you're in, so What Biome uses the game's own biome data for every place, taken from the game files.
-- Hyjal Summit, The Barrow Deeps and any Volcanic places aren't in that data yet. They'll come in updates as soon as they're known.
+- Hyjal Summit, The Barrow Deeps and any Volcanic places aren't in that data yet. There the text says so and names the area you're in (Verdant Labyrinth, Southern Peaks...), and they'll come in updates as soon as they're known.
 - Using **[Buff Notice](https://www.curseforge.com/wow/addons/battle-shout-notice)** too? Its biome line steps aside so you don't see two.
 
 ## More WoW Forever addons

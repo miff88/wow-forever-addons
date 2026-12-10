@@ -26,7 +26,7 @@ ns.BIOME_TEXT_DEFAULTS = {
     biomeNames   = "short",        -- short (Forest, Mountain) / full (Forest and Grassland...)
     biomeLabel   = true,           -- start with "Biome:"
     biomeAlign   = "center",       -- left / center / right
-    biomeUnknown = false,          -- show "not known yet" where the table has nothing
+    biomeUnknown = true,           -- show "not known yet (area)" where the table has nothing
     biomeCombat  = true,           -- keep it up in combat
     biomePoint   = nil,            -- { point, relativePoint, x, y } once moved
 }
@@ -110,6 +110,9 @@ function ns.BiomeText(opts)
             if type(v) == "table" then db[k] = { v[1], v[2], v[3] } else db[k] = v end
         end
     end
+    -- "not known yet" was off by default at first (Buff Notice 2.5.0); on now, once, so the
+    -- area's name shows in the new raids. A later choice of yours is kept.
+    if not db.biomeUnknownOn then db.biomeUnknown = true; db.biomeUnknownOn = true end
 
     local self = {}
     local moving, testing = false, false
@@ -183,7 +186,8 @@ function ns.BiomeText(opts)
         if biomes then
             lines[1] = ns.BiomeLine(db, biomes)
         elseif db.biomeUnknown then
-            lines[1] = (db.biomeLabel and "|cffe6e6e6Biome:|r " or "") .. "|cff999999not known yet|r"
+            lines[1] = (db.biomeLabel and "|cffe6e6e6Biome:|r " or "") .. "|cff999999not known yet"
+                .. ((place and place ~= "") and (" (" .. place .. ")") or "") .. "|r"
         end
         if opts.extraLines then
             local extra = (testing and opts.testLines) or opts.extraLines(biomes, place) or {}
@@ -262,7 +266,7 @@ end
 function ns.BiomeTextControls(text, part)
     local show = {
         { type = "check", key = "biomeShow", label = "Show the biome you're in" },
-        { type = "check", key = "biomeUnknown", label = "Say \"not known yet\" where the biome isn't known" },
+        { type = "check", key = "biomeUnknown", label = "Where the biome isn't known yet, say so, with the area's name" },
         { type = "check", key = "biomeCombat", label = "Keep it on screen in combat" },
     }
     local look = {

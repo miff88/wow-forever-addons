@@ -2494,15 +2494,18 @@ if addonName == "BattleShoutReminder" then
     t:Update()
     print("  Everlook, Winterspring:", plain())
     assert(plain() == "Biome: City")
-    -- a raid nobody has mapped yet: nothing, unless asked
+    -- a raid nobody has mapped yet: "not known yet", with the area inside the raid
     ZONE_NOW, SUB_NOW = "Hyjal Summit", ""
     t:Update()
     print("  Hyjal Summit:", plain())
+    assert(plain() == "Biome: not known yet (Hyjal Summit)")
+    SUB_NOW = "Verdant Labyrinth"; t:Update()
+    print("  Verdant Labyrinth, Hyjal Summit:", plain())
+    assert(plain() == "Biome: not known yet (Verdant Labyrinth)")
+    db.biomeUnknown = false; t:Update()
+    print("  ... with \"not known yet\" off:", line())
     assert(line() == "(hidden)")
-    db.biomeUnknown = true; t:Update()
-    print("  ... with \"not known yet\" on:", plain())
-    assert(plain() == "Biome: not known yet")
-    db.biomeUnknown = false
+    db.biomeUnknown = true; SUB_NOW = ""
     -- full names, no label, one colour
     ZONE_NOW = "Undercity"
     db.biomeNames, db.biomeLabel, db.biomeColours, db.biomeColour = "full", false, "one colour", { 1, 0, 0 }
@@ -2546,13 +2549,13 @@ if addonName == "BattleShoutReminder" then
     assert(dragged and db.biomePoint[1] == "CENTER")
     t:SetMoving(false); t:Reset()
     assert(db.biomePoint == nil)
-    ZONE_NOW = "Hyjal Summit"
+    ZONE_NOW = "Hyjal Summit"; db.biomeUnknown = false
     ns.SetTest(true)
     print("  off, unknown place, Test (Buff Notice's test):", plain())
     assert(plain() == "Biome: Forest, Mountain", "Test shows a sample line")
     ns.SetTest(false)
     assert(line() == "(hidden)")
-    db.biomeShow = true
+    db.biomeShow, db.biomeUnknown = true, true
     -- What Biome installed: Buff Notice leaves the line to it
     ZONE_NOW = "Elwynn Forest"
     C_AddOns.IsAddOnLoaded = function(n) return n == "WhatBiome" end
@@ -2566,6 +2569,14 @@ if addonName == "BattleShoutReminder" then
     assert(db.biomeShow == false and line() == "(hidden)")
     SlashCmdList.BATTLESHOUTREMINDER("biome")
     assert(db.biomeShow == true)
+    -- 2.5.2: "not known yet" turned on once for settings saved by 2.5.0/2.5.1 (off then); a later "off" stays
+    local saved = { biomeUnknown = false, biomeShow = true }
+    ns.BiomeText({ db = saved, name = "BNMigrateTest" })
+    local first = saved.biomeUnknown
+    saved.biomeUnknown = false
+    ns.BiomeText({ db = saved, name = "BNMigrateTest2" })
+    print("  2.5.1 settings: turned on once:", first, " your later off kept:", saved.biomeUnknown == false)
+    assert(first == true and saved.biomeUnknown == false)
     GetSubZoneText, ZONE_NOW, SUB_NOW = oldSub, oldZone, nil
     t:Update()
 end
@@ -3229,10 +3240,12 @@ if addonName == "WhatBiome" then
     scripts[bf].OnEnter(bf)
     print("  tooltip:", table.concat(lines, " | "))
     assert(table.concat(lines, "|"):find("Second Wind %(bags%) = Mountainous"))
-    -- test: sample line and items, even somewhere unknown
-    ZONE_NOW = "Hyjal Summit"
+    -- somewhere unknown: says so, with the area; test still shows a sample
+    ZONE_NOW, SUB_NOW = "Hyjal Summit", "Southern Peaks"
     t:Update()
-    assert(plain() == "(hidden)")
+    print("  Southern Peaks:", plain())
+    assert(plain() == "Biome: not known yet (Southern Peaks)")
+    SUB_NOW = ""
     SlashCmdList.WHATBIOME("test")
     print("  test at Hyjal Summit:", (plain():gsub("\n", " / ")))
     assert(plain():find("Biome: Forest, Mountain") and plain():find("Rune of the Guard Captain"))
