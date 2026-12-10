@@ -629,6 +629,10 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         LayoutWarning()
 
     elseif event == "PLAYER_LOGIN" then
+        -- updated while the game was running, then /reload: List.lua (new in 1.7.0) isn't loaded yet
+        if not ns.RefreshList then
+            DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Plate Threat:|r restart the game (not just /reload) to finish updating. This version has a new file, which the game only loads when it starts. Until then the threat list is off.")
+        end
         SafeRegister("NAME_PLATE_UNIT_ADDED")
         SafeRegister("NAME_PLATE_UNIT_REMOVED")
         SafeRegister("PLAYER_REGEN_ENABLED")
@@ -706,6 +710,7 @@ function ns.BuildOptions()
         title = "Plate Threat",
         updateNotice = true,
         changes = {
+            { "1.7.3", "Updating from before 1.7.0 while the game is running no longer breaks the threat list buttons: it asks you to restart the game to finish" },
             { "1.7.2", "Settings page tidied: the Test button has its own section at the bottom, with a note on what it shows" },
             { "1.7.1", "Move the list shows it to drag even while the list is turned off" },
             { "1.7.0", "Optional threat list for your target: everyone in your group on its threat list as bars, highest first, the tank marked. Turn it on under Threat list; it shows in combat in a group" },
@@ -760,8 +765,8 @@ function ns.BuildOptions()
             { type = "check", key = "list", label = "Show a threat list for my target in a party or raid" },
             { type = "range", key = "listRows", label = "Most people listed", min = 3, max = 10, step = 1 },
             { type = "button", dynamicLabel = function() return ns.threatList and ns.threatList.moving and "Lock the list" or "Move the list" end,
-              label = "Move the list", func = function() ns.SetListMoving(not ns.threatList.moving) end },
-            { type = "button", label = "Reset list position", func = function() db.listPoint = nil; ns.PlaceList() end },
+              label = "Move the list", func = function() if ns.SetListMoving then ns.SetListMoving(not ns.threatList.moving) end end },
+            { type = "button", label = "Reset list position", func = function() db.listPoint = nil; if ns.PlaceList then ns.PlaceList() end end },
             { type = "header", label = "Test" },
             { type = "info", height = 30, lines = function()
                 return "|cff999999Shows sample threat on every nameplate and the target frame, the aggro warning with its marked nameplates, and the threat list (if it's on).|r" end },
@@ -809,7 +814,7 @@ SlashCmdList.PLATETHREAT = function(msg)
         Print(cmd == "auto" and ("working out your role (now " .. (IsTank() and "tank" or "not the tank") .. ")")
             or ("aggro warning treats you as " .. (cmd == "tank" and "the tank" or "not the tank")))
     elseif cmd == "list" then
-        db.list = not db.list; ns.RefreshList(inFight, testMode)
+        db.list = not db.list; if ns.RefreshList then ns.RefreshList(inFight, testMode) end
         Print("threat list " .. (db.list and "on (shows in combat in a group; /pth test to preview)" or "off"))
     elseif cmd == "move" then
         warnUnlocked = not warnUnlocked; CheckAggro()

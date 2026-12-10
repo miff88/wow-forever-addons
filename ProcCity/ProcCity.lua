@@ -553,6 +553,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         PlaceAnchor()
         if ns.PlaceBigText then ns.PlaceBigText() end
         ns.BuildOptions()
+        -- updated while the game was running, then /reload: Alerts.lua (new in 2.3.0) isn't loaded yet
+        if not ns.SoundChoices then Print("restart the game (not just /reload) to finish updating. This version has a new file, which the game only loads when it starts. Until then sounds and big text are off.") end
         SafeRegister("PLAYER_ENTERING_WORLD")
         SafeRegister("PLAYER_REGEN_DISABLED")
         SafeRegister("PLAYER_REGEN_ENABLED")
@@ -641,7 +643,8 @@ function ns.BuildOptions()
     add({ type = "header", label = "Alerts" })
     add({ type = "check", key = "sound", label = "Play a sound when one lights up" })
     add({ type = "dropdown", key = "soundChoice", label = "Sound",
-        options = function() return ns.SoundChoices() end, preview = function(v) ns.PlaySoundChoice(v) end })
+        options = function() return ns.SoundChoices and ns.SoundChoices() or { { value = "raid", label = "Raid warning" } } end,
+        preview = function(v) if ns.PlaySoundChoice then ns.PlaySoundChoice(v) end end })
     add({ type = "check", key = "bigText", label = "Also flash its name in big text across the screen" })
     add({ type = "range", key = "bigSize", label = "Big text size", min = 16, max = 72, step = 2 })
     note(30, "The sound list includes SharedMedia sounds if you have BigWigs, WeakAuras or a SharedMedia pack installed. Moving the icons (below) moves the big text too.")
@@ -657,7 +660,8 @@ function ns.BuildOptions()
         add({ type = "check", key = "oppPulse", label = "Pulse a gold glow around it" })
         add({ type = "check", key = "oppSound", label = "Play a sound when a mob dodges you" })
         add({ type = "dropdown", key = "oppSoundChoice", label = "Dodge sound",
-            options = function() return ns.SoundChoices() end, preview = function(v) ns.PlaySoundChoice(v) end })
+            options = function() return ns.SoundChoices and ns.SoundChoices() or { { value = "raid", label = "Raid warning" } } end,
+            preview = function(v) if ns.PlaySoundChoice then ns.PlaySoundChoice(v) end end })
         note(44, "A nameplate dodge only counts when your Overpower charge goes up at the same moment, so dodges against other players are ignored. Needs enemy nameplates on (V).")
     end
 
@@ -710,6 +714,7 @@ function ns.BuildOptions()
         title = "Proc City",
         updateNotice = true,
         changes = {
+            { "2.3.6", "Updating from before 2.3.0 while the game is running no longer breaks the sound list: it asks you to restart the game to finish" },
             { "2.3.5", "Raids: Forever hides a mob's type, name and ID there even before the pull, so Proc City goes by where you are. Every enemy in Onyxia's Lair counts as Dragonkin, and so does every Blackwing Lair boss (Spearing Strike, Hibernate)",
                        "/proc debug shows the instance and whether your target is a boss" },
             { "2.3.4", "Settings page in order: what to show, what to keep on screen, alerts, Overpower (warriors), then the icons with Move and Test together at the bottom" },

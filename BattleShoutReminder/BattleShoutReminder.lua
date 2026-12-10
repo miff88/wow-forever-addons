@@ -801,17 +801,22 @@ ev:SetScript("OnEvent", function(_, event, arg1, _, arg3)
         db.duration = nil
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "Buff Notice") end
         ApplyLayout()
-        -- the biome line (shared with What Biome; What Biome shows it instead when it's installed)
-        ns.biomeText = ns.BiomeText({
-            db = db, name = "BuffNoticeBiomeText", print = Print,
-            enabled = function() return not ns.WhatBiomeLoaded() end,
-        })
+        -- the biome line (shared with What Biome; What Biome shows it instead when it's installed).
+        -- Its files are new in 2.5.0: updated while the game was running and then /reload, the game
+        -- still has its old file list and hasn't loaded them, so carry on without the line until a restart.
+        if ns.BiomeText and ns.BiomesHere then
+            ns.biomeText = ns.BiomeText({
+                db = db, name = "BuffNoticeBiomeText", print = Print,
+                enabled = function() return not ns.WhatBiomeLoaded() end,
+            })
+        else
+            ns.needsRestart = true
+        end
 
     elseif event == "PLAYER_LOGIN" then
         local _, class = UnitClass("player")
         playerClass = class
         Rebuild()
-        ns.BuildOptions()
         SafeRegister("UNIT_SPELLCAST_SUCCEEDED", "player")
         SafeRegister("UNIT_AURA", "player")
         SafeRegister("UNIT_INVENTORY_CHANGED", "player")
@@ -823,6 +828,11 @@ ev:SetScript("OnEvent", function(_, event, arg1, _, arg3)
         SafeRegister("GROUP_ROSTER_UPDATE")
         SafeRegister("PLAYER_UPDATE_RESTING")
         C_Timer.NewTicker(0.5, Update)
+        ns.BuildOptions()
+        if ns.needsRestart then
+            Print("restart the game (not just /reload) to finish updating. This version added new files, "
+                .. "which the game only loads when it starts; until then the biome line is off.")
+        end
         Update()
 
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
@@ -945,7 +955,12 @@ function ns.BuildOptions()
 
     -- 5. Biome: the line saying which biome you're in, for biome gear
     add({ type = "header", label = "Biome" })
-    for _, c in ipairs(ns.BiomeTextControls(ns.biomeText)) do add(c) end
+    if ns.biomeText then
+        for _, c in ipairs(ns.BiomeTextControls(ns.biomeText)) do add(c) end
+    else
+        add({ type = "info", height = 30, lines = function()
+            return "|cffff8040Restart the game (not just /reload) to finish updating: the biome line needs files the game only loads when it starts.|r" end })
+    end
     add({ type = "info", height = 58, lines = function()
         return "|cff999999Some Forever gear gets a bonus in the right biome (forest, desert, haunted and so on). "
             .. "The game doesn't tell addons which biome you're in, so this goes by its own biome data, by zone and town. "
@@ -1016,6 +1031,7 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.5.1", "Updating while the game is running no longer stops Buff Notice starting up: it asks you to restart the game to finish (2.5.0 added new files, which the game only loads when it starts)" },
             { "2.5.0", "Shows the biome you're in, so you know when biome gear gets its bonus. Move it anywhere and pick its font, size, outline and colours (settings page, under Biome)",
                        "Test shows the biome line too" },
             { "2.4.4", "Names under the icons no longer run into each other: raid consumables use short names (Str, Agi, AP, MH, OH), and every name stays within its own icon",
@@ -1086,6 +1102,8 @@ SlashCmdList.BATTLESHOUTREMINDER = function(msg)
         elseif ns.TestArgent then
             ns.TestArgent()
         end
+    elseif cmd == "biome" and not ns.biomeText then
+        Print("restart the game (not just /reload) to finish updating; the biome line needs files the game only loads when it starts.")
     elseif cmd == "biome" then
         local t = ns.biomeText
         if val == "move" or val == "unlock" then t:SetMoving(true); Print("drag the biome text where you want it, then /bsn biome lock")

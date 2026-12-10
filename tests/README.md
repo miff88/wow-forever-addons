@@ -1,7 +1,7 @@
 # Tests
 
 `python3 tests/lifecycle.py` (needs `pip install lupa`) runs every addon in a mock of the
-WoW API, four ways:
+WoW API, these ways:
 
 - **fresh install**: no saved settings; loads the addon, fires its events, opens the settings
   page and presses every control, runs every slash command, then the addon's own checks.
@@ -10,6 +10,12 @@ WoW API, four ways:
 - **update, settings changed**: the previous version uses every setting and command first;
   the current version must load, open its settings and run every command without an error.
 - **update from the first version**: the normal update from the oldest version in the history.
+- **updated mid-session**: when a version adds files, it runs with the previous version's file
+  list. The game reads an addon's file list only when it starts, so someone who updates while
+  playing and types `/reload` gets the new code without the new files (Buff Notice 2.5.0 stopped
+  starting up that way). The addon must start, open its settings and run every command, and
+  should ask for a restart. Older file lists are tried too and reported as notes.
+- **shared files**: the copies of `shared/` in each addon must match (`tools/sync_shared.py`).
 
 `python3 tests/lifecycle.py --all` also updates from every version in between (each after using
 every setting and command), for a release that changes saved settings.

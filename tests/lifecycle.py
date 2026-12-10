@@ -17,7 +17,7 @@ usage: python3 tests/lifecycle.py [AddonName ...]   (default: every addon in the
 needs: pip install lupa
 """
 import os
-import re, subprocess, sys, tempfile, tarfile, io
+import re, shutil, subprocess, sys, tempfile, tarfile, io
 
 REPO = os.environ.get("WFA_REPO") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -126,6 +126,32 @@ def main():
                             results.append((f"from {ov}", ok, err))
                         else:
                             notes.append(f"{ov} can't run in today's test harness")
+            # updated while the game was running, then /reload: the game keeps the file
+            # list it read at startup, so new files in this version aren't loaded until a
+            # restart. The addon must still start without errors.
+            if hist:
+                def files(t): return [l.strip() for l in t.splitlines() if l.strip() and not l.startswith("#")]
+                cur_toc = open(os.path.join(here, f"{addon}.toc")).read()
+                header = [l for l in cur_toc.splitlines() if l.startswith("#")]
+                tried = set()
+                for ov, oc in reversed(hist):  # each older file list, newest first
+                    old = files(git("show", f"{oc}:{addon}/{addon}.toc"))
+                    new_files = [f for f in files(cur_toc) if f not in old]
+                    key = tuple(new_files)
+                    if not new_files or key in tried:
+                        continue
+                    tried.add(key)
+                    d = os.path.join(tmp, f"midsession-{ov}", addon)
+                    shutil.copytree(here, d)
+                    kept = [f for f in files(cur_toc) if f in old]
+                    with open(os.path.join(d, f"{addon}.toc"), "w") as fh:
+                        fh.write("\n".join(header + [""] + kept) + "\n")
+                    ok, err = run(d, addon, {"WFA_GENERIC_ONLY": "1"})
+                    label = f"updated mid-session from {ov} (no {', '.join(new_files)})"
+                    if len(tried) == 1:
+                        results.append((label, ok, err))  # the file list most players will have
+                    elif not ok:
+                        notes.append(f"{label}: {err.split(':')[-1].strip()} (an older file list; a restart fixes it)")
         bad = [r for r in results if not r[1]]
         failed += len(bad)
         print(f"{addon:<20} {current:<7} " + "  ".join(f"{lbl}: {'OK' if ok else 'FAIL'}" for lbl, ok, _ in results))

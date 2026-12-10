@@ -9,6 +9,15 @@ Mage Services 2.4.0 (suggestions on CurseForge)
 
 ## 2026-12-10
 
+Buff Notice 2.5.1
+- Updating while the game is running no longer stops Buff Notice starting up. 2.5.0 added new files, which the game only loads when it starts, so after a `/reload` Buff Notice's startup stopped partway (no biome line, settings page not built). Now it starts normally without the biome line and asks you to restart the game to finish.
+
+Plate Threat 1.7.3
+- The same for anyone updating from before 1.7.0 without restarting: the threat list buttons wait for a restart instead of erroring.
+
+Proc City 2.3.6
+- The same for anyone updating from before 2.3.0 without restarting: the sound list waits for a restart instead of erroring.
+
 What Biome 1.0.0
 - New addon: which biome you're in (forest, desert, haunted...), as movable text with your choice of font, size, outline and colours.
 - Your biome items that are boosted here, green if equipped and orange if in your bags, and a note in chat when one in your bags is boosted where you've arrived. Hover for every biome item you have and where it counts.
