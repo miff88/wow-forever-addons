@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11
+
+What Biome 1.0.1
+- Three Hyjal Summit areas now show their biome: The Rootspire (Forest and Grassland), The Undergrove (Marsh and Swamp) and Southern Peaks (Snowy). Only one guide (Warcraft Tavern) reports them so far, so the text says "(reported)" and your items there show as likely boosted, until the game's data or a second source confirms them. The rest of Hyjal Summit and The Barrow Deeps still names the area you're in.
+
+Buff Notice 2.5.3
+- The biome line now covers three Hyjal Summit areas: The Rootspire (Forest and Grassland), The Undergrove (Marsh and Swamp) and Southern Peaks (Snowy). Only one guide (Warcraft Tavern) reports them so far, so the line says "(reported)" until the game's data or a second source confirms them.
+
 ## 2026-12-08
 
 Mage Services 2.4.0 (suggestions on CurseForge)

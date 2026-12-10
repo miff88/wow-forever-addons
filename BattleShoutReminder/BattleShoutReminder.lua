@@ -964,7 +964,8 @@ function ns.BuildOptions()
     add({ type = "info", height = 58, lines = function()
         return "|cff999999Some Forever gear gets a bonus in the right biome (forest, desert, haunted and so on). "
             .. "The game doesn't tell addons which biome you're in, so this goes by its own biome data, by zone and town. "
-            .. "Hyjal Summit and The Barrow Deeps aren't known yet; there it names the area you're in."
+            .. "Most of Hyjal Summit and The Barrow Deeps isn't known yet; there it names the area you're in. "
+            .. "Three Hyjal areas reported by one guide show with \"(reported)\"."
             .. (ns.WhatBiomeLoaded() and "|r\n|cff40ff40What Biome is installed, so it shows the line instead of Buff Notice.|r" or "|r") end })
 
     -- 6. Icons: look, clicking, position, test
@@ -1031,6 +1032,7 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.5.3", "Biome: three Hyjal Summit areas reported by one guide (The Rootspire Forest, The Undergrove Marsh, Southern Peaks Snowy) now show their biome, marked \"(reported)\" until the game's data confirms it" },
             { "2.5.2", "Where the biome isn't known yet (Hyjal Summit, The Barrow Deeps), the line says so and names the area you're in, like Verdant Labyrinth" },
             { "2.5.1", "Updating while the game is running no longer stops Buff Notice starting up: it asks you to restart the game to finish (2.5.0 added new files, which the game only loads when it starts)" },
             { "2.5.0", "Shows the biome you're in, so you know when biome gear gets its bonus. Move it anywhere and pick its font, size, outline and colours (settings page, under Biome)",

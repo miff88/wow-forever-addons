@@ -117,9 +117,13 @@ local function ItemLines(biomes)
             if item.equipped then on[#on + 1] = item.name else bags[#bags + 1] = item.name end
         end
     end
+    -- a place reported by one guide only: "likely", until the game's data confirms it
+    local likely = type(biomes) == "table" and biomes.reported
     local lines = {}
-    for _, n in ipairs(on) do lines[#lines + 1] = GREEN .. "Boosted: " .. n .. "|r" end
-    for _, n in ipairs(bags) do lines[#lines + 1] = ORANGE .. "In your bags: " .. n .. " (boosted here)|r" end
+    for _, n in ipairs(on) do lines[#lines + 1] = GREEN .. (likely and "Likely boosted: " or "Boosted: ") .. n .. "|r" end
+    for _, n in ipairs(bags) do
+        lines[#lines + 1] = ORANGE .. "In your bags: " .. n .. (likely and " (likely boosted here)|r" or " (boosted here)|r")
+    end
     if #lines > MAX_LINES then
         local more = #lines - (MAX_LINES - 1)
         for i = #lines, MAX_LINES, -1 do lines[i] = nil end
@@ -137,7 +141,11 @@ local function Nudge()
     for _, item in ipairs(ns.YourItems()) do
         if not item.equipped and Boosted(item, biomes, zone, sub) and not told[place .. item.id] then
             told[place .. item.id] = true
-            Print(("%s is boosted here (%s), and it's in your bags."):format(item.name, sub ~= "" and sub or zone))
+            if type(biomes) == "table" and biomes.reported then
+                Print(("%s is likely boosted here (%s, reported by one guide), and it's in your bags."):format(item.name, sub ~= "" and sub or zone))
+            else
+                Print(("%s is boosted here (%s), and it's in your bags."):format(item.name, sub ~= "" and sub or zone))
+            end
         end
     end
 end
@@ -148,6 +156,9 @@ local function Tooltip(tt, biomes, place)
         local names = {}
         for _, b in ipairs(biomes) do names[#names + 1] = ns.BIOME_NAMES[b] or b end
         tt:AddLine((place ~= "" and place or "Here") .. ": " .. table.concat(names, ", "), 1, 1, 1, true)
+        if biomes.reported then
+            tt:AddLine("Reported by one guide (Warcraft Tavern), not in the game's data yet.", 0.6, 0.6, 0.6, true)
+        end
     else
         tt:AddLine((place ~= "" and place or "Here") .. ": not known yet", 0.6, 0.6, 0.6, true)
     end
@@ -167,7 +178,7 @@ local function Tooltip(tt, biomes, place)
         end
     end
     tt:AddLine(" ")
-    tt:AddLine("From the game's biome data. Hyjal Summit and The Barrow Deeps aren't known yet.", 0.6, 0.6, 0.6, true)
+    tt:AddLine("From the game's biome data. Most of Hyjal Summit and The Barrow Deeps isn't known yet.", 0.6, 0.6, 0.6, true)
 end
 
 ---------------------------------------------------------------------------
@@ -198,13 +209,15 @@ local function BuildOptions()
     note(70, "Some Forever gear gets a bonus in the right biome. The game doesn't tell addons which biome you're in, "
         .. "so What Biome uses the game's own biome data for every zone, town, dungeon, raid and battleground. "
         .. "A town with its own biome (Everlook, Gadgetzan, Booty Bay) counts instead of its zone. "
-        .. "Hyjal Summit, The Barrow Deeps and any Volcanic places aren't known yet; there the text names the area "
-        .. "you're in (Verdant Labyrinth, Southern Peaks...), and they come in updates.")
+        .. "Most of Hyjal Summit, The Barrow Deeps and any Volcanic places aren't known yet; there the text names the area "
+        .. "you're in (Verdant Labyrinth, Hyjal Caverns...), and they come in updates. Three Hyjal areas reported by one "
+        .. "guide (The Rootspire, The Undergrove, Southern Peaks) show with \"(reported)\", and items there as likely boosted.")
 
     ns.CreateOptions({
         title = "What Biome",
         updateNotice = true,
         changes = {
+            { "1.0.1", "Three Hyjal Summit areas reported by one guide (The Rootspire Forest, The Undergrove Marsh, Southern Peaks Snowy) now show their biome, marked \"(reported)\", and items there show as likely boosted until the game's data confirms it" },
             { "1.0.0", "First release: the biome you're in, as movable text with your choice of font, size, outline and colours",
                        "Your biome items that are boosted here, equipped or in your bags, and a note in chat when one in your bags is",
                        "Where the biome isn't known yet, it says so and names the area you're in" },
@@ -251,7 +264,8 @@ SlashCmdList.WHATBIOME = function(msg)
         local biomes, place = ns.BiomesHere()
         local names = {}
         for _, b in ipairs(biomes or {}) do names[#names + 1] = ns.BIOME_NAMES[b] or b end
-        Print((place ~= "" and place or "here") .. ": " .. (biomes and table.concat(names, ", ") or "not known yet"))
+        Print((place ~= "" and place or "here") .. ": " .. (biomes and table.concat(names, ", ") or "not known yet")
+            .. (biomes and biomes.reported and " (reported by one guide, not in the game's data yet)" or ""))
     elseif cmd == "items" then
         local items = ns.YourItems()
         if #items == 0 then Print("you're not carrying any biome items.") end
@@ -262,7 +276,8 @@ SlashCmdList.WHATBIOME = function(msg)
             for _, b in ipairs(item.biomes or {}) do where[#where + 1] = ns.BIOME_NAMES[b] or b end
             for _, p in ipairs(item.places or {}) do where[#where + 1] = p end
             Print(("%s%s: %s%s"):format(item.name, item.equipped and "" or " (bags)", table.concat(where, ", "),
-                Boosted(item, biomes, zone, sub) and " |cff40ff40(boosted here)|r" or ""))
+                Boosted(item, biomes, zone, sub) and (biomes and biomes.reported and " |cff40ff40(likely boosted here)|r"
+                    or " |cff40ff40(boosted here)|r") or ""))
         end
     else
         Print("v" .. ns.version .. " commands (or just /whatbiome for the settings page):")

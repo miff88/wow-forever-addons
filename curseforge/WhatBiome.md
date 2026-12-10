@@ -29,7 +29,8 @@ Forest and Grassland, Marsh and Swamp, Wasteland, Desert, Snowy, Mountainous, Ha
 
 ## Good to know
 - The game doesn't tell addons which biome you're in, so What Biome uses the game's own biome data for every place, taken from the game files.
-- Hyjal Summit, The Barrow Deeps and any Volcanic places aren't in that data yet. There the text says so and names the area you're in (Verdant Labyrinth, Southern Peaks...), and they'll come in updates as soon as they're known.
+- Most of Hyjal Summit, The Barrow Deeps and any Volcanic places aren't in that data yet. There the text says so and names the area you're in (Verdant Labyrinth, Hyjal Caverns...), and they'll come in updates as soon as they're known.
+- Three Hyjal Summit areas are reported by one guide so far: The Rootspire (Forest), The Undergrove (Marsh) and Southern Peaks (Snowy). They show with "(reported)", and your items there as likely boosted, until the game's data confirms them.
 - Using **[Buff Notice](https://www.curseforge.com/wow/addons/battle-shout-notice)** too? Its biome line steps aside so you don't see two.
 
 ## More WoW Forever addons

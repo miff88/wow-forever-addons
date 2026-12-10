@@ -98,7 +98,9 @@ function ns.BiomeLine(db, biomes)
         parts[#parts + 1] = (one or Hex(ns.BIOME_COLOURS[b] or { 1, 1, 1 })) .. name .. "|r"
     end
     local label = db.biomeLabel and ((one or "|cffe6e6e6") .. "Biome:|r ") or ""
-    return label .. table.concat(parts, ", ")
+    -- from one guide only, not the game's data yet
+    local reported = type(biomes) == "table" and biomes.reported and " |cff999999(reported)|r" or ""
+    return label .. table.concat(parts, ", ") .. reported
 end
 
 local SAMPLE = { "forest", "mountain" }

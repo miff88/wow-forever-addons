@@ -2502,6 +2502,20 @@ if addonName == "BattleShoutReminder" then
     SUB_NOW = "Verdant Labyrinth"; t:Update()
     print("  Verdant Labyrinth, Hyjal Summit:", plain())
     assert(plain() == "Biome: not known yet (Verdant Labyrinth)")
+    -- 2.5.3: three Hyjal areas reported by one guide, marked so
+    SUB_NOW = "The Rootspire"; t:Update()
+    print("  The Rootspire, Hyjal Summit:", plain())
+    assert(plain() == "Biome: Forest (reported)")
+    SUB_NOW = "The Undergrove"; t:Update()
+    assert(plain() == "Biome: Marsh (reported)")
+    SUB_NOW = "Southern Peaks"; t:Update()
+    print("  Southern Peaks, Hyjal Summit:", plain())
+    assert(plain() == "Biome: Snow (reported)")
+    -- only inside Hyjal Summit: an area of that name anywhere else goes by its zone
+    ZONE_NOW = "Winterspring"; t:Update()
+    print("  a \"Southern Peaks\" in Winterspring:", plain())
+    assert(plain() == "Biome: Forest, Snow, Mountain" or not plain():find("reported"), plain())
+    ZONE_NOW, SUB_NOW = "Hyjal Summit", "Verdant Labyrinth"
     db.biomeUnknown = false; t:Update()
     print("  ... with \"not known yet\" off:", line())
     assert(line() == "(hidden)")
@@ -3240,11 +3254,35 @@ if addonName == "WhatBiome" then
     scripts[bf].OnEnter(bf)
     print("  tooltip:", table.concat(lines, " | "))
     assert(table.concat(lines, "|"):find("Second Wind %(bags%) = Mountainous"))
+    -- 1.0.1: a place reported by one guide: "(reported)", and items there are "likely" boosted
+    lines = {}
+    ZONE_NOW, SUB_NOW = "Hyjal Summit", "The Rootspire"
+    s = show("Hyjal Summit", "The Rootspire")
+    print("  The Rootspire:", (s:gsub("\n", " / ")))
+    assert(s == "Biome: Forest (reported)\nLikely boosted: Rune of the Guard Captain")
+    scripts[bf].OnEnter(bf)
+    print("  tooltip there:", table.concat(lines, " | "):sub(1, 200))
+    assert(table.concat(lines, "|"):find("Reported by one guide"))
+    BAG[#BAG + 1] = 12930  -- Briarwood Reed, marsh
+    chat = {}
+    ZONE_NOW, SUB_NOW = "Hyjal Summit", "The Undergrove"
+    scripts[ev].OnEvent(ev, "ZONE_CHANGED")
+    print("  nudge at The Undergrove:", table.concat(chat, " | "))
+    assert(#chat == 1 and chat[1]:find("Briarwood Reed is likely boosted here %(The Undergrove, reported by one guide%)"))
+    s = show("Hyjal Summit", "The Undergrove")
+    assert(s == "Biome: Marsh (reported)\nIn your bags: Briarwood Reed (likely boosted here)", s)
+    SlashCmdList.WHATBIOME("where")
+    assert(chat[#chat]:find("The Undergrove: Marsh and Swamp %(reported by one guide"))
+    BAG[#BAG] = nil
+    -- an area of that name outside Hyjal Summit goes by its zone
+    s = show("Winterspring", "Southern Peaks")
+    print("  a \"Southern Peaks\" in Winterspring:", s)
+    assert(not s:find("reported"))
     -- somewhere unknown: says so, with the area; test still shows a sample
-    ZONE_NOW, SUB_NOW = "Hyjal Summit", "Southern Peaks"
+    ZONE_NOW, SUB_NOW = "Hyjal Summit", "Hyjal Caverns"
     t:Update()
-    print("  Southern Peaks:", plain())
-    assert(plain() == "Biome: not known yet (Southern Peaks)")
+    print("  Hyjal Caverns:", plain())
+    assert(plain() == "Biome: not known yet (Hyjal Caverns)")
     SUB_NOW = ""
     SlashCmdList.WHATBIOME("test")
     print("  test at Hyjal Summit:", (plain():gsub("\n", " / ")))

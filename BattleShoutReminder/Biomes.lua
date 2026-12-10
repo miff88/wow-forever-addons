@@ -19,7 +19,8 @@
 --   Hyjal Summit: The Rootspire (first boss), Verdant Labyrinth, The Undergrove, Southern Peaks,
 --     Hyjal Caverns, The Sunken Monolith, Burial Chamber, Emerald Antechamber, Dreambound Pinnacle.
 --     Reported by one guide (Warcraft Tavern), not confirmed: The Rootspire Forest and Grassland,
---     The Undergrove Marsh and Swamp, Southern Peaks Snowy.
+--     The Undergrove Marsh and Swamp, Southern Peaks Snowy. In the table since 11 Dec, marked
+--     reported (shown with "(reported)") until the game's data or a second source confirms them.
 --   The Barrow Deeps: The Barrow Deeps (entrance halls), Blackmaw Den, Shimmering Cavern, Lucent
 --     Grotto, Fungi Forest, Silken Hollow, Lair of the Seer, Seat of the Raven, The Shadow Expanse,
 --     Vault of Chains, Vor'danaar Prison (with the Prison of Desire and Enfeeblement Chamber).
@@ -157,6 +158,11 @@ ns.BIOME_SUBZONES = {
     ["Gates of Ahn'Qiraj"] = { D, SC },  -- Silithus
     ["Manor Mistmantle"] = { H },        -- Duskwood
     ["Dalaran"] = { SC },                -- City of Dalaran
+    -- Hyjal Summit areas reported by one guide (Warcraft Tavern), not in the game's published
+    -- data yet: only inside that raid, and marked reported so the addons say so
+    ["The Rootspire"] = { F, zone = "Hyjal Summit", reported = true },
+    ["The Undergrove"] = { M, zone = "Hyjal Summit", reported = true },
+    ["Southern Peaks"] = { S, zone = "Hyjal Summit", reported = true },
 }
 
 -- items that name their own places instead of a biome
@@ -222,13 +228,16 @@ ns.BIOME_ITEM_NAMES = {
 -- the biomes where you are now: a place with its own set (a town, or an area inside a raid),
 -- else the zone or instance. Returns biomes (nil if not known), and the place's name: where
 -- they're not known, the most exact name there is (the subzone), so it can be reported.
--- Subzones are readable inside raids (Hyjal Summit: "Verdant Labyrinth", checked 10 Dec).
+-- A set with reported = true comes from one guide only; a set with zone = "..." only counts
+-- inside that zone. Subzones are readable inside raids (Hyjal Summit: "Verdant Labyrinth",
+-- checked 10 Dec).
 function ns.BiomesHere()
     local sub = GetSubZoneText and GetSubZoneText() or ""
     if type(sub) ~= "string" then sub = "" end
-    if ns.BIOME_SUBZONES[sub] then return ns.BIOME_SUBZONES[sub], sub end
     local zone = GetRealZoneText and GetRealZoneText() or ""
     if type(zone) ~= "string" then zone = "" end
+    local own = ns.BIOME_SUBZONES[sub]
+    if own and (not own.zone or own.zone == zone) then return own, sub end
     if ns.BIOMES[zone] then return ns.BIOMES[zone], zone end
     return nil, (sub ~= "" and sub ~= zone) and sub or zone
 end
