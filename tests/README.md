@@ -15,7 +15,9 @@ WoW API, these ways:
   playing and types `/reload` gets the new code without the new files (Buff Notice 2.5.0 stopped
   starting up that way). The addon must start, open its settings and run every command, and
   should ask for a restart. Older file lists are tried too and reported as notes.
-- **shared files**: the copies of `shared/` in each addon must match (`tools/sync_shared.py`).
+- **shared files**: the copies of `shared/` in each addon must match (`tools/sync_shared.py`),
+  and a shared file can't change without a new version of every addon that uses it. The biome
+  table and biome text go out in Buff Notice and What Biome together, never in one alone.
 
 `python3 tests/lifecycle.py --all` also updates from every version in between (each after using
 every setting and command), for a release that changes saved settings.

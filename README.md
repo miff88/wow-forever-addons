@@ -278,3 +278,5 @@ All rights reserved. The addons are free to download and use, but please don't c
 ## Releasing
 
 Releases are automatic. When a new version (the `## Version:` line in an addon's .toc) reaches `main`, the "Release addons" workflow uploads it to CurseForge as a WoW Forever (1.60.1) file and creates a GitHub release and tag `<Addon>-v<version>` with the same zip. Only addons listed in `curseforge.json` are released. CurseForge uploads need the `CF_API_TOKEN` repository secret. The workflow can also be run by hand from the Actions tab, and a failed upload is retried on the next run.
+
+**Shared files.** Code and data used by more than one addon lives once in `shared/` and is copied into each addon by `tools/sync_shared.py`. The biome table (`Biomes.lua`) and the biome text (`BiomeText.lua`) are shared by Buff Notice and What Biome, so any biome change goes into both and both get a new version together. The tests refuse a release if the copies differ, or if a shared file changed while one of those addons kept a version that's already out.
