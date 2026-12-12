@@ -7,6 +7,8 @@ Made for **World of Warcraft: Forever**. Works on every class.
 ## Features
 - **The biome you're in**, as a line of text you can put anywhere: "Biome: Forest, Mountain". Places with several biomes show them all.
 - **Your boosted items** underneath: green if it's equipped, orange if it's still in your bags.
+- **A glow on boosted items** in your bags, bank and character window, a pulsing green edge that follows you from zone to zone, so you can see what to swap in.
+- **A tooltip line** on every biome item: whether its bonus is active here, or where it would be. Works with bag addons too.
 - **A nudge in chat** when you arrive somewhere that boosts an item in your bags, once per place.
 - **Hover the text** for every biome item you carry and where each one counts.
 - **Zone items count too**: Staff of Westfall, Swamp Roamer's Band, Agamaggan's Clutch and the rest light up in the places they name.

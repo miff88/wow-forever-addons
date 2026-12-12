@@ -242,4 +242,98 @@ function ns.BiomesHere()
     return nil, (sub ~= "" and sub ~= zone) and sub or zone
 end
 
+
+---------------------------------------------------------------------------
+-- Biome items: which items count, and whether they're boosted where you are
+-- (used by What Biome's item lines and by both addons' glow and tooltip line)
+---------------------------------------------------------------------------
+function ns.BiomeItemName(id)
+    local name
+    if C_Item and C_Item.GetItemNameByID then
+        local ok, n = pcall(C_Item.GetItemNameByID, id)
+        if ok then name = n end
+    end
+    if not name and GetItemInfo then
+        local ok, n = pcall(GetItemInfo, id)
+        if ok then name = n end
+    end
+    if not name and C_Item and C_Item.RequestLoadItemDataByID then
+        pcall(C_Item.RequestLoadItemDataByID, id)  -- GET_ITEM_INFO_RECEIVED says when it's in
+    end
+    if type(name) ~= "string" then name = nil end
+    return name
+end
+
+-- what makes an item a biome item: { biomes = {...} } or { places = {...} }; nil if it isn't one
+function ns.BiomeItemInfo(id, name)
+    local biomes = ns.BIOME_ITEMS[id] or (name and ns.BIOME_ITEM_NAMES[name])
+    if biomes then return { biomes = biomes } end
+    if name then
+        for _, z in ipairs(ns.ZONE_ITEMS) do
+            if z.item == name then return { places = z.places } end
+        end
+    end
+end
+
+-- is this item (from BiomeItemInfo or YourItems) boosted with these biomes, in this zone and area?
+function ns.ItemBoosted(item, biomes, zone, sub)
+    if item.biomes and biomes then
+        for _, b in ipairs(item.biomes) do
+            for _, h in ipairs(biomes) do if b == h then return true end end
+        end
+    end
+    if item.places then
+        for _, p in ipairs(item.places) do if p == zone or p == sub then return true end end
+    end
+    return false
+end
+
+-- is the item with this ID boosted where you are now?
+-- Returns boosted, the item's info (nil if it isn't a biome item), and the biomes here.
+function ns.BoostedHere(id)
+    if not id or (issecretvalue and issecretvalue(id)) or type(id) ~= "number" then return false end
+    local info = ns.BIOME_ITEMS[id] and { biomes = ns.BIOME_ITEMS[id] } or ns.BiomeItemInfo(id, ns.BiomeItemName(id))
+    if not info then return false end
+    local biomes = ns.BiomesHere()
+    local zone = GetRealZoneText and GetRealZoneText() or ""
+    local sub = GetSubZoneText and GetSubZoneText() or ""
+    if type(zone) ~= "string" then zone = "" end
+    if type(sub) ~= "string" then sub = "" end
+    return ns.ItemBoosted(info, biomes, zone, sub), info, biomes
+end
+
+-- every biome item you have: { id, name, equipped, biomes or places }
+function ns.YourItems()
+    local out, seen = {}, {}
+    local function add(id, equipped)
+        if not id or (seen[id] and not equipped) then return end
+        local name = ns.BiomeItemName(id)
+        local info = ns.BiomeItemInfo(id, name)
+        if not info then return end
+        if seen[id] then seen[id].equipped = true return end
+        local e = { id = id, name = name or ("item " .. id), equipped = equipped, biomes = info.biomes, places = info.places }
+        seen[id] = e
+        out[#out + 1] = e
+    end
+    if GetInventoryItemID then
+        for slot = 1, 19 do
+            local ok, id = pcall(GetInventoryItemID, "player", slot)
+            if ok then add(id, true) end
+        end
+    end
+    local slots = C_Container and C_Container.GetContainerNumSlots
+    local itemAt = C_Container and C_Container.GetContainerItemID
+    if slots and itemAt then
+        for bag = 0, 5 do
+            local ok, n = pcall(slots, bag)
+            for s = 1, (ok and n or 0) do
+                local ok2, id = pcall(itemAt, bag, s)
+                if ok2 then add(id, false) end
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.name < b.name end)
+    return out
+end
+
 return ns

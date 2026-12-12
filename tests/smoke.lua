@@ -3233,7 +3233,7 @@ if addonName == "WhatBiome" then
     ZONE_NOW, SUB_NOW = "Loch Modan", ""
     local ev  -- What Biome's own event frame (the one that also had PLAYER_LOGIN)
     for _, f in ipairs(frames) do
-        if f._events and f._events.ZONE_CHANGED_NEW_AREA and f._events.PLAYER_LOGIN then ev = f end
+        if f._events and f._events.ZONE_CHANGED_NEW_AREA and f._events.PLAYER_LOGIN and f._events.ADDON_LOADED then ev = f end
     end
     scripts[ev].OnEvent(ev, "ZONE_CHANGED_NEW_AREA")
     scripts[ev].OnEvent(ev, "ZONE_CHANGED")
@@ -3919,6 +3919,158 @@ if addonName == "MageServices" or addonName == "CraftServices" then
     SlashCmdList[key]("soundfile ding.mp3")
     print("  slash command:", db.soundKey, db.soundFile, played[#played])
     db.soundKey = "TELL_MESSAGE"; ns.PlayAlertSound(); print("  back to a game sound:", played[#played])
+end
+
+-- Buff Notice 2.6.0 / What Biome 1.1.0: a glow on items boosted where you are, and a line on
+-- their tooltips (shared code in BiomeText.lua, so both addons run the same checks)
+if addonName == "BattleShoutReminder" or addonName == "WhatBiome" then
+    local label = addonName == "WhatBiome" and "What Biome 1.1.0" or "Buff Notice 2.6.0"
+    print(label .. ": glow on boosted items, and the tooltip line")
+    local glow = addonName == "WhatBiome" and ns.glow or ns.biomeGlow
+    local db = _G[addonName .. "DB"]
+    assert(glow, "the glow was set up")
+    assert(db.biomeGlow == true and db.biomeTip == true, "on by default, for new and updated users")
+    local key = glow.key
+    local old = { GetSubZoneText, ZONE_NOW, SUB_NOW, GetInventoryItemID, C_Container, C_Item, hooksecurefunc,
+                  ContainerFrameContainer, ContainerFrameCombinedBags, ContainerFrameUtil_EnumerateContainerFrames,
+                  BankPanelItemButtonMixin, BankPanel, PaperDollItemSlotButton_Update, CharacterTrinket0Slot,
+                  TooltipDataProcessor, Enum, issecretvalue, C_AddOns.IsAddOnLoaded }
+    local NAMES = { [19120] = "Rune of the Guard Captain", [11819] = "Second Wind", [5000] = "Staff of Westfall",
+                    [6000] = "Hearthstone" }
+    local WORN, BAG = { [13] = 19120 }, { 11819, 6000, 5000, 19120 }
+    GetSubZoneText = function() return SUB_NOW or "" end
+    GetInventoryItemID = function(_, slot) return WORN[slot] end
+    C_Container = { GetContainerNumSlots = function(b) return b == 0 and #BAG or 0 end,
+                    GetContainerItemID = function(b, sl) return b == 0 and BAG[sl] or nil end }
+    C_Item = { GetItemNameByID = function(id) return NAMES[id] end }
+    -- hooksecurefunc as the game has it: on a table's method, or on a global function
+    local hookCount = 0
+    hooksecurefunc = function(a, b, c)
+        hookCount = hookCount + 1
+        if type(a) == "table" then
+            local orig = a[b]
+            rawset(a, b, function(...) local r = { orig(...) }; c(...); return unpack(r) end)
+        else
+            local orig = _G[a]
+            _G[a] = function(...) local r = { orig(...) }; b(...); return unpack(r) end
+        end
+    end
+    -- the game's bags: one bag frame with four item buttons, and the combined bag
+    local function ItemButton(bag, slot)
+        local b = CreateFrame("ItemButton")
+        b.GetBagID = function() return bag end
+        b.GetID = function() return slot end
+        return b
+    end
+    local buttons = {}
+    for i = 1, #BAG do buttons[i] = ItemButton(0, i) end
+    local function BagFrame()
+        local f = CreateFrame("Frame")
+        f._shown = true
+        f.UpdateItems = function() end
+        f.EnumerateValidItems = function() return ipairs(buttons) end
+        return f
+    end
+    local bag, combined = BagFrame(), BagFrame()
+    ContainerFrameContainer = { ContainerFrames = { bag } }
+    ContainerFrameCombinedBags = combined
+    ContainerFrameUtil_EnumerateContainerFrames = function() return ipairs({ bag }) end
+    -- the bank: pooled buttons with their item info, and the Refresh each one runs
+    BankPanelItemButtonMixin = { Refresh = function() end }
+    local bankButton = CreateFrame("ItemButton")
+    bankButton.itemInfo = { itemID = 11819 }
+    BankPanel = CreateFrame("Frame")
+    BankPanel._shown = true
+    BankPanel.itemButtonPool = { EnumerateActive = function() return pairs({ [bankButton] = true }) end }
+    -- the character window's trinket slot
+    PaperDollItemSlotButton_Update = function() end
+    CharacterTrinket0Slot = CreateFrame("ItemButton")
+    CharacterTrinket0Slot.GetID = function() return 13 end
+    -- item tooltips
+    local tipHook
+    TooltipDataProcessor = { AddTooltipPostCall = function(_, f) tipHook = f end }
+    Enum = Enum or {}
+    Enum.TooltipDataType = { Item = 0 }
+
+    glow:Hook()
+    local hooks = hookCount
+    glow:Hook()
+    assert(hookCount == hooks and hooks == 4, "hooked bag, combined bag, bank and character once each: " .. hooks)
+    assert(tipHook, "tooltip hook added")
+
+    local function lit(b) local parts = rawget(b, key); return parts and parts[1]._shown or false end
+    local function bagState() local t = {} for i, b in ipairs(buttons) do t[i] = lit(b) and NAMES[BAG[i]] or "-" end return table.concat(t, ", ") end
+
+    -- Elwynn Forest: the Rune (forest) and the Staff of Westfall (names Elwynn Forest) glow
+    ZONE_NOW, SUB_NOW = "Elwynn Forest", ""
+    bag:UpdateItems()
+    print("  Elwynn Forest, bags:", bagState())
+    assert(not lit(buttons[1]) and not lit(buttons[2]) and lit(buttons[3]) and lit(buttons[4]))
+    PaperDollItemSlotButton_Update(CharacterTrinket0Slot)
+    assert(lit(CharacterTrinket0Slot), "the equipped Rune glows on the character window")
+    BankPanelItemButtonMixin.Refresh(bankButton)
+    assert(not lit(bankButton), "Second Wind in the bank: not in a forest")
+    -- the combined bag is hooked too
+    for _, b in ipairs(buttons) do glow.Mark(b, nil) end
+    combined:UpdateItems()
+    assert(lit(buttons[4]), "combined bags glow too")
+    -- Loch Modan (forest and mountains): moving there redoes what's on screen
+    ZONE_NOW = "Loch Modan"
+    glow:Refresh()
+    print("  Loch Modan, bags:", bagState(), " bank Second Wind:", lit(bankButton))
+    assert(lit(buttons[1]) and not lit(buttons[3]) and lit(buttons[4]) and lit(bankButton))
+
+    -- the tooltip line
+    local function tip(id)
+        local lines = {}
+        local tt = { AddLine = function(_, l, r, g) lines[#lines + 1] = l end }
+        tipHook(tt, { id = id })
+        return lines[1]
+    end
+    print("  tooltips in Loch Modan:", tip(19120), "|", tip(5000), "|", tostring(tip(6000)))
+    assert(tip(19120) == "Biome bonus active here")
+    assert(tip(5000) == "Zone bonus in Elwynn Forest, Redridge Mountains, The Deadmines, Westfall")
+    assert(tip(6000) == nil, "not a biome item: no line")
+    ZONE_NOW = "Elwynn Forest"
+    assert(tip(11819) == "Biome bonus in Mountainous", tip(11819))
+    ZONE_NOW, SUB_NOW = "Hyjal Summit", "The Rootspire"
+    print("  tooltip in The Rootspire:", tip(19120))
+    assert(tip(19120) == "Biome bonus active here (reported)")
+    -- a hidden value in combat: no line, no error
+    issecretvalue = function(v) return v == "secret" end
+    assert(tip("secret") == nil)
+    issecretvalue = old[17]
+
+    -- settings: glow off clears it; tooltip line off
+    ZONE_NOW, SUB_NOW = "Elwynn Forest", ""
+    db.biomeGlow = false
+    glow:Refresh()
+    assert(not lit(buttons[3]) and not lit(buttons[4]) and not lit(CharacterTrinket0Slot), "glow off")
+    db.biomeGlow = true
+    glow:Refresh()
+    assert(lit(buttons[4]))
+    db.biomeTip = false
+    assert(tip(19120) == nil, "tooltip line off")
+    db.biomeTip = true
+    -- a button the game set up oddly doesn't break anything
+    local odd = CreateFrame("ItemButton")
+    odd.GetBagID = function() error("broken") end
+    odd.GetID = function() return 1 end
+    buttons[#buttons + 1] = odd
+    bag:UpdateItems()
+    buttons[#buttons] = nil
+    -- Buff Notice steps aside when What Biome is installed
+    if addonName == "BattleShoutReminder" then
+        C_AddOns.IsAddOnLoaded = function(n) return n == "WhatBiome" end
+        glow:Refresh()
+        print("  with What Biome installed: glow", lit(buttons[4]), " tooltip", tostring(tip(19120)))
+        assert(not lit(buttons[4]) and tip(19120) == nil, "What Biome does it instead")
+    end
+
+    GetSubZoneText, ZONE_NOW, SUB_NOW, GetInventoryItemID, C_Container, C_Item, hooksecurefunc,
+    ContainerFrameContainer, ContainerFrameCombinedBags, ContainerFrameUtil_EnumerateContainerFrames,
+    BankPanelItemButtonMixin, BankPanel, PaperDollItemSlotButton_Update, CharacterTrinket0Slot,
+    TooltipDataProcessor, Enum, issecretvalue, C_AddOns.IsAddOnLoaded = unpack(old, 1, 18)
 end
 
 -- "What's new" list on the settings page

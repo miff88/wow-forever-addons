@@ -1,5 +1,6 @@
 -- WoW Forever biomes: a line of text saying which biome you're in, movable, with your choice
--- of font, size, outline and colour. Shared by Buff Notice and What Biome (one copy in the
+-- of font, size, outline and colour, and a glow and tooltip line on items boosted where you
+-- are (ns.BiomeGlow, further down). Shared by Buff Notice and What Biome (one copy in the
 -- repo's shared folder, copied into each addon). Needs Biomes.lua loaded first.
 --
 -- local text = ns.BiomeText({
@@ -29,6 +30,8 @@ ns.BIOME_TEXT_DEFAULTS = {
     biomeUnknown = true,           -- show "not known yet (area)" where the table has nothing
     biomeCombat  = true,           -- keep it up in combat
     biomePoint   = nil,            -- { point, relativePoint, x, y } once moved
+    biomeGlow    = true,           -- glow on items boosted here: bags, bank, character pane
+    biomeTip     = true,           -- an item's tooltip says whether its bonus is active here
 }
 
 local SHORT = {
@@ -290,8 +293,219 @@ function ns.BiomeTextControls(text, part)
           dynamicLabel = function() return text:IsTesting() and "Stop the test" or "Test" end,
           func = function() text:SetTest(not text:IsTesting()) end },
     }
-    if part == "show" then return show elseif part == "look" then return look elseif part == "place" then return place end
+    local items = {
+        { type = "check", key = "biomeGlow", label = "Glow on items boosted where you are (bags, bank and character window)" },
+        { type = "check", key = "biomeTip", label = "Say on a biome item's tooltip whether its bonus is active here" },
+    }
+    if part == "show" then return show elseif part == "look" then return look elseif part == "place" then return place
+    elseif part == "items" then return items end
     local all = {}
-    for _, list in ipairs({ show, look, place }) do for _, c in ipairs(list) do all[#all + 1] = c end end
+    for _, list in ipairs({ show, items, look, place }) do for _, c in ipairs(list) do all[#all + 1] = c end end
     return all
+end
+
+---------------------------------------------------------------------------
+-- Boosted items: a glow on their slots (bags, bank, character window) and a line on their tooltip
+---------------------------------------------------------------------------
+-- local glow = ns.BiomeGlow({
+--     db = db,                 -- biomeGlow and biomeTip live here
+--     key = "WhatBiome",       -- names this addon's glow textures, so two addons never share one
+--     enabled = function() return true end,  -- extra condition (Buff Notice: What Biome isn't loaded)
+-- })
+-- glow:Hook()     hook the game's bags, bank, character window and tooltips (safe to call again)
+-- glow:Refresh()  redo every slot on screen, after a zone change or a setting
+-- It draws its own textures on the game's item buttons: nothing secure is touched, so it's
+-- safe in combat.
+
+local SLOT_NAMES = { "Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist", "Hands",
+                     "Waist", "Legs", "Feet", "Finger0", "Finger1", "Trinket0", "Trinket1",
+                     "MainHand", "SecondaryHand", "Ranged", "Ammo" }
+local pulsing = {}   -- glows on screen: one driver pulses them all together
+local pulser
+
+local function Pulse()
+    if pulser then pulser:Show() return end
+    pulser = CreateFrame("Frame")
+    local t = 0
+    pulser:SetScript("OnUpdate", function(self, elapsed)
+        t = t + elapsed
+        local a = 0.65 + 0.35 * math.sin(t * 4)
+        local any = false
+        for parts in pairs(pulsing) do
+            any = true
+            for _, tex in ipairs(parts) do tex:SetAlpha(a) end
+        end
+        if not any then self:Hide() end
+    end)
+end
+
+-- a soft green glow and a bright green edge, drawn on the button the first time it's needed
+local function GlowParts(button, key)
+    local parts = rawget(button, key)
+    if parts then return parts end
+    parts = {}
+    local glow = button:CreateTexture(nil, "OVERLAY", nil, 6)
+    if not (glow.SetAtlas and glow:SetAtlas("bags-glow-green")) then glow:SetColorTexture(0.25, 1, 0.25, 0.3) end
+    glow:SetAllPoints(button)
+    glow:SetBlendMode("ADD")
+    parts[1] = glow
+    local edges = {
+        { "TOPLEFT", -1, 1, "TOPRIGHT", 1, 1, "h" }, { "BOTTOMLEFT", -1, -1, "BOTTOMRIGHT", 1, -1, "h" },
+        { "TOPLEFT", -1, 1, "BOTTOMLEFT", -1, -1, "w" }, { "TOPRIGHT", 1, 1, "BOTTOMRIGHT", 1, -1, "w" },
+    }
+    for _, e in ipairs(edges) do
+        local line = button:CreateTexture(nil, "OVERLAY", nil, 7)
+        line:SetColorTexture(0.25, 1, 0.25, 1)
+        line:SetPoint(e[1], button, e[1], e[2], e[3])
+        line:SetPoint(e[4], button, e[4], e[5], e[6])
+        if e[7] == "h" then line:SetHeight(2) else line:SetWidth(2) end
+        parts[#parts + 1] = line
+    end
+    button[key] = parts
+    return parts
+end
+
+local function SetGlow(button, key, on)
+    if type(button) ~= "table" then return end
+    local parts = rawget(button, key)
+    if on then
+        parts = parts or GlowParts(button, key)
+        for _, tex in ipairs(parts) do tex:Show() end
+        pulsing[parts] = true
+        Pulse()
+    elseif parts then
+        for _, tex in ipairs(parts) do tex:Hide() end
+        pulsing[parts] = nil
+    end
+end
+
+function ns.BiomeGlow(opts)
+    local db, key = opts.db, "biomeGlow" .. (opts.key or "")
+    for _, k in ipairs({ "biomeGlow", "biomeTip", "biomeNames" }) do
+        if db[k] == nil then db[k] = ns.BIOME_TEXT_DEFAULTS[k] end
+    end
+    local g, hooked = { key = key }, {}
+    local function active(setting) return db[setting] and (not opts.enabled or opts.enabled()) and true or false end
+
+    local function Mark(button, id)
+        local on = false
+        if active("biomeGlow") and id then
+            local ok, boosted = pcall(ns.BoostedHere, id)
+            on = ok and boosted
+        end
+        SetGlow(button, key, on)
+    end
+    g.Mark = Mark
+
+    local function BagItems(frame)
+        if not (frame and frame.EnumerateValidItems) then return end
+        local itemAt = C_Container and C_Container.GetContainerItemID
+        for _, b in frame:EnumerateValidItems() do
+            local id
+            if itemAt and b.GetBagID and b.GetID then
+                local ok, v = pcall(itemAt, b:GetBagID(), b:GetID())
+                if ok then id = v end
+            end
+            Mark(b, id)
+        end
+    end
+    local function BankItem(b) Mark(b, b and b.itemInfo and b.itemInfo.itemID) end
+    local function SlotItem(b)
+        local id
+        if b and b.GetID and GetInventoryItemID then
+            local ok, v = pcall(GetInventoryItemID, "player", b:GetID())
+            if ok then id = v end
+        end
+        Mark(b, id)
+    end
+
+    -- the tooltip line: active here (green), or where it would be (grey)
+    local function TipLine(tt, data)
+        if not active("biomeTip") or not tt or not tt.AddLine then return end
+        local id = data and data.id
+        local boosted, info, biomes = ns.BoostedHere(id)
+        if not info then return end
+        local kind = info.biomes and "Biome" or "Zone"
+        if boosted then
+            local reported = info.biomes and type(biomes) == "table" and biomes.reported
+            tt:AddLine(kind .. " bonus active here" .. (reported and " (reported)" or ""), 0.25, 1, 0.25)
+        else
+            local where = {}
+            for _, b in ipairs(info.biomes or {}) do where[#where + 1] = ns.BIOME_NAMES[b] or b end
+            for _, p in ipairs(info.places or {}) do where[#where + 1] = p end
+            tt:AddLine(kind .. " bonus in " .. table.concat(where, ", "), 0.6, 0.6, 0.6, true)
+        end
+    end
+
+    local function HookOnce(name, target, method, fn)
+        if hooked[name] or not target then return end
+        if type(target) == "table" and type(target[method]) ~= "function" then return end
+        hooked[name] = true
+        if type(target) == "table" then
+            hooksecurefunc(target, method, function(...) pcall(fn, ...) end)
+        else
+            hooksecurefunc(target, function(...) pcall(fn, ...) end)
+        end
+    end
+
+    function g:Hook()
+        if not hooksecurefunc then return end
+        local frames = ContainerFrameContainer and ContainerFrameContainer.ContainerFrames
+        if type(frames) == "table" then
+            for i, f in ipairs(frames) do HookOnce("bag" .. i, f, "UpdateItems", BagItems) end
+        end
+        HookOnce("combined", ContainerFrameCombinedBags, "UpdateItems", BagItems)
+        -- the bank's buttons come from a pool when it opens; Camelot's Refresh calls this one
+        HookOnce("bank", BankPanelItemButtonMixin, "Refresh", BankItem)
+        if type(PaperDollItemSlotButton_Update) == "function" then
+            HookOnce("character", "PaperDollItemSlotButton_Update", nil, SlotItem)
+        end
+        if not hooked.tip and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
+            and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
+            hooked.tip = true
+            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data) pcall(TipLine, tt, data) end)
+        end
+    end
+
+    function g:Refresh()
+        if ContainerFrameUtil_EnumerateContainerFrames then
+            local ok, iter, state, start = pcall(ContainerFrameUtil_EnumerateContainerFrames)
+            if ok and iter then
+                for _, f in iter, state, start do
+                    if f.IsShown and f:IsShown() then BagItems(f) end
+                end
+            end
+        end
+        local pool = BankPanel and BankPanel.itemButtonPool
+        if pool and pool.EnumerateActive and BankPanel:IsShown() then
+            for b in pool:EnumerateActive() do BankItem(b) end
+        end
+        for _, slot in ipairs(SLOT_NAMES) do
+            local b = _G["Character" .. slot .. "Slot"]
+            if b then SlotItem(b) end
+        end
+    end
+
+    -- where you are decides what's boosted: redo the slots on screen when that changes
+    local ev = CreateFrame("Frame")
+    local waiting = false
+    local function Soon()
+        if waiting then return end
+        if C_Timer and C_Timer.After then
+            waiting = true
+            C_Timer.After(0.2, function() waiting = false; g:Refresh() end)
+        else
+            g:Refresh()
+        end
+    end
+    for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
+                         "ZONE_CHANGED_NEW_AREA", "GET_ITEM_INFO_RECEIVED" }) do
+        pcall(ev.RegisterEvent, ev, e)
+    end
+    ev:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_LOGIN" then g:Hook() end
+        if event == "GET_ITEM_INFO_RECEIVED" then Soon() else g:Refresh() end
+    end)
+    g:Hook()
+    return g
 end

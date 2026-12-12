@@ -23,81 +23,10 @@ local function Print(msg)
 end
 
 ---------------------------------------------------------------------------
--- Your biome items
+-- Your biome items (which items count, and the boost check, are in Biomes.lua, shared with
+-- Buff Notice: ns.YourItems, ns.ItemBoosted, ns.BoostedHere)
 ---------------------------------------------------------------------------
-local function ItemName(id)
-    local name
-    if C_Item and C_Item.GetItemNameByID then
-        local ok, n = pcall(C_Item.GetItemNameByID, id)
-        if ok then name = n end
-    end
-    if not name and GetItemInfo then
-        local ok, n = pcall(GetItemInfo, id)
-        if ok then name = n end
-    end
-    if not name and C_Item and C_Item.RequestLoadItemDataByID then
-        pcall(C_Item.RequestLoadItemDataByID, id)  -- GET_ITEM_INFO_RECEIVED updates the line
-    end
-    return name
-end
-
--- what makes an item a biome item: its biomes, or the places it names
-local function BiomeInfo(id, name)
-    local biomes = ns.BIOME_ITEMS[id] or (name and ns.BIOME_ITEM_NAMES[name])
-    if biomes then return { biomes = biomes } end
-    if name then
-        for _, z in ipairs(ns.ZONE_ITEMS) do
-            if z.item == name then return { places = z.places } end
-        end
-    end
-end
-
--- every biome item you have: { id, name, equipped, biomes or places }
-function ns.YourItems()
-    local out, seen = {}, {}
-    local function add(id, equipped)
-        if not id or (seen[id] and not equipped) then return end
-        local name = ItemName(id)
-        local info = BiomeInfo(id, name)
-        if not info then return end
-        if seen[id] then seen[id].equipped = true return end
-        local e = { id = id, name = name or ("item " .. id), equipped = equipped, biomes = info.biomes, places = info.places }
-        seen[id] = e
-        out[#out + 1] = e
-    end
-    if GetInventoryItemID then
-        for slot = 1, 19 do
-            local ok, id = pcall(GetInventoryItemID, "player", slot)
-            if ok then add(id, true) end
-        end
-    end
-    local slots = C_Container and C_Container.GetContainerNumSlots
-    local itemAt = C_Container and C_Container.GetContainerItemID
-    if slots and itemAt then
-        for bag = 0, 5 do
-            local ok, n = pcall(slots, bag)
-            for s = 1, (ok and n or 0) do
-                local ok2, id = pcall(itemAt, bag, s)
-                if ok2 then add(id, false) end
-            end
-        end
-    end
-    table.sort(out, function(a, b) return a.name < b.name end)
-    return out
-end
-
--- is this item boosted here?
-local function Boosted(item, biomes, zone, sub)
-    if item.biomes and biomes then
-        for _, b in ipairs(item.biomes) do
-            for _, h in ipairs(biomes) do if b == h then return true end end
-        end
-    end
-    if item.places then
-        for _, p in ipairs(item.places) do if p == zone or p == sub then return true end end
-    end
-    return false
-end
+local Boosted = function(item, biomes, zone, sub) return ns.ItemBoosted(item, biomes, zone, sub) end
 
 local function Here()
     local zone = GetRealZoneText and GetRealZoneText() or ""
@@ -192,9 +121,11 @@ local function BuildOptions()
     add({ type = "header", label = "What it shows" })
     for _, c in ipairs(ns.BiomeTextControls(text, "show")) do add(c) end
     add({ type = "check", key = "items", label = "Under it, your biome items that are boosted here (green if equipped, orange if in your bags)" })
+    for _, c in ipairs(ns.BiomeTextControls(text, "items")) do add(c) end
     add({ type = "check", key = "nudge", label = "Tell me in chat when an item in my bags is boosted where I've arrived" })
-    note(44, "Hover the text for the full list of your biome items and where each one is boosted. "
-        .. "Zone items (Staff of Westfall, Swamp Roamer's Band...) count in the places they name.")
+    note(58, "Hover the text for the full list of your biome items and where each one is boosted. "
+        .. "Zone items (Staff of Westfall, Swamp Roamer's Band...) count in the places they name. "
+        .. "The glow works on the game's own bags, bank and character window; with a bag addon, the tooltip line still shows.")
 
     add({ type = "header", label = "Look" })
     for _, c in ipairs(ns.BiomeTextControls(text, "look")) do add(c) end
@@ -217,6 +148,8 @@ local function BuildOptions()
         title = "What Biome",
         updateNotice = true,
         changes = {
+            { "1.1.0", "Your items boosted where you are now glow in your bags, bank and character window",
+                       "A biome item's tooltip says whether its bonus is active here, or where it would be (both can be turned off under What it shows)" },
             { "1.0.1", "Three Hyjal Summit areas reported by one guide (The Rootspire Forest, The Undergrove Marsh, Southern Peaks Snowy) now show their biome, marked \"(reported)\", and items there show as likely boosted until the game's data confirms it" },
             { "1.0.0", "First release: the biome you're in, as movable text with your choice of font, size, outline and colours",
                        "Your biome items that are boosted here, equipped or in your bags, and a note in chat when one in your bags is",
@@ -227,7 +160,7 @@ local function BuildOptions()
         credit = "Created by Miff, supported by Claude",
         slash = "/whatbiome",
         db = db,
-        onChange = function() text.Style(); text:Update() end,
+        onChange = function() text.Style(); text:Update(); ns.glow:Refresh() end,
         controls = controls,
     })
 end
@@ -312,6 +245,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
             events = { "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "GET_ITEM_INFO_RECEIVED" },
         })
         ns.text = text
+        -- a glow on your boosted items, and a line on their tooltips
+        ns.glow = ns.BiomeGlow({ db = db, key = "WhatBiome" })
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "What Biome") end
     elseif event == "PLAYER_LOGIN" then
         BuildOptions()

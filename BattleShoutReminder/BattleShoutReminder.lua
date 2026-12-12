@@ -809,6 +809,14 @@ ev:SetScript("OnEvent", function(_, event, arg1, _, arg3)
                 db = db, name = "BuffNoticeBiomeText", print = Print,
                 enabled = function() return not ns.WhatBiomeLoaded() end,
             })
+            -- 2.6.0: a glow on items boosted where you are, and a line on their tooltips
+            -- (in BiomeText.lua, so no new file; What Biome does it instead when it's installed)
+            if ns.BiomeGlow and ns.BoostedHere then
+                ns.biomeGlow = ns.BiomeGlow({
+                    db = db, key = "BuffNotice",
+                    enabled = function() return not ns.WhatBiomeLoaded() end,
+                })
+            end
         else
             ns.needsRestart = true
         end
@@ -966,7 +974,7 @@ function ns.BuildOptions()
             .. "The game doesn't tell addons which biome you're in, so this goes by its own biome data, by zone and town. "
             .. "Most of Hyjal Summit and The Barrow Deeps isn't known yet; there it names the area you're in. "
             .. "Three Hyjal areas reported by one guide show with \"(reported)\"."
-            .. (ns.WhatBiomeLoaded() and "|r\n|cff40ff40What Biome is installed, so it shows the line instead of Buff Notice.|r" or "|r") end })
+            .. (ns.WhatBiomeLoaded() and "|r\n|cff40ff40What Biome is installed, so it shows the line, the glow and the tooltip line instead of Buff Notice.|r" or "|r") end })
 
     -- 6. Icons: look, clicking, position, test
     add({ type = "header", label = "Icons" })
@@ -1032,6 +1040,7 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.6.0", "Biome items boosted where you are now glow in your bags, bank and character window, and a biome item's tooltip says whether its bonus is active here (settings page, under Biome). What Biome does both instead when it's installed" },
             { "2.5.3", "Biome: three Hyjal Summit areas reported by one guide (The Rootspire Forest, The Undergrove Marsh, Southern Peaks Snowy) now show their biome, marked \"(reported)\" until the game's data confirms it" },
             { "2.5.2", "Where the biome isn't known yet (Hyjal Summit, The Barrow Deeps), the line says so and names the area you're in, like Verdant Labyrinth" },
             { "2.5.1", "Updating while the game is running no longer stops Buff Notice starting up: it asks you to restart the game to finish (2.5.0 added new files, which the game only loads when it starts)" },
@@ -1072,7 +1081,11 @@ function ns.BuildOptions()
         credit = "Created by Miff, supported by Claude",
         slash = "/bsn",
         db = proxy,
-        onChange = function() ApplyLayout(); Update(); if ns.biomeText then ns.biomeText:Update() end end,
+        onChange = function()
+            ApplyLayout(); Update()
+            if ns.biomeText then ns.biomeText:Update() end
+            if ns.biomeGlow then ns.biomeGlow:Refresh() end
+        end,
         controls = controls,
     })
 end

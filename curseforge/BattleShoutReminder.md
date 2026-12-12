@@ -49,7 +49,8 @@ Made for **World of Warcraft: Forever**. Every class.
 ### Biome
 - A line of text saying which biome you're in (Forest, Desert, Haunted...), so you know when your biome gear gets its bonus.
 - Move it anywhere, and pick its font (SharedMedia fonts too), size, outline and colours: one per biome, or one of your own.
-- From the game's own biome data, since the game doesn't tell addons. Where it isn't known yet (most of Hyjal Summit, The Barrow Deeps), the line says so and names the area you're in. Three Hyjal areas reported by one guide (The Rootspire, The Undergrove, Southern Peaks) show with "(reported)". Install **[What Biome](https://www.curseforge.com/wow/addons/what-biome)** as well and it shows the line instead, with your biome items.
+- Biome items boosted where you are glow in your bags, bank and character window, and a biome item's tooltip says whether its bonus is active here.
+- From the game's own biome data, since the game doesn't tell addons. Where it isn't known yet (most of Hyjal Summit, The Barrow Deeps), the line says so and names the area you're in. Three Hyjal areas reported by one guide (The Rootspire, The Undergrove, Southern Peaks) show with "(reported)". Install **[What Biome](https://www.curseforge.com/wow/addons/what-biome)** as well and it does the line and the glow instead, with your biome items listed too.
 
 ### Shows up when it matters
 - Red and pulsing when a buff is missing, gold with a countdown when it's running out.

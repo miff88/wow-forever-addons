@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-12
+
+What Biome 1.1.0
+- Your items boosted where you are now glow, with a pulsing green edge, in your bags, bank and character window. It updates as you move between zones and areas, so you can see what to swap in.
+- A biome item's tooltip says whether its bonus is active here (green), or where it would be (grey). It works anywhere you hover an item, bag addons included.
+- Both are on by default and can be turned off under What it shows. The glow is on the game's own bags; bag addons draw their own slots and aren't covered yet.
+
+Buff Notice 2.6.0
+- Biome items boosted where you are now glow, with a pulsing green edge, in your bags, bank and character window, and a biome item's tooltip says whether its bonus is active here, or where it would be. Both are on by default, under Biome on the settings page. With What Biome installed it does both instead, so you never get two.
+
 ## 2026-12-11
 
 What Biome 1.0.1
