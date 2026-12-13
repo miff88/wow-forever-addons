@@ -70,6 +70,11 @@ A panel beside the trade window:
 | `/cs pause` / `/cs resume` | Stop or start taking requests on this character |
 | `/cs filter here, nearby or all` | Which requests to show |
 | `/cs earnings` | Your earnings |
+| `/cs show` | Show the request window |
+| `/cs zone [auto or city]` | Show or set your location |
+| `/cs receipts [auto, prefill, off]` | How payment messages are posted |
+| `/cs theme [dark, light]` | Window theme |
+| `/cs sounds` / `/cs sound <number>` | List the alert sounds and pick one |
 | `/cs test` | Add sample requests to try the window |
 | `/cs help` | All commands |
 
@@ -81,7 +86,7 @@ A panel beside the trade window:
 ## More WoW Forever addons
 - **[Proc City](https://www.curseforge.com/wow/addons/proc-city)**: your procs as a row of icons for every class, even in combat: Overpower on the mob that dodged you, Clearcasting, Shadow Trance, Spearing Strike on Giants and more.
 - **[Mage Services](https://www.curseforge.com/wow/addons/mage-services)**: catches portal, food and water requests in chat, with one-click invite, whisper and portal.
-- **[Buff Notice](https://www.curseforge.com/wow/addons/battle-shout-notice)**: an icon when a buff your class keeps up is missing or about to run out.
+- **[Buff Notice](https://www.curseforge.com/wow/addons/battle-shout-notice)**: an icon when your class buffs or raid consumables are missing or running out, plus the biome you're in.
 - **[Kick Tally](https://www.curseforge.com/wow/addons/kick-tally)**: announces your successful interrupts and counts your group's kicks.
 - **[Kill Clock](https://www.curseforge.com/wow/addons/kill-clock)**: how long until your target dies, and until it reaches execute range.
 - **[Plate Threat](https://www.curseforge.com/wow/addons/plate-threat)**: your threat on every enemy nameplate, and a group warning that marks the mob you're losing or about to pull.
