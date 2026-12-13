@@ -4073,6 +4073,62 @@ if addonName == "BattleShoutReminder" or addonName == "WhatBiome" then
     TooltipDataProcessor, Enum, issecretvalue, C_AddOns.IsAddOnLoaded = unpack(old, 1, 18)
 end
 
+if addonName == "MageServices" then
+    -- 2.5.0: auto-invite at most this many customers at a time
+    local oldTime, oldUnits, oldExpire, oldScope = GetTime, PARTY_UNITS, ns.db.expire, ns.db.scope
+    local T = 50000
+    GetTime = function() return T end
+    PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
+    wipe(ns.requests); wipe(ns.invited)
+    if ns.SetPaused then ns.SetPaused(false) end
+    ns.db.scope = "all"; ns.db.expire = 600; ns.db.autoInvite = true; ns.db.autoInviteMax = 1
+    local before = #INVITES
+    local function since() local g = {} for i = before + 1, #INVITES do g[#g + 1] = INVITES[i] end return table.concat(g, ", ") end
+    ns.HandleChat("LF port to UC pls", "Eve Onefold", "local"); T = T + 1
+    ns.HandleChat("anyone port undercity", "Fay Twofold", "local"); T = T + 1
+    ns.HandleChat("LF portal to UC", "Gil Threefold", "local")
+    print("  limit 1, three asked:", since())
+    assert(since() == "Eve Onefold", "limit 1 should invite only the first customer")
+    T = T + 10; ns.AutoInviteNext()
+    print("  invite unanswered after 10s:", since())
+    assert(since() == "Eve Onefold", "a pending invite should hold the place")
+    PARTY_UNITS.party1 = "Eve Onefold"; fire("GROUP_ROSTER_UPDATE"); T = T + 70; ns.AutoInviteNext()
+    print("  Eve in the group a minute later:", since())
+    assert(since() == "Eve Onefold", "a customer in the group should hold the place")
+    PARTY_UNITS.party1 = nil; fire("GROUP_ROSTER_UPDATE"); T = T + 1; ns.AutoInviteNext()
+    print("  Eve left:", since())
+    assert(since() == "Eve Onefold, Fay Twofold", "the longest-waiting customer should be invited next")
+    -- Fay never answers: after a minute her place goes to Gil
+    T = T + 61; ns.AutoInviteNext()
+    print("  Fay didn't answer:", since())
+    assert(since() == "Eve Onefold, Fay Twofold, Gil Threefold", "an unanswered invite should free its place after a minute")
+    T = T + 61; ns.AutoInviteNext()
+    assert(since() == "Eve Onefold, Fay Twofold, Gil Threefold", "nobody is invited twice")
+    -- a friend in the group doesn't count
+    wipe(ns.requests); wipe(ns.invited); before = #INVITES
+    PARTY_UNITS.party1 = "Pal Friendly"; fire("GROUP_ROSTER_UPDATE")
+    ns.HandleChat("LF port to UC pls", "Hal Fourfold", "local")
+    print("  friend grouped, limit 1:", since())
+    assert(since() == "Hal Fourfold", "friends you grouped yourself don't count")
+    -- no limit, as before
+    PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
+    wipe(ns.requests); wipe(ns.invited); before = #INVITES; ns.db.autoInviteMax = 0
+    ns.HandleChat("LF port to UC pls", "Ida Fivefold", "local"); T = T + 1
+    ns.HandleChat("LF port to UC pls", "Jon Sixfold", "local")
+    print("  no limit:", since())
+    assert(since() == "Ida Fivefold, Jon Sixfold", "no limit should invite everyone")
+    -- test requests are never invited later
+    wipe(ns.requests); wipe(ns.invited); before = #INVITES; ns.db.autoInviteMax = 1
+    SlashCmdList.MAGESERVICES("test"); T = T + 5; ns.AutoInviteNext()
+    assert(since() == "", "sample requests must never be invited")
+    SlashCmdList.MAGESERVICES("invitemax 3"); assert(ns.db.autoInviteMax == 3)
+    SlashCmdList.MAGESERVICES("invitemax 0"); assert(ns.db.autoInviteMax == 0)
+    print("  /ms invitemax:", (log[#log] or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    wipe(ns.requests); wipe(ns.invited)
+    ns.db.autoInvite = false; ns.db.expire, ns.db.scope = oldExpire, oldScope
+    GetTime, PARTY_UNITS = oldTime, oldUnits; fire("GROUP_ROSTER_UPDATE")
+end
+
 -- "What's new" list on the settings page
 for _, r in ipairs(REGIONS) do
     local t = rawget(r, "_text")

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13
+
+Mage Services 2.5.0 (suggestion on CurseForge)
+- Auto-invite limit: "At most this many customers at a time", under When someone asks on the settings page, or `/ms invitemax <number>`. Set it to 1 and auto-invite brings in one customer, then waits until they've left the group before inviting the next person still in the list. It counts customers you invited and invites waiting for an answer, not friends you grouped yourself. Any (0) means no limit, as before.
+
 ## 2026-12-12
 
 What Biome 1.1.0

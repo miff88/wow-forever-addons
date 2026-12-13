@@ -37,6 +37,7 @@ local defaults = {
     soundFile = "alert.ogg", -- your own sound (soundKey "CUSTOM"), in Interface\\AddOns\\MageServices\\Sounds -- which game sound plays (see /ms sounds)
     flash  = true,        -- flash the WoW icon on the taskbar
     autoInvite = false,
+    autoInviteMax = 0,    -- how many customers auto-invite brings in at once (0 = no limit)
     -- who counts as a customer
     ignoreAds = true,       -- other people's adverts ("mage here", "LF customers", enchanters)
     ignoreMages = true,     -- other mages: they're offering, not asking
@@ -1252,18 +1253,63 @@ local function AddRequest(sender, msg, info, source, whispered, heardIn)
     end
     local req = { sender = sender, key = ns.NameKey(sender), display = ns.DisplayName(sender),
                   first = ns.FirstName(sender), msg = msg, info = info, time = GetTime(),
-                  source = source, zoneAtReceive = ns.MyZone(), heardIn = heardIn }
+                  source = source, zoneAtReceive = ns.MyZone(), heardIn = heardIn, test = testMode }
     req.priority, req.reason = Rank(req)
     ns.customers[req.key] = { time = GetTime(), kind = info.kind, dest = info.dest, sender = sender }
     table.insert(requests, 1, req)
     -- nothing for requests your settings hide
     if not ns.IsHidden(req) and (req.priority > LOW or db.alertLow) then
         Alert(req)
-        if db.autoInvite and not testMode and req.priority > LOW then Invite(sender) end
+        if db.autoInvite and not testMode and req.priority > LOW and ns.AutoInviteRoom() then Invite(sender) end
     end
     if whispered then AutoReply(req) end
     Refresh()
 end
+
+-- Auto-invite limit ("At most this many customers at a time"). Counts customers in your
+-- group (people you invited from Mage Services in the last half hour) plus invites still
+-- waiting for an answer. Friends and guildmates you grouped yourself don't count. When a
+-- place opens up, the person who's been waiting longest (still in the list) is invited.
+local PENDING_FOR = 60        -- seconds an unanswered invite still holds a place
+local CUSTOMER_FOR = 30 * 60  -- an invited customer counts while in your group, for this long
+
+function ns.CustomersInGroup()
+    local now, n = GetTime(), 0
+    for key, t in pairs(ns.invited) do
+        if now - t < CUSTOMER_FOR and (ns.InGroupWith(key) or now - t < PENDING_FOR) then n = n + 1 end
+    end
+    return n
+end
+
+function ns.AutoInviteRoom()
+    local max = tonumber(db and db.autoInviteMax) or 0
+    if max <= 0 then return true end
+    return ns.CustomersInGroup() < max
+end
+
+local function AutoInviteNext()
+    if not (db and db.autoInvite) or (tonumber(db.autoInviteMax) or 0) <= 0 then return end
+    if ns.IsPaused() or testMode then return end
+    local now = GetTime()
+    for _ = 1, 40 do
+        if not ns.AutoInviteRoom() then return end
+        local pick
+        for _, r in ipairs(requests) do
+            local inv = ns.invited[r.key]
+            if not r.test and r.priority > LOW and not ns.IsHidden(r)
+                and now - r.time <= db.expire
+                and not (inv and now - inv < CUSTOMER_FOR)
+                and not ns.InGroupWith(r.key)
+                and (not pick or r.time < pick.time) then
+                pick = r
+            end
+        end
+        if not pick then return end
+        Invite(pick.sender)
+        Print(("invited %s (a place opened up)."):format(pick.display or pick.sender))
+    end
+end
+ns.AutoInviteNext = AutoInviteNext
 
 -- source: "say" (say/yell, so they're close), "local" (your zone's General or
 -- LocalDefense channel), or "other" (trade, whispers, guild: could be anywhere)
@@ -1507,7 +1553,8 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, _, arg4, _, _, _, _, arg9
         elseif ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter then
             ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_SYSTEM", WhoChatFilter)
         end
-        C_Timer.NewTicker(1, Refresh) -- ages the "s ago" and drops old requests
+        -- ages the "s ago", drops old requests, and invites the next customer when a place opens up
+        C_Timer.NewTicker(1, function() Refresh(); AutoInviteNext() end)
     end
 end)
 
@@ -1559,6 +1606,7 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.5.0", "Auto-invite limit: \"At most this many customers at a time\" under When someone asks. Set it to 1 and auto-invite brings in one customer, then waits until they've left the group before inviting the next (thanks for the idea on CurseForge). Any = no limit, as before" },
             { "2.4.0", "Minimap icon: click to show or hide the request window, right-click for settings, drag it around the minimap. Hidden, requests still alert you and the icon shows how many are waiting (thanks for the idea on CurseForge)",
                        "Clicking Mage Services on the minimap's addon button shows or hides the window too (right-click for settings), and so do /ms show, /ms hide and a key binding",
                        "Ignore players: shift-click the x on a request, type their name under Ignored players, or /ms ignore. They're never listed, alerted, invited or replied to, on any of your characters" },
@@ -1644,6 +1692,10 @@ function ns.BuildOptions()
               preview = function(t) return (ns.SoundPath(t) or "") .. "  |cff999999(.ogg or .mp3; restart the game after adding a file)|r" end },
             { type = "check", key = "flash", label = "Flash the WoW icon on the taskbar" },
             { type = "check", key = "autoInvite", label = "Invite them automatically" },
+            { type = "range", key = "autoInviteMax", label = "At most this many customers at a time", min = 0, max = 10, step = 1,
+              format = function(v) return (tonumber(v) or 0) <= 0 and "Any" or tostring(v) end },
+            { type = "info", height = 44, lines = function()
+                return "|cff999999Counts customers in your group and invites waiting for an answer, not friends you grouped yourself. When a place opens up, the next person still in the list is invited. Any = no limit.|r" end },
             { type = "header", label = "Alerts on screen" },
             { type = "check", key = "glowBar", label = "Glow the matching Portal / Conjure button" },
             { type = "range", key = "glowTime", label = "Glow for", min = 5, max = 60, step = 5, suffix = "s" },
@@ -1968,6 +2020,15 @@ SlashCmdList.MAGESERVICES = function(msg)
         db.autoReply = not db.autoReply
         Print(db.autoReply and "automatic replies to whispers are on" or "automatic replies are off")
         if db.autoReply and ns.ReplyWarning() ~= "" then Print("your replies mention an invite, but auto-invite is off (type /ms for settings)") end
+    elseif cmd == "invitemax" then
+        if n then
+            db.autoInviteMax = math.max(0, math.min(10, math.floor(n)))
+            if ns.RefreshOptions then ns.RefreshOptions() end
+        end
+        local m = db.autoInviteMax or 0
+        Print(m > 0 and ("auto-invite brings in at most %d customer%s at a time"):format(m, m == 1 and "" or "s")
+            or "auto-invite has no limit")
+        if not db.autoInvite then Print("auto-invite itself is off (type /ms for settings)") end
     elseif cmd == "custommsg" and rest ~= "" then
         db.customMsg = rest; Print("custom reply: " .. rest)
     else
@@ -1983,6 +2044,7 @@ SlashCmdList.MAGESERVICES = function(msg)
         Print("/ms show, /ms hide - show or hide the request window (requests still alert you while it's hidden)")
         Print("/ms icon - turn the minimap icon on or off")
         Print("/ms portmsg <text>, /ms watermsg <text>, /ms custommsg <text>, /ms cantmsg <text> - reply text; {name}, {dest} and {zone} get filled in")
+        Print("/ms invitemax <number> - auto-invite at most this many customers at a time, 0 for no limit (now " .. ((db.autoInviteMax or 0) > 0 and db.autoInviteMax or "no limit") .. ")")
         Print("/ms autoreply - reply automatically when someone whispers you for a port or food (now " .. (db.autoReply and "on" or "off") .. ")")
         Print("/ms zone [auto|city|zone name] - show or set where you are, e.g. /ms zone uc")
         Print("/ms theme [dark|light] - window theme")

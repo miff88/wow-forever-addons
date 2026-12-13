@@ -209,7 +209,7 @@ function ns.CreateOptions(spec)
                 minus:SetScript("OnClick", function() Step(-1) end)
                 plus:SetScript("OnClick", function() Step(1) end)
                 table.insert(refreshers, function()
-                    value:SetText(tostring(db[c.key]) .. (c.suffix or ""))
+                    value:SetText(c.format and c.format(db[c.key]) or (tostring(db[c.key]) .. (c.suffix or "")))
                 end)
                 y = y - 30
 
