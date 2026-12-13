@@ -14,7 +14,7 @@ Made for **World of Warcraft: Forever**. Works on any class, built for mages.
 
 ### Only the requests you can serve
 - Knows where you are, automatically or from a city you pick.
-- **Your city:** people who asked in your zone's General channel, nearby in say/yell, said "from <your zone>", or are guildmates and friends standing in your city.
+- **Your city:** people who asked in your zone's General channel, nearby in say/yell, said they're asking from your zone ("port to UC from Org"), or are guildmates and friends standing in your city.
 - **Unknown:** Trade chat reaches every city, so Trade requests that don't say where they are are marked unknown. Click **?** to run a /who and place them.
 - **Show requests from:** your city only, your city + unknown, or everywhere with the rest dimmed.
 - Requests for a city you're already in, or a portal you don't have yet, are counted as ones you can't help with.

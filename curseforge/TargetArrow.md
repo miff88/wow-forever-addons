@@ -12,6 +12,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 - Seven colours: red, yellow, green, blue, white, purple and orange. Every arrow takes any colour.
 
 ![The seven extra arrows, each shown in a different colour](https://media.forgecdn.net/attachments/2322/780/targetarrow-styles-png.png)
+
 - Adjustable size and height above the health bar.
 - Optionally only show it on enemies.
 - Sits high enough to clear Proc City's Overpower nameplate icon if you use both.

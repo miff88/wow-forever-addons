@@ -36,6 +36,7 @@ Made for **World of Warcraft: Forever**. Works on any class, for anyone with a p
 
 ### Trade helper
 A panel beside the trade window:
+
 - **Mats checklist:** each reagent, how many are in your bags and how many they're handing over.
 - **Their item:** whether the enchant fits what they put in the "will not be traded" slot, or for a lockbox, whether it's locked and your lockpicking is high enough.
 - **Payment:** what they're offering against your price.
