@@ -13,19 +13,23 @@
 -- names). A town listed on its own (Everlook, Gadgetzan...) has its own set in the game's
 -- data, used instead of its zone's.
 --
--- Not known yet (as of 10 Dec 2026): Hyjal Summit and The Barrow Deeps (raids from 9 Dec),
+-- Not known yet (as of 13 Dec 2026): Hyjal Summit and The Barrow Deeps (raids from 9 Dec),
 -- any Volcanic area, and raids whose wings differ. Their areas, for when they are (names from
 -- the game files, via wago.tools, and raid quests; subzone text is readable inside raids):
 --   Hyjal Summit: The Rootspire (first boss), Verdant Labyrinth, The Undergrove, Southern Peaks,
 --     Hyjal Caverns, The Sunken Monolith, Burial Chamber, Emerald Antechamber, Dreambound Pinnacle.
---     Reported by one guide (Warcraft Tavern), not confirmed: The Rootspire Forest and Grassland,
---     The Undergrove Marsh and Swamp, Southern Peaks Snowy. In the table since 11 Dec, marked
+--     Reported by one guide (Warcraft Tavern, boss pages' "Biome:" line), not confirmed: The
+--     Rootspire Forest and Grassland, Southern Peaks Snowy. In the table since 11 Dec, marked
 --     reported (shown with "(reported)") until the game's data or a second source confirms them.
+--     The Undergrove (Marsh and Swamp) was taken out on 13 Dec: Warcraft Tavern's pages for its
+--     bosses no longer give a biome, so nothing backs it. ConquestCapped calls it "the undead
+--     wing", a hint only. Verdant Labyrinth (Forest and Grassland, 11 Dec) is gone from there too.
 --   The Barrow Deeps: The Barrow Deeps (entrance halls), Blackmaw Den, Shimmering Cavern, Lucent
 --     Grotto, Fungi Forest, Silken Hollow, Lair of the Seer, Seat of the Raven, The Shadow Expanse,
 --     Vault of Chains, Vor'danaar Prison (with the Prison of Desire and Enfeeblement Chamber).
 --
--- Last checked: 2026-12-10
+-- Last checked: 2026-12-13 (newest client build then: 1.60.1.71346, 9 Dec; no guide has
+-- published data from it yet)
 
 local _, ns = ...
 ns = ns or {}
@@ -161,7 +165,6 @@ ns.BIOME_SUBZONES = {
     -- Hyjal Summit areas reported by one guide (Warcraft Tavern), not in the game's published
     -- data yet: only inside that raid, and marked reported so the addons say so
     ["The Rootspire"] = { F, zone = "Hyjal Summit", reported = true },
-    ["The Undergrove"] = { M, zone = "Hyjal Summit", reported = true },
     ["Southern Peaks"] = { S, zone = "Hyjal Summit", reported = true },
 }
 
@@ -177,6 +180,7 @@ ns.ZONE_ITEMS = {
     { item = "Agamaggan's Clutch", places = { "Razorfen Downs", "Razorfen Kraul", "The Barrens", "Thousand Needles" } },
     { item = "Silverlaine's Family Seal", places = { "Shadowfang Keep", "Silverpine Forest", "Tirisfal Glades" } },
     { item = "Wintersaber Hide Lined Gloves", places = { "Winterspring" } },
+    { item = "Rusthowl's Worn Collar", places = { "Mount Hyjal" } },  -- item 281598; wow.gg, ConquestCapped, Wowhead, wowforever.be
     { item = "Arena Master", places = { "The Maul", "Battle Ring" } },
     { item = "Arena Grand Master", places = { "The Maul", "Battle Ring" } },
 }

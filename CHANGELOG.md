@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+What Biome 1.1.1
+- Rusthowl's Worn Collar now counts in Mount Hyjal, like the other zone items: it lights up there and its tooltip says so.
+- The Undergrove in Hyjal Summit is back to "not known yet", naming the area. The one guide that gave it Marsh and Swamp (Warcraft Tavern) no longer does, so nothing backs it. The Rootspire and Southern Peaks still show "(reported)".
+
+Buff Notice 2.6.1
+- The same biome data: Rusthowl's Worn Collar counts in Mount Hyjal, and The Undergrove in Hyjal Summit is back to "not known yet".
+
 Mage Services 2.5.0 (suggestion on CurseForge)
 - Auto-invite limit: "At most this many customers at a time", under When someone asks on the settings page, or `/ms invitemax <number>`. Set it to 1 and auto-invite brings in one customer, then waits until they've left the group before inviting the next person still in the list. It counts customers you invited and invites waiting for an answer, not friends you grouped yourself. Any (0) means no limit, as before.
 

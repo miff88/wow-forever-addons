@@ -141,13 +141,15 @@ local function BuildOptions()
         .. "so What Biome uses the game's own biome data for every zone, town, dungeon, raid and battleground. "
         .. "A town with its own biome (Everlook, Gadgetzan, Booty Bay) counts instead of its zone. "
         .. "Most of Hyjal Summit, The Barrow Deeps and any Volcanic places aren't known yet; there the text names the area "
-        .. "you're in (Verdant Labyrinth, Hyjal Caverns...), and they come in updates. Three Hyjal areas reported by one "
-        .. "guide (The Rootspire, The Undergrove, Southern Peaks) show with \"(reported)\", and items there as likely boosted.")
+        .. "you're in (Verdant Labyrinth, Hyjal Caverns...), and they come in updates. Two Hyjal areas reported by one "
+        .. "guide (The Rootspire, Southern Peaks) show with \"(reported)\", and items there as likely boosted.")
 
     ns.CreateOptions({
         title = "What Biome",
         updateNotice = true,
         changes = {
+            { "1.1.1", "Rusthowl's Worn Collar counts in Mount Hyjal, like the other zone items",
+                       "The Undergrove in Hyjal Summit is back to \"not known yet\": the one guide that gave it Marsh and Swamp no longer does" },
             { "1.1.0", "Your items boosted where you are now glow in your bags, bank and character window",
                        "A biome item's tooltip says whether its bonus is active here, or where it would be (both can be turned off under What it shows)" },
             { "1.0.1", "Three Hyjal Summit areas reported by one guide (The Rootspire Forest, The Undergrove Marsh, Southern Peaks Snowy) now show their biome, marked \"(reported)\", and items there show as likely boosted until the game's data confirms it" },

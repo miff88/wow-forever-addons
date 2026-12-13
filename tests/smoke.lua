@@ -2506,8 +2506,10 @@ if addonName == "BattleShoutReminder" then
     SUB_NOW = "The Rootspire"; t:Update()
     print("  The Rootspire, Hyjal Summit:", plain())
     assert(plain() == "Biome: Forest (reported)")
+    -- 2.6.1: The Undergrove taken out again (its one source no longer gives a biome)
     SUB_NOW = "The Undergrove"; t:Update()
-    assert(plain() == "Biome: Marsh (reported)")
+    print("  The Undergrove, Hyjal Summit:", plain())
+    assert(plain() == "Biome: not known yet (The Undergrove)")
     SUB_NOW = "Southern Peaks"; t:Update()
     print("  Southern Peaks, Hyjal Summit:", plain())
     assert(plain() == "Biome: Snow (reported)")
@@ -3263,16 +3265,36 @@ if addonName == "WhatBiome" then
     scripts[bf].OnEnter(bf)
     print("  tooltip there:", table.concat(lines, " | "):sub(1, 200))
     assert(table.concat(lines, "|"):find("Reported by one guide"))
+    BAG[#BAG + 1] = 249469; NAMES[249469] = "Frozen Heart of the Mountain"  -- snowy
+    chat = {}
+    ZONE_NOW, SUB_NOW = "Hyjal Summit", "Southern Peaks"
+    scripts[ev].OnEvent(ev, "ZONE_CHANGED")
+    print("  nudge at Southern Peaks:", table.concat(chat, " | "))
+    assert(#chat == 1 and chat[1]:find("Frozen Heart of the Mountain is likely boosted here %(Southern Peaks, reported by one guide%)"))
+    s = show("Hyjal Summit", "Southern Peaks")
+    assert(s == "Biome: Snow (reported)\nIn your bags: Frozen Heart of the Mountain (likely boosted here)", s)
+    SlashCmdList.WHATBIOME("where")
+    assert(chat[#chat]:find("Southern Peaks: Snowy %(reported by one guide"))
+    BAG[#BAG] = nil
+    -- 1.1.1: The Undergrove is unknown again (its one source no longer gives a biome)
     BAG[#BAG + 1] = 12930  -- Briarwood Reed, marsh
     chat = {}
     ZONE_NOW, SUB_NOW = "Hyjal Summit", "The Undergrove"
     scripts[ev].OnEvent(ev, "ZONE_CHANGED")
-    print("  nudge at The Undergrove:", table.concat(chat, " | "))
-    assert(#chat == 1 and chat[1]:find("Briarwood Reed is likely boosted here %(The Undergrove, reported by one guide%)"))
+    assert(#chat == 0, "no nudge where the biome isn't known")
     s = show("Hyjal Summit", "The Undergrove")
-    assert(s == "Biome: Marsh (reported)\nIn your bags: Briarwood Reed (likely boosted here)", s)
+    print("  The Undergrove:", s)
+    assert(s == "Biome: not known yet (The Undergrove)", s)
     SlashCmdList.WHATBIOME("where")
-    assert(chat[#chat]:find("The Undergrove: Marsh and Swamp %(reported by one guide"))
+    assert(chat[#chat]:find("The Undergrove: not known yet"))
+    BAG[#BAG] = nil
+    -- 1.1.1: Rusthowl's Worn Collar counts in Mount Hyjal (a zone item), not elsewhere
+    BAG[#BAG + 1] = 281598; NAMES[281598] = "Rusthowl's Worn Collar"
+    s = show("Mount Hyjal")
+    print("  Mount Hyjal:", (s:gsub("\n", " / ")))
+    assert(s:find("In your bags: Rusthowl's Worn Collar"), s)
+    s = show("Winterspring")
+    assert(not s:find("Rusthowl"), s)
     BAG[#BAG] = nil
     -- an area of that name outside Hyjal Summit goes by its zone
     s = show("Winterspring", "Southern Peaks")
