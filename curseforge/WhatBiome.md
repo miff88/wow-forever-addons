@@ -37,7 +37,7 @@ Forest and Grassland, Marsh and Swamp, Wasteland, Desert, Snowy, Mountainous, Ha
 - The game doesn't tell addons which biome you're in, so What Biome uses the game's own biome data for every place, taken from the game files.
 - Most of Hyjal Summit, The Barrow Deeps and any Volcanic places aren't in that data yet. There the text says so and names the area you're in (Verdant Labyrinth, Hyjal Caverns...), and they'll come in updates as soon as they're known.
 - Two Hyjal Summit areas are reported by one guide so far: The Rootspire (Forest) and Southern Peaks (Snowy). They show with "(reported)", and your items there as likely boosted, until the game's data confirms them.
-- Using **[Buff Notice](https://www.curseforge.com/wow/addons/battle-shout-notice)** too? Its biome line, glow and tooltip line step aside so you don't see two.
+- Using **[Buff Notice](https://www.curseforge.com/wow/addons/battle-shout-notice)** too? Buff Notice has priority: it shows the biome line, glow and tooltip line, and What Biome switches itself off and says so. Disable Buff Notice to use What Biome instead.
 
 ## More WoW Forever addons
 - **[Proc City](https://www.curseforge.com/wow/addons/proc-city)**: your procs as a row of icons for every class, even in combat: Overpower on the mob that dodged you, Clearcasting, Shadow Trance, Spearing Strike on Giants and more.

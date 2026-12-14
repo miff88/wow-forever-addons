@@ -5,6 +5,8 @@
 -- every zone, town, dungeon, raid and battleground (Biomes.lua, shared with Buff Notice).
 -- It shows the biome as a line of text you can put anywhere, and under it the biome items
 -- you carry that are boosted here, equipped or still in your bags.
+-- Buff Notice does the biome line, glow and tooltip line too. With both installed, Buff Notice
+-- has priority and What Biome switches itself off (from Buff Notice 2.7.0 and What Biome 1.2.0).
 
 local ADDON_NAME, ns = ...
 
@@ -33,6 +35,17 @@ local function Here()
     local sub = GetSubZoneText and GetSubZoneText() or ""
     return zone, sub
 end
+
+-- Buff Notice 2.7.0 or newer is loaded: it has priority, so What Biome is switched off.
+-- (An older Buff Notice steps aside for What Biome itself, so What Biome stays on then.)
+local function BuffNoticeFirst()
+    local v = ns.AddOnVersion and ns.AddOnVersion("BattleShoutReminder")
+    return v ~= nil and ns.VersionAtLeast(v, ns.BIOME_PRIORITY_BN)
+end
+ns.BuffNoticeFirst = BuffNoticeFirst
+local function Active() return not BuffNoticeFirst() end
+local OFF_MSG = "Buff Notice is installed, so What Biome is switched off: Buff Notice shows the biome line, "
+    .. "the glow and the tooltip line. Disable one of them in your AddOns list to stop this message."
 
 local GREEN, ORANGE, GREY = "|cff40ff40", "|cffffa040", "|cff999999"
 local MAX_LINES = 3
@@ -63,7 +76,7 @@ end
 
 -- arriving somewhere: say once if an item in your bags is boosted here
 local function Nudge()
-    if not db or not db.nudge then return end
+    if not db or not db.nudge or not Active() then return end
     local biomes = ns.BiomesHere()
     local zone, sub = Here()
     local place = zone .. "/" .. sub
@@ -118,23 +131,32 @@ local function BuildOptions()
     local function add(c) controls[#controls + 1] = c end
     local function note(h, msg) add({ type = "info", height = h, lines = function() return "|cff999999" .. msg .. "|r" end }) end
 
-    add({ type = "header", label = "What it shows" })
-    for _, c in ipairs(ns.BiomeTextControls(text, "show")) do add(c) end
-    add({ type = "check", key = "items", label = "Under it, your biome items that are boosted here (green if equipped, orange if in your bags)" })
-    for _, c in ipairs(ns.BiomeTextControls(text, "items")) do add(c) end
-    add({ type = "check", key = "nudge", label = "Tell me in chat when an item in my bags is boosted where I've arrived" })
-    note(58, "Hover the text for the full list of your biome items and where each one is boosted. "
-        .. "Zone items (Staff of Westfall, Swamp Roamer's Band...) count in the places they name. "
-        .. "The glow works on the game's own bags, bank and character window; with a bag addon, the tooltip line still shows.")
+    if not Active() then
+        add({ type = "header", label = "Switched off: Buff Notice has priority" })
+        add({ type = "info", height = 72, lines = function()
+            return "|cffffa040Buff Notice is installed, and it shows the biome line, the glow on your boosted items "
+                .. "and the tooltip line, so What Biome is switched off. Its settings are in Buff Notice's Biome and "
+                .. "Biome gear sections (/bsn).|r\n|cff999999To use What Biome instead, disable Buff Notice in your AddOns list. "
+                .. "/whatbiome where and /whatbiome items still work.|r" end })
+    else
+        add({ type = "header", label = "What it shows" })
+        for _, c in ipairs(ns.BiomeTextControls(text, "show")) do add(c) end
+        add({ type = "check", key = "items", label = "Under it, your biome items that are boosted here (green if equipped, orange if in your bags)" })
+        for _, c in ipairs(ns.BiomeTextControls(text, "items")) do add(c) end
+        add({ type = "check", key = "nudge", label = "Tell me in chat when an item in my bags is boosted where I've arrived" })
+        note(58, "Hover the text for the full list of your biome items and where each one is boosted. "
+            .. "Zone items (Staff of Westfall, Swamp Roamer's Band...) count in the places they name. "
+            .. "The glow works on the game's own bags, bank and character window; with a bag addon, the tooltip line still shows.")
 
-    add({ type = "header", label = "Look" })
-    for _, c in ipairs(ns.BiomeTextControls(text, "look")) do add(c) end
-    note(30, "Fonts include any SharedMedia fonts you have (from WeakAuras, ElvUI and the like).")
+        add({ type = "header", label = "Look" })
+        for _, c in ipairs(ns.BiomeTextControls(text, "look")) do add(c) end
+        note(30, "Fonts include any SharedMedia fonts you have (from WeakAuras, ElvUI and the like).")
 
-    add({ type = "header", label = "Position and test" })
-    for _, c in ipairs(ns.BiomeTextControls(text, "place")) do add(c) end
-    note(44, "Test shows a sample line with sample items, so you can style and place it anywhere. "
-        .. "Move shows the text with a blue background to drag; Lock when it's placed.")
+        add({ type = "header", label = "Position and test" })
+        for _, c in ipairs(ns.BiomeTextControls(text, "place")) do add(c) end
+        note(44, "Test shows a sample line with sample items, so you can style and place it anywhere. "
+            .. "Move shows the text with a blue background to drag; Lock when it's placed.")
+    end
 
     add({ type = "header", label = "How it works" })
     note(70, "Some Forever gear gets a bonus in the right biome. The game doesn't tell addons which biome you're in, "
@@ -148,6 +170,8 @@ local function BuildOptions()
         title = "What Biome",
         updateNotice = true,
         changes = {
+            { "1.2.0", "With Buff Notice installed too, What Biome switches itself off and says so in chat and on its settings page: Buff Notice has priority for the biome line, the glow and the tooltip line",
+                       "/whatbiome where and /whatbiome items still work while it's off" },
             { "1.1.1", "Rusthowl's Worn Collar counts in Mount Hyjal, like the other zone items",
                        "The Undergrove in Hyjal Summit is back to \"not known yet\": the one guide that gave it Marsh and Swamp no longer does" },
             { "1.1.0", "Your items boosted where you are now glow in your bags, bank and character window",
@@ -162,7 +186,7 @@ local function BuildOptions()
         credit = "Created by Miff, supported by Claude",
         slash = "/whatbiome",
         db = db,
-        onChange = function() text.Style(); text:Update(); ns.glow:Refresh() end,
+        onChange = function() text.Style(); text:Update(); if ns.glow then ns.glow:Refresh() end end,
         controls = controls,
     })
 end
@@ -179,6 +203,9 @@ SlashCmdList.WHATBIOME = function(msg)
     if cmd == "" then
         if ns.OpenOptions then ns.OpenOptions() end
         return
+    elseif not Active() and cmd ~= "where" and cmd ~= "items" then
+        Print(OFF_MSG)
+        Print("/whatbiome where and /whatbiome items still work.")
     elseif cmd == "move" or cmd == "unlock" then
         text:SetMoving(true)
         Print("drag the text where you want it, then /whatbiome lock")
@@ -244,14 +271,16 @@ ev:SetScript("OnEvent", function(_, event, arg1)
             extraLines = function(biomes) return ItemLines(biomes) end,
             testLines = { GREEN .. "Boosted: Rune of the Guard Captain|r", ORANGE .. "In your bags: Second Wind (boosted here)|r" },
             tooltip = Tooltip,
+            enabled = Active,
             events = { "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "GET_ITEM_INFO_RECEIVED" },
         })
         ns.text = text
         -- a glow on your boosted items, and a line on their tooltips
-        ns.glow = ns.BiomeGlow({ db = db, key = "WhatBiome" })
+        ns.glow = ns.BiomeGlow({ db = db, key = "WhatBiome", enabled = Active })
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "What Biome") end
     elseif event == "PLAYER_LOGIN" then
         BuildOptions()
+        if not Active() then Print(OFF_MSG) end
         for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }) do
             pcall(ev.RegisterEvent, ev, e)
         end

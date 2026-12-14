@@ -801,21 +801,16 @@ ev:SetScript("OnEvent", function(_, event, arg1, _, arg3)
         db.duration = nil
         if ns.StartVersionCheck then ns.StartVersionCheck(db, "Buff Notice") end
         ApplyLayout()
-        -- the biome line (shared with What Biome; What Biome shows it instead when it's installed).
+        -- the biome line (shared with What Biome). From 2.7.0 Buff Notice has priority: with both
+        -- installed, What Biome (1.2.0 or newer) switches itself off and Buff Notice keeps it.
         -- Its files are new in 2.5.0: updated while the game was running and then /reload, the game
         -- still has its old file list and hasn't loaded them, so carry on without the line until a restart.
         if ns.BiomeText and ns.BiomesHere then
-            ns.biomeText = ns.BiomeText({
-                db = db, name = "BuffNoticeBiomeText", print = Print,
-                enabled = function() return not ns.WhatBiomeLoaded() end,
-            })
+            ns.biomeText = ns.BiomeText({ db = db, name = "BuffNoticeBiomeText", print = Print })
             -- 2.6.0: a glow on items boosted where you are, and a line on their tooltips
-            -- (in BiomeText.lua, so no new file; What Biome does it instead when it's installed)
+            -- (in BiomeText.lua, so no new file)
             if ns.BiomeGlow and ns.BoostedHere then
-                ns.biomeGlow = ns.BiomeGlow({
-                    db = db, key = "BuffNotice",
-                    enabled = function() return not ns.WhatBiomeLoaded() end,
-                })
+                ns.biomeGlow = ns.BiomeGlow({ db = db, key = "BuffNotice" })
             end
         else
             ns.needsRestart = true
@@ -840,6 +835,10 @@ ev:SetScript("OnEvent", function(_, event, arg1, _, arg3)
         if ns.needsRestart then
             Print("restart the game (not just /reload) to finish updating. This version added new files, "
                 .. "which the game only loads when it starts; until then the biome line is off.")
+        end
+        if ns.OldWhatBiome() then
+            Print("What Biome " .. ns.OldWhatBiome() .. " is installed too and still shows its own biome line. "
+                .. "Update What Biome: from " .. ns.BIOME_PRIORITY_WB .. " it switches off and leaves biomes to Buff Notice.")
         end
         Update()
 
@@ -875,12 +874,14 @@ local function SetTest(v)
     Update()
 end
 
--- What Biome does the biome line itself, with more; Buff Notice's stays hidden then
+-- What Biome does the biome line too. Buff Notice has priority: What Biome 1.2.0 or newer
+-- switches itself off when Buff Notice is installed. An older What Biome doesn't know to.
 function ns.WhatBiomeLoaded()
-    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
-    if not loaded then return false end
-    local ok, v = pcall(loaded, "WhatBiome")
-    return ok and v and true or false
+    return (ns.AddOnVersion and ns.AddOnVersion("WhatBiome")) ~= nil
+end
+function ns.OldWhatBiome()   -- its version, if it's loaded and too old to switch off
+    local v = ns.AddOnVersion and ns.AddOnVersion("WhatBiome")
+    if v and not ns.VersionAtLeast(v, ns.BIOME_PRIORITY_WB) then return v end
 end
 ns.SetTest = SetTest
 
@@ -961,22 +962,38 @@ function ns.BuildOptions()
     add({ type = "check", key = "argent", label = "Remind me to put it on in Scholomance and Stratholme, and warn me if it's still on in any other dungeon or raid" })
     add({ type = "button", label = "Show the reminder", func = function() if ns.TestArgent then ns.TestArgent() end end })
 
-    -- 5. Biome: the line saying which biome you're in, for biome gear
+    -- 5. Biome: the line saying which biome you're in: what it shows, its look, its place
     add({ type = "header", label = "Biome" })
     if ns.biomeText then
-        for _, c in ipairs(ns.BiomeTextControls(ns.biomeText)) do add(c) end
+        for _, part in ipairs({ "show", "look", "place" }) do
+            for _, c in ipairs(ns.BiomeTextControls(ns.biomeText, part)) do add(c) end
+        end
     else
         add({ type = "info", height = 30, lines = function()
             return "|cffff8040Restart the game (not just /reload) to finish updating: the biome line needs files the game only loads when it starts.|r" end })
     end
     add({ type = "info", height = 58, lines = function()
+        local whatBiome = ""
+        if ns.OldWhatBiome() then
+            whatBiome = "|r\n|cffff8040What Biome " .. ns.OldWhatBiome() .. " is installed too and still shows its own line: "
+                .. "update it and it leaves biomes to Buff Notice.|r"
+        elseif ns.WhatBiomeLoaded() then
+            whatBiome = "|r\n|cff40ff40What Biome is installed too. Buff Notice has priority, so What Biome switches itself off.|r"
+        end
         return "|cff999999Some Forever gear gets a bonus in the right biome (forest, desert, haunted and so on). "
             .. "The game doesn't tell addons which biome you're in, so this goes by its own biome data, by zone and town. "
             .. "Most of Hyjal Summit and The Barrow Deeps isn't known yet; there it names the area you're in. "
-            .. "Two Hyjal areas reported by one guide show with \"(reported)\"."
-            .. (ns.WhatBiomeLoaded() and "|r\n|cff40ff40What Biome is installed, so it shows the line, the glow and the tooltip line instead of Buff Notice.|r" or "|r") end })
+            .. "Two Hyjal areas reported by one guide show with \"(reported)\"." .. whatBiome .. "|r" end })
 
-    -- 6. Icons: look, clicking, position, test
+    -- 6. Biome gear: your items boosted where you are
+    if ns.biomeGlow then
+        add({ type = "header", label = "Biome gear" })
+        for _, c in ipairs(ns.BiomeTextControls(ns.biomeText, "items")) do add(c) end
+        add({ type = "info", height = 30, lines = function()
+            return "|cff999999The glow works on the game's own bags, bank and character window. With a bag addon, the tooltip line still shows.|r" end })
+    end
+
+    -- 7. Icons: look, clicking, position, test
     add({ type = "header", label = "Icons" })
     add({ type = "check", key = "click", label = "Click an icon to cast the buff or use the consumable (out of combat)" })
     add({ type = "range", key = "size", label = "Icon size", min = 24, max = 120, step = 4 })
@@ -1040,6 +1057,8 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.7.0", "Buff Notice now has priority over What Biome: with both installed, Buff Notice keeps the biome line, the glow and the tooltip line, and What Biome (1.2.0 or newer) switches itself off",
+                       "Settings: the glow and tooltip options have their own Biome gear section, under Biome" },
             { "2.6.1", "Biome: Rusthowl's Worn Collar counts in Mount Hyjal, and The Undergrove in Hyjal Summit is back to \"not known yet\" (the one guide that gave it Marsh and Swamp no longer does)" },
             { "2.6.0", "Biome items boosted where you are now glow in your bags, bank and character window, and a biome item's tooltip says whether its bonus is active here (settings page, under Biome). What Biome does both instead when it's installed" },
             { "2.5.3", "Biome: three Hyjal Summit areas reported by one guide (The Rootspire Forest, The Undergrove Marsh, Southern Peaks Snowy) now show their biome, marked \"(reported)\" until the game's data confirms it" },
@@ -1129,7 +1148,7 @@ SlashCmdList.BATTLESHOUTREMINDER = function(msg)
         else
             db.biomeShow = not db.biomeShow
             t:Update()
-            Print("biome text " .. (db.biomeShow and "on" or "off") .. (ns.WhatBiomeLoaded() and " (What Biome is showing it instead)" or ""))
+            Print("biome text " .. (db.biomeShow and "on" or "off"))
         end
     elseif cmd == "test" then
         SetTest(not testMode)

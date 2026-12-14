@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-14
+
+Buff Notice 2.7.0
+- Buff Notice now has priority over What Biome. With both installed, Buff Notice keeps the biome line, the glow and the tooltip line, and What Biome 1.2.0 switches itself off, so the two no longer fight over them. With What Biome 1.1.1 or older still installed, Buff Notice says in chat to update it.
+- Settings: the glow and tooltip options have their own Biome gear section, under Biome, so the Biome section is just the line: what it shows, its look and where it sits.
+
+What Biome 1.2.0
+- With Buff Notice 2.7.0 or newer installed too, What Biome switches itself off: no line, glow, tooltip line or chat note about boosted items. It says so in chat at login and on its settings page, which points to Buff Notice's Biome settings. `/whatbiome where` and `/whatbiome items` still work. To use What Biome instead, disable Buff Notice. With an older Buff Notice, which steps aside on its own, What Biome stays on.
+
 ## 2026-12-13
 
 What Biome 1.1.1

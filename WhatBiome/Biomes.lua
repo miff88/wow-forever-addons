@@ -340,4 +340,39 @@ function ns.YourItems()
     return out
 end
 
+---------------------------------------------------------------------------
+-- Buff Notice and What Biome both do the biome line, the glow and the tooltip line. With both
+-- installed, Buff Notice has priority (from Buff Notice 2.7.0 and What Biome 1.2.0): What Biome
+-- switches itself off. Older pairs did it the other way round, so check the versions.
+---------------------------------------------------------------------------
+ns.BIOME_PRIORITY_BN = "2.7.0"   -- Buff Notice from this version keeps biomes when both are installed
+ns.BIOME_PRIORITY_WB = "1.2.0"   -- What Biome from this version switches off for it
+
+-- the version of another addon if it's loaded, nil if it isn't
+function ns.AddOnVersion(name)
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    if not loaded then return nil end
+    local ok, v = pcall(loaded, name)
+    if not (ok and v) then return nil end
+    local meta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    local ver
+    if meta then
+        local ok2, m = pcall(meta, name, "Version")
+        if ok2 then ver = m end
+    end
+    return type(ver) == "string" and ver or "0"
+end
+
+-- is version "have" at least "want" (numbers compared part by part: 2.10.0 is above 2.9.1)
+function ns.VersionAtLeast(have, want)
+    local a, b = {}, {}
+    for n in tostring(have):gmatch("%d+") do a[#a + 1] = tonumber(n) end
+    for n in tostring(want):gmatch("%d+") do b[#b + 1] = tonumber(n) end
+    for i = 1, math.max(#a, #b) do
+        local x, y = a[i] or 0, b[i] or 0
+        if x ~= y then return x > y end
+    end
+    return true
+end
+
 return ns

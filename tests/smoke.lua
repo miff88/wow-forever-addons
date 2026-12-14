@@ -2572,13 +2572,27 @@ if addonName == "BattleShoutReminder" then
     ns.SetTest(false)
     assert(line() == "(hidden)")
     db.biomeShow, db.biomeUnknown = true, true
-    -- What Biome installed: Buff Notice leaves the line to it
+    -- 2.7.0: What Biome installed too: Buff Notice has priority and keeps the line
     ZONE_NOW = "Elwynn Forest"
     C_AddOns.IsAddOnLoaded = function(n) return n == "WhatBiome" end
     t:Update()
     print("  What Biome loaded:", line())
-    assert(line() == "(hidden)")
+    assert(plain() == "Biome: Forest", "Buff Notice keeps the line")
+    assert(ns.WhatBiomeLoaded() and ns.OldWhatBiome() == nil)
+    -- an old What Biome (before 1.2.0) doesn't know to switch off: say to update it
+    local oldMeta = C_AddOns.GetAddOnMetadata
+    C_AddOns.GetAddOnMetadata = function(n, f) if n == "WhatBiome" and f == "Version" then return "1.1.1" end return oldMeta(n, f) end
+    assert(ns.OldWhatBiome() == "1.1.1")
+    local seen = {}
+    local oldChat = DEFAULT_CHAT_FRAME
+    DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) seen[#seen + 1] = m end }
+    fire("PLAYER_LOGIN")
+    DEFAULT_CHAT_FRAME = oldChat
+    print("  old What Biome loaded:", seen[#seen])
+    assert(seen[#seen]:find("What Biome 1.1.1 is installed too") and seen[#seen]:find("Update What Biome: from 1.2.0"))
+    C_AddOns.GetAddOnMetadata = oldMeta
     C_AddOns.IsAddOnLoaded = oldLoaded
+    assert(not ns.WhatBiomeLoaded())
     t:Update()
     assert(plain() == "Biome: Forest")
     SlashCmdList.BATTLESHOUTREMINDER("biome")
@@ -3313,6 +3327,43 @@ if addonName == "WhatBiome" then
     SlashCmdList.WHATBIOME("where")
     SlashCmdList.WHATBIOME("items")
     print("  /whatbiome where, items:", table.concat(chat, " | "):sub(-300))
+    -- 1.2.0: Buff Notice installed too: What Biome switches off, and says so
+    do
+        local oldLoaded, oldCO = C_AddOns.IsAddOnLoaded, ns.CreateOptions
+        local spec
+        ns.CreateOptions = function(s) spec = s end
+        C_AddOns.IsAddOnLoaded = function(n) return n == "BattleShoutReminder" end
+        assert(ns.BuffNoticeFirst())
+        chat = {}
+        scripts[ev].OnEvent(ev, "PLAYER_LOGIN")
+        print("  Buff Notice installed, at login:", chat[1])
+        assert(chat[1]:find("Buff Notice is installed, so What Biome is switched off"))
+        assert(spec.controls[1].label == "Switched off: Buff Notice has priority")
+        for _, c in ipairs(spec.controls) do assert(c.key ~= "biomeShow", "no controls that do nothing") end
+        s = show("Elwynn Forest")
+        assert(s == "(hidden)", "the line is off")
+        chat = {}
+        ZONE_NOW, SUB_NOW = "Loch Modan", ""
+        scripts[ev].OnEvent(ev, "ZONE_CHANGED_NEW_AREA")
+        assert(#chat == 0, "no nudge while off")
+        SlashCmdList.WHATBIOME("move")
+        assert(chat[1]:find("switched off") and not t:IsMoving(), "move says it's off")
+        SlashCmdList.WHATBIOME("test")
+        assert(not t:IsTesting() and plain() == "(hidden)")
+        chat = {}
+        SlashCmdList.WHATBIOME("where")
+        print("  /whatbiome where while off:", chat[1])
+        assert(chat[1]:find("Loch Modan: Forest and Grassland, Mountainous"), chat[1])
+        -- an older Buff Notice steps aside itself: What Biome stays on
+        local oldMeta = C_AddOns.GetAddOnMetadata
+        C_AddOns.GetAddOnMetadata = function(n, f) if n == "BattleShoutReminder" and f == "Version" then return "2.6.1" end return oldMeta(n, f) end
+        assert(not ns.BuffNoticeFirst())
+        s = show("Elwynn Forest")
+        assert(s:find("Biome: Forest"), s)
+        C_AddOns.GetAddOnMetadata, C_AddOns.IsAddOnLoaded, ns.CreateOptions = oldMeta, oldLoaded, oldCO
+        s = show("Elwynn Forest")
+        assert(s:find("Biome: Forest"), s)
+    end
     -- Buff Notice's line isn't here to clash: this addon makes its own frame
     assert(_G.WhatBiomeText == bf)
     GetSubZoneText, ZONE_NOW, SUB_NOW, GetInventoryItemID, C_Container, C_Item = oldSub, oldZone, nil, oldInv, oldCont, oldItem
@@ -4081,12 +4132,24 @@ if addonName == "BattleShoutReminder" or addonName == "WhatBiome" then
     buttons[#buttons + 1] = odd
     bag:UpdateItems()
     buttons[#buttons] = nil
-    -- Buff Notice steps aside when What Biome is installed
+    -- 2.7.0 / 1.2.0: with both installed, Buff Notice keeps the glow and What Biome switches off
     if addonName == "BattleShoutReminder" then
         C_AddOns.IsAddOnLoaded = function(n) return n == "WhatBiome" end
         glow:Refresh()
         print("  with What Biome installed: glow", lit(buttons[4]), " tooltip", tostring(tip(19120)))
-        assert(not lit(buttons[4]) and tip(19120) == nil, "What Biome does it instead")
+        assert(lit(buttons[4]) and tip(19120), "Buff Notice keeps the glow and tooltip line")
+    else
+        local oldMeta = C_AddOns.GetAddOnMetadata
+        C_AddOns.IsAddOnLoaded = function(n) return n == "BattleShoutReminder" end
+        glow:Refresh()
+        print("  with Buff Notice installed: glow", lit(buttons[4]), " tooltip", tostring(tip(19120)))
+        assert(not lit(buttons[4]) and tip(19120) == nil, "Buff Notice does it instead")
+        -- an older Buff Notice steps aside for What Biome itself, so What Biome stays on
+        C_AddOns.GetAddOnMetadata = function(n, f) if n == "BattleShoutReminder" and f == "Version" then return "2.6.1" end return oldMeta(n, f) end
+        glow:Refresh()
+        print("  with Buff Notice 2.6.1 installed: glow", lit(buttons[4]), " tooltip", tostring(tip(19120)))
+        assert(lit(buttons[4]) and tip(19120), "What Biome stays on for an old Buff Notice")
+        C_AddOns.GetAddOnMetadata = oldMeta
     end
 
     GetSubZoneText, ZONE_NOW, SUB_NOW, GetInventoryItemID, C_Container, C_Item, hooksecurefunc,

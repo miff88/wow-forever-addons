@@ -6,7 +6,7 @@
 -- local text = ns.BiomeText({
 --     db = db,                       -- saved settings; the biome* keys below live here
 --     name = "WhatBiomeText",        -- global frame name
---     enabled = function() return true end,  -- extra condition (Buff Notice: What Biome isn't loaded)
+--     enabled = function() return true end,  -- extra condition (What Biome: Buff Notice isn't doing it)
 --     extraLines = function(biomes, place) return { "line", ... } end,  -- optional, under the biome
 --     testLines = { "line" },        -- optional, shown in test mode
 --     tooltip = function(tt, biomes, place) end,  -- optional: hovering shows this (else no mouse)
@@ -310,7 +310,7 @@ end
 -- local glow = ns.BiomeGlow({
 --     db = db,                 -- biomeGlow and biomeTip live here
 --     key = "WhatBiome",       -- names this addon's glow textures, so two addons never share one
---     enabled = function() return true end,  -- extra condition (Buff Notice: What Biome isn't loaded)
+--     enabled = function() return true end,  -- extra condition (What Biome: Buff Notice isn't doing it)
 -- })
 -- glow:Hook()     hook the game's bags, bank, character window and tooltips (safe to call again)
 -- glow:Refresh()  redo every slot on screen, after a zone change or a setting
