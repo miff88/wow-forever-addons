@@ -4,6 +4,8 @@
 
 Made for **World of Warcraft: Forever**. Works on every class.
 
+![What Biome in Orgrimmar: "Biome: Wasteland, Desert, City", each biome in its own colour](https://media.forgecdn.net/attachments/2398/879/whatbiome-jpg.jpg)
+
 ## Features
 - **The biome you're in**, as a line of text you can put anywhere: "Biome: Forest, Mountain". Places with several biomes show them all.
 - **Your boosted items** underneath: green if it's equipped, orange if it's still in your bags.
@@ -15,6 +17,8 @@ Made for **World of Warcraft: Forever**. Works on every class.
 - **Towns count on their own**: Everlook, Gadgetzan and Booty Bay have their own biomes, different from the zone around them.
 - **Make it yours**: font (the game's, plus any SharedMedia fonts), size, outline, a colour per biome or one of your own, short or full names, left, centre or right.
 - Test mode shows a sample line with sample items, so you can style and place it anywhere.
+
+![Inside Orgrimmar's auction house the line still reads Wasteland, Desert, City](https://media.forgecdn.net/attachments/2398/880/whatbiome_city-jpg.jpg)
 
 ## Every biome
 Forest and Grassland, Marsh and Swamp, Wasteland, Desert, Snowy, Mountainous, Haunted, Cavernous or Underground, Stronghold or City, and Volcanic. Every zone, town, dungeon and battleground is covered, and every raid except most of Hyjal Summit and The Barrow Deeps. No Volcanic place is known yet.
