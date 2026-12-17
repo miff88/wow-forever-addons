@@ -178,6 +178,7 @@ local rosterWatch = CreateFrame("Frame")
 pcall(rosterWatch.RegisterEvent, rosterWatch, "GROUP_ROSTER_UPDATE")
 rosterWatch:SetScript("OnEvent", function()
     rosterAt = -1
+    if ns.NoteServed then ns.NoteServed() end
     if ns.MarkSelfCheck then ns.MarkSelfCheck() end
 end)
 function ns.InGroupWith(key)
@@ -419,6 +420,7 @@ end
 -- Actions
 ---------------------------------------------------------------------------
 ns.invited = {} -- [name key] = when you invited them from Mage Services
+ns.served = {}  -- [name key] = last time someone you invited was seen in your group
 
 local function Invite(name)
     ns.invited[ns.NameKey(name)] = GetTime()
@@ -1286,7 +1288,8 @@ local function AddRequest(sender, msg, info, source, whispered, heardIn)
     -- nothing for requests your settings hide
     if not ns.IsHidden(req) and (req.priority > LOW or db.alertLow) then
         Alert(req)
-        if db.autoInvite and not testMode and req.priority > LOW and ns.AutoInviteRoom() then
+        if db.autoInvite and not testMode and req.priority > LOW and not ns.RecentlyServed(req.key)
+            and ns.AutoInviteRoom() then
             Invite(sender)
             InviteWhisper(req)
         end
@@ -1310,6 +1313,23 @@ function ns.CustomersInGroup()
     return n
 end
 
+-- Customers who've been in your group lately (had their port and left, or were removed
+-- after it) aren't auto-invited again for half an hour, nor is anyone whose invite is still
+-- waiting for an answer. Someone who never joined (missed or declined the invite) can be.
+-- The Invite button always works.
+function ns.NoteServed()
+    local now = GetTime()
+    for key, t in pairs(ns.invited) do
+        if now - t < CUSTOMER_FOR and ns.InGroupWith(key) then ns.served[key] = now end
+    end
+end
+
+function ns.RecentlyServed(key)
+    local now = GetTime()
+    local s, inv = ns.served[key], ns.invited[key]
+    return (s ~= nil and now - s < CUSTOMER_FOR) or (inv ~= nil and now - inv < PENDING_FOR)
+end
+
 function ns.AutoInviteRoom()
     local max = tonumber(db and db.autoInviteMax) or 0
     if max <= 0 then return true end
@@ -1328,6 +1348,7 @@ local function AutoInviteNext()
             if not r.test and r.priority > LOW and not ns.IsHidden(r)
                 and now - r.time <= db.expire
                 and not (inv and now - inv < CUSTOMER_FOR)
+                and not ns.RecentlyServed(r.key)
                 and not ns.InGroupWith(r.key)
                 and (not pick or r.time < pick.time) then
                 pick = r
@@ -1639,7 +1660,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, _, arg4, _, _, _, _, arg9
             ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_SYSTEM", WhoChatFilter)
         end
         -- ages the "s ago", drops old requests, and invites the next customer when a place opens up
-        C_Timer.NewTicker(1, function() Refresh(); AutoInviteNext(); ns.MarkSelfCheck() end)
+        C_Timer.NewTicker(1, function() ns.NoteServed(); Refresh(); AutoInviteNext(); ns.MarkSelfCheck() end)
     end
 end)
 
@@ -1691,6 +1712,7 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.6.1", "Auto-invite no longer invites customers again after they've had their port and left the group, or were removed after your portal (thanks for the report on CurseForge). Anyone who's been in your group in the last half hour is left alone; someone who missed or declined the invite can still be invited when they ask again" },
             { "2.6.0", "Whisper on auto-invite: tick \"Whisper them your reply when they're invited automatically\" under When someone asks, and people auto-invite brings in from Trade or General get your reply, so they know who the invite is from (thanks for the idea on CurseForge)",
                        "Marker over your head: once someone you invited joins your group, a Star goes over your head so they can spot you in a crowd. Pick another marker or turn it off under Runes and your group (thanks for the idea on CurseForge)" },
             { "2.5.0", "Auto-invite limit: \"At most this many customers at a time\" under When someone asks. Set it to 1 and auto-invite brings in one customer, then waits until they've left the group before inviting the next (thanks for the idea on CurseForge). Any = no limit, as before" },

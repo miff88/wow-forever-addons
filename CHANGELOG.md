@@ -2,6 +2,9 @@
 
 ## 2026-12-17
 
+Mage Services 2.6.1 (bug report on CurseForge)
+- Auto-invite no longer invites customers again once they've had their port and left the group. It happened when someone whispered or posted again afterwards ("thanks for the port to UC"), and, with a customer limit set, when "remove customers once they've gone through" took them out of the group while their request was still in the list. Now anyone you invited who's been in your group in the last half hour is left alone by auto-invite, and so is anyone whose invite is still waiting for an answer. Someone who missed or declined the invite can still be invited when they ask again, and the Invite button always works.
+
 What Biome 1.2.1
 - Hyjal Summit (Forest and Grassland, Mountainous) and The Barrow Deeps (Haunted, Cavernous) now show their biomes, and so do 12 areas inside them: Southern Peaks (Snowy), Verdant Labyrinth (Haunted), The Undergrove (Marsh, Haunted, Cavernous), Blackmaw Den, Fungi Forest and Lair of the Seer (Forest, Marsh), Silken Hollow (Marsh), Lucent Grotto, Seat of the Raven and Shimmering Cavern (Snowy, Cavernous), Vault of Chains and Vor'danaar Prison (Wasteland, Cavernous). Other areas, The Rootspire included, go by their raid's.
 - They come from the test server's game data (client 1.60.2), not the live game's yet, so they show with "(reported)" and your items there as likely boosted until the live game confirms them.

@@ -4288,6 +4288,41 @@ if addonName == "MageServices" then
     assert(#sentSince() == 0, "sample requests must never be whispered")
     ns.db.inviteWhisper = false; ns.db.autoInviteMax = 0
 
+    -- 2.6.1: customers who've had their port and left aren't auto-invited again
+    do
+        wipe(ns.requests); wipe(ns.invited); wipe(ns.served); PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
+        ns.db.autoInvite = true; ns.db.autoInviteMax = 0; T = T + 1000
+        local before = #INVITES
+        local function since() local g = {} for i = before + 1, #INVITES do g[#g + 1] = INVITES[i] end return table.concat(g, ", ") end
+        ns.HandleChat("LF port to UC pls", "Rex Served", "local")
+        assert(since() == "Rex Served")
+        T = T + 5; PARTY_UNITS.party1 = "Rex Served"; fire("GROUP_ROSTER_UPDATE")
+        T = T + 30; PARTY_UNITS.party1 = nil; fire("GROUP_ROSTER_UPDATE")
+        T = T + 10; ns.HandleChat("thanks for the port to UC", "Rex Served", "local")
+        print("  left the group, posted again:", since())
+        assert(since() == "Rex Served", "a customer who's had their port isn't invited again")
+        -- asked twice within a few seconds, never joined yet: one invite
+        ns.HandleChat("LF port to UC pls", "Sam Twice", "local"); T = T + 5
+        ns.HandleChat("LF port to UC pls!!", "Sam Twice", "local")
+        assert(since() == "Rex Served, Sam Twice", "no second invite while the first is waiting")
+        -- missed the invite and asks again two minutes later: invited again
+        T = T + 120; ns.HandleChat("LF port to UC pls", "Sam Twice", "local")
+        print("  missed the invite, asked again:", since())
+        assert(since() == "Rex Served, Sam Twice, Sam Twice", "someone who never joined can be invited again")
+        -- with a limit: removed after the portal while the request is still listed
+        wipe(ns.requests); wipe(ns.invited); wipe(ns.served); before = #INVITES; ns.db.autoInviteMax = 1; T = T + 2000
+        ns.HandleChat("LF port to UC pls", "Tia Kicked", "local")
+        T = T + 5; PARTY_UNITS.party1 = "Tia Kicked"; fire("GROUP_ROSTER_UPDATE")
+        T = T + 20; PARTY_UNITS.party1 = nil; ns.invited[ns.NameKey("Tia Kicked")] = nil; fire("GROUP_ROSTER_UPDATE")
+        T = T + 1; ns.AutoInviteNext()
+        print("  removed after the portal, limit 1:", since())
+        assert(since() == "Tia Kicked", "someone removed after the portal isn't invited straight back")
+        -- half an hour later they can be again
+        T = T + 31 * 60; ns.HandleChat("LF port to UC pls", "Tia Kicked", "local")
+        assert(since() == "Tia Kicked, Tia Kicked", "after half an hour they can be invited again")
+        wipe(ns.requests); wipe(ns.invited); wipe(ns.served); ns.db.autoInviteMax = 0
+    end
+
     -- 2.6.0: a marker over your head once a customer joins
     local oldGroup, oldSet, oldGet, oldRaid = IsInGroup, SetRaidTarget, GetRaidTargetIndex, IsInRaid
     assert(ns.defaults.markSelf == true, "the marker is on by default")

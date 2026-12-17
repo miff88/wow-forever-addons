@@ -187,6 +187,7 @@ local function CheckGroup()
                 watch.people[key] = nil
                 if Uninvite(name) then
                     if ns.invited then ns.invited[key] = nil end
+                    if ns.served then ns.served[key] = GetTime() end -- so auto-invite doesn't bring them straight back
                     Print(("removed %s from the group (went through your portal)."):format(ns.DisplayName(name) or name))
                 end
             end
