@@ -38,6 +38,7 @@ local defaults = {
     flash  = true,        -- flash the WoW icon on the taskbar
     autoInvite = false,
     autoInviteMax = 0,    -- how many customers auto-invite brings in at once (0 = no limit)
+    inviteWhisper = false, -- whisper your reply to people auto-invite brings in
     -- who counts as a customer
     ignoreAds = true,       -- other people's adverts ("mage here", "LF customers", enchanters)
     ignoreMages = true,     -- other mages: they're offering, not asking
@@ -83,6 +84,8 @@ local defaults = {
     runeCount = true,     -- rune counts at the bottom right of the window
     runeLow = 5,          -- warn when Runes of Portals fall below this
     kickAfterPort = false,
+    markSelf = false,     -- a raid marker over your head once a customer is in your group
+    markIcon = 1,         -- which one: 1 Star .. 8 Skull
     tradeButton = true,   -- a Trade button on water requests (Trade.lua)
     tradeWater = 2,       -- stacks of conjured water to put in the trade
     tradeFood = 0,        -- stacks of conjured food
@@ -173,7 +176,10 @@ end
 local rosterKeys, rosterAt = {}, -1
 local rosterWatch = CreateFrame("Frame")
 pcall(rosterWatch.RegisterEvent, rosterWatch, "GROUP_ROSTER_UPDATE")
-rosterWatch:SetScript("OnEvent", function() rosterAt = -1 end)
+rosterWatch:SetScript("OnEvent", function()
+    rosterAt = -1
+    if ns.MarkSelfCheck then ns.MarkSelfCheck() end
+end)
 function ns.InGroupWith(key)
     if key == "" then return false end
     local now = GetTime()
@@ -604,6 +610,26 @@ local function AutoReply(req)
         req.replied = true
     else
         Print("couldn't send the automatic reply to " .. req.display .. ". Use the Whisper button instead.")
+    end
+end
+
+-- Whisper when auto-invite brings someone in (optional), so people who asked in Trade or
+-- General know the invite is from you. Uses the same reply as the Whisper button. Shares the
+-- automatic replies' gap, so someone who whispered you and got an automatic reply isn't sent
+-- it twice.
+local function InviteWhisper(req)
+    if not (db and db.inviteWhisper) or testMode or req.test then return end
+    local now = GetTime()
+    local last = lastAutoReply[req.key]
+    if last and now - last < (db.autoReplyGap or 5) * 60 then return end
+    local text = FillTemplate(ReplyTemplate(req), req)
+    if text:gsub("%s", "") == "" then return end
+    lastAutoReply[req.key] = now
+    local ok = ns.SendChat and ns.SendChat(text, "WHISPER", req.sender)
+    if ok then
+        req.replied = true
+    else
+        Print("couldn't whisper " .. req.display .. " about the invite. Use the Whisper button instead.")
     end
 end
 
@@ -1260,7 +1286,10 @@ local function AddRequest(sender, msg, info, source, whispered, heardIn)
     -- nothing for requests your settings hide
     if not ns.IsHidden(req) and (req.priority > LOW or db.alertLow) then
         Alert(req)
-        if db.autoInvite and not testMode and req.priority > LOW and ns.AutoInviteRoom() then Invite(sender) end
+        if db.autoInvite and not testMode and req.priority > LOW and ns.AutoInviteRoom() then
+            Invite(sender)
+            InviteWhisper(req)
+        end
     end
     if whispered then AutoReply(req) end
     Refresh()
@@ -1306,10 +1335,66 @@ local function AutoInviteNext()
         end
         if not pick then return end
         Invite(pick.sender)
+        InviteWhisper(pick)
         Print(("invited %s (a place opened up)."):format(pick.display or pick.sender))
     end
 end
 ns.AutoInviteNext = AutoInviteNext
+
+-- Marker over your head (optional): once someone you invited from Mage Services is in your
+-- group, your chosen raid marker goes on you so customers can spot you in a crowded city.
+-- Once per group: take it off and it stays off until the group breaks up. A marker you're
+-- already wearing is left alone (setting the same one again would take it off).
+local RAID_MARKERS = { "Star", "Circle", "Diamond", "Triangle", "Moon", "Square", "Cross", "Skull" }
+local markedThisGroup = false
+
+function ns.MarkerOptions()
+    local out = {}
+    for i, name in ipairs(RAID_MARKERS) do
+        out[i] = { value = i, label = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_" .. i .. ":14|t " .. name }
+    end
+    return out
+end
+
+local function InAGroup()
+    if IsInGroup then
+        local ok, g = pcall(IsInGroup)
+        if ok and not IsSecret(g) then return g == true end
+    end
+    if GetNumGroupMembers then
+        local ok, n = pcall(GetNumGroupMembers)
+        if ok and not IsSecret(n) and type(n) == "number" then return n > 0 end
+    end
+    return false
+end
+
+local function CanMark()
+    if not (IsInRaid and IsInRaid()) then return true end -- anyone in a party can
+    for _, f in ipairs({ UnitIsGroupLeader, UnitIsGroupAssistant }) do
+        local ok, yes = pcall(f, "player")
+        if ok and yes and not IsSecret(yes) then return true end
+    end
+    return false
+end
+
+function ns.MarkSelfCheck()
+    if not db then return end
+    if not InAGroup() then markedThisGroup = false; return end
+    if markedThisGroup or not db.markSelf or testMode or not SetRaidTarget then return end
+    local now, customer = GetTime(), false
+    for key, t in pairs(ns.invited) do
+        if now - t < CUSTOMER_FOR and ns.InGroupWith(key) then customer = true; break end
+    end
+    if not customer or not CanMark() then return end
+    markedThisGroup = true
+    if GetRaidTargetIndex then
+        local ok, cur = pcall(GetRaidTargetIndex, "player")
+        if ok and cur ~= nil and (IsSecret(cur) or cur ~= 0) then return end
+    end
+    local icon = math.floor(tonumber(db.markIcon) or 1)
+    if icon < 1 or icon > 8 then icon = 1 end
+    pcall(SetRaidTarget, "player", icon)
+end
 
 -- source: "say" (say/yell, so they're close), "local" (your zone's General or
 -- LocalDefense channel), or "other" (trade, whispers, guild: could be anywhere)
@@ -1554,7 +1639,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, _, arg4, _, _, _, _, arg9
             ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_SYSTEM", WhoChatFilter)
         end
         -- ages the "s ago", drops old requests, and invites the next customer when a place opens up
-        C_Timer.NewTicker(1, function() Refresh(); AutoInviteNext() end)
+        C_Timer.NewTicker(1, function() Refresh(); AutoInviteNext(); ns.MarkSelfCheck() end)
     end
 end)
 
@@ -1606,6 +1691,8 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.6.0", "Whisper on auto-invite: tick \"Whisper them your reply when they're invited automatically\" under When someone asks, and people auto-invite brings in from Trade or General get your reply, so they know who the invite is from (thanks for the idea on CurseForge)",
+                       "Marker over your head: tick \"Put a marker over your head once a customer joins your group\" under Runes and your group and pick one (Star to start with), so customers can spot you in a crowd (thanks for the idea on CurseForge)" },
             { "2.5.0", "Auto-invite limit: \"At most this many customers at a time\" under When someone asks. Set it to 1 and auto-invite brings in one customer, then waits until they've left the group before inviting the next (thanks for the idea on CurseForge). Any = no limit, as before" },
             { "2.4.0", "Minimap icon: click to show or hide the request window, right-click for settings, drag it around the minimap. Hidden, requests still alert you and the icon shows how many are waiting (thanks for the idea on CurseForge)",
                        "Clicking Mage Services on the minimap's addon button shows or hides the window too (right-click for settings), and so do /ms show, /ms hide and a key binding",
@@ -1696,6 +1783,9 @@ function ns.BuildOptions()
               format = function(v) return (tonumber(v) or 0) <= 0 and "Any" or tostring(v) end },
             { type = "info", height = 44, lines = function()
                 return "|cff999999Counts customers in your group and invites waiting for an answer, not friends you grouped yourself. When a place opens up, the next person still in the list is invited. Any = no limit.|r" end },
+            { type = "check", key = "inviteWhisper", label = "Whisper them your reply when they're invited automatically" },
+            { type = "info", height = 32, lines = function()
+                return "|cff999999Sends the reply from Replies below, so people who asked in Trade or General know who the invite is from. Not sent twice to someone who just got an automatic reply.|r" end },
             { type = "header", label = "Alerts on screen" },
             { type = "check", key = "glowBar", label = "Glow the matching Portal / Conjure button" },
             { type = "range", key = "glowTime", label = "Glow for", min = 5, max = 60, step = 5, suffix = "s" },
@@ -1736,6 +1826,10 @@ function ns.BuildOptions()
             { type = "check", key = "kickAfterPort", label = "After a portal, remove customers from the group once they've gone through" },
             { type = "info", height = 32, lines = function()
                 return "|cff999999Only people you invited from Mage Services or who asked you in chat, and only once they've vanished from beside you after your portal. You need to be the group leader.|r" end },
+            { type = "check", key = "markSelf", label = "Put a marker over your head once a customer joins your group" },
+            { type = "dropdown", key = "markIcon", label = "Marker", options = function() return ns.MarkerOptions() end },
+            { type = "info", height = 32, lines = function()
+                return "|cff999999Once per group, when someone you invited from Mage Services joins, so they can spot you in a crowd. Take it off and it stays off until the group breaks up. In a raid you need to be leader or assistant.|r" end },
             { type = "header", label = "Advertise" },
             { type = "text", key = "adMsg", label = "Your advert", default = defaults.adMsg,
               preview = function(t) return ns.FillAd(t) end },

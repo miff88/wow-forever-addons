@@ -4214,6 +4214,100 @@ if addonName == "MageServices" then
     GetTime, PARTY_UNITS = oldTime, oldUnits; fire("GROUP_ROSTER_UPDATE")
 end
 
+if addonName == "MageServices" then
+    -- 2.6.0: whisper when auto-invite brings someone in
+    local oldTime, oldUnits, oldExpire, oldScope = GetTime, PARTY_UNITS, ns.db.expire, ns.db.scope
+    local T = 60000
+    GetTime = function() return T end
+    PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
+    wipe(ns.requests); wipe(ns.invited)
+    if ns.SetPaused then ns.SetPaused(false) end
+    ns.db.scope = "all"; ns.db.expire = 600; ns.db.autoInvite = true; ns.db.autoInviteMax = 0
+    local sent0 = #SENT_CHAT
+    local function sentSince() local g = {} for i = sent0 + 1, #SENT_CHAT do g[#g + 1] = SENT_CHAT[i] end return g end
+    -- off (the default): no whisper
+    ns.db.inviteWhisper = false
+    ns.HandleChat("LF port to UC pls", "Kim Quiet", "local")
+    assert(#sentSince() == 0, "no whisper on auto-invite unless it's turned on")
+    -- on: one whisper with the portal reply
+    ns.db.inviteWhisper = true; T = T + 1
+    ns.HandleChat("LF port to UC pls", "Lou Loud", "local")
+    local got = sentSince()
+    print("  whisper on auto-invite:", got[1])
+    assert(#got == 1 and got[1]:find("^WHISPER:Lou Loud ") and got[1]:find("Undercity"), "auto-invite should whisper the portal reply")
+    -- asks again a minute later: invited again, but not whispered again within the gap
+    T = T + 60; ns.HandleChat("LF port to UC pls", "Lou Loud", "local")
+    assert(#sentSince() == 1, "no second whisper within the gap")
+    -- whispered you with automatic replies on: one message, not two
+    sent0 = #SENT_CHAT; ns.db.autoReply = true; T = T + 1
+    ns.HandleChat("can i get a port to undercity", "Max Whisper", "whisper", true)
+    got = sentSince()
+    print("  whispered, auto-reply on too:", #got, "message(s)")
+    assert(#got == 1, "someone who whispered should get one message, not two")
+    ns.db.autoReply = false
+    -- a place opening up under the limit whispers too
+    wipe(ns.requests); wipe(ns.invited); sent0 = #SENT_CHAT; ns.db.autoInviteMax = 1; T = T + 400
+    ns.HandleChat("LF port to UC pls", "Ned First", "local"); T = T + 1
+    ns.HandleChat("LF port to UC pls", "Oz Second", "local")
+    assert(#sentSince() == 1, "only the invited customer is whispered")
+    T = T + 61; ns.AutoInviteNext()
+    got = sentSince()
+    assert(#got == 2 and got[2]:find("^WHISPER:Oz Second "), "the next customer is whispered when invited")
+    -- sample requests are never whispered
+    wipe(ns.requests); sent0 = #SENT_CHAT
+    SlashCmdList.MAGESERVICES("test")
+    assert(#sentSince() == 0, "sample requests must never be whispered")
+    ns.db.inviteWhisper = false; ns.db.autoInviteMax = 0
+
+    -- 2.6.0: a marker over your head once a customer joins
+    local oldGroup, oldSet, oldGet, oldRaid = IsInGroup, SetRaidTarget, GetRaidTargetIndex, IsInRaid
+    local mark, sets = nil, 0
+    SetRaidTarget = function(u, i) assert(u == "player"); sets = sets + 1; if mark == i then mark = nil else mark = i end end
+    GetRaidTargetIndex = function(u) return u == "player" and mark or nil end
+    local grouped = false
+    IsInGroup = function() return grouped end
+    wipe(ns.requests); wipe(ns.invited); PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
+    ns.db.markSelf = false
+    ns.HandleChat("LF port to UC pls", "Pia Mark", "local")
+    grouped = true; PARTY_UNITS.party1 = "Pia Mark"; fire("GROUP_ROSTER_UPDATE")
+    assert(mark == nil, "no marker unless it's turned on")
+    grouped = false; PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
+    ns.db.markSelf = true; ns.db.markIcon = 1
+    -- a friend joining doesn't count
+    grouped = true; PARTY_UNITS.party1 = "Pal Friendly"; fire("GROUP_ROSTER_UPDATE")
+    assert(mark == nil, "a friend joining shouldn't set the marker")
+    PARTY_UNITS.party2 = "Pia Mark"; fire("GROUP_ROSTER_UPDATE")
+    print("  marker when the customer joined:", mark)
+    assert(mark == 1, "the star should go on when a customer joins")
+    fire("GROUP_ROSTER_UPDATE"); ns.MarkSelfCheck()
+    assert(mark == 1 and sets == 1, "set once, not toggled off again")
+    -- taken off by hand: stays off for this group
+    mark = nil; ns.HandleChat("LF port to UC pls", "Quin Mark", "local"); PARTY_UNITS.party3 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE")
+    assert(mark == nil, "a marker you took off stays off until the group breaks up")
+    -- new group, already wearing another marker: left alone
+    grouped = false; PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
+    mark = 5; ns.db.markIcon = 8
+    grouped = true; PARTY_UNITS.party1 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE")
+    assert(mark == 5, "a marker you already wear is left alone")
+    -- new group, skull picked
+    grouped = false; PARTY_UNITS = {}; mark = nil; fire("GROUP_ROSTER_UPDATE")
+    grouped = true; PARTY_UNITS.party1 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE")
+    print("  next group, Skull picked:", mark)
+    assert(mark == 8, "the picked marker should be used")
+    -- in a raid without lead or assist: nothing
+    grouped = false; PARTY_UNITS = {}; mark = nil; fire("GROUP_ROSTER_UPDATE")
+    IsInRaid = function() return true end
+    grouped = true; fire("GROUP_ROSTER_UPDATE"); ns.MarkSelfCheck()
+    assert(mark == nil, "no marker in a raid unless you lead or assist")
+    IsInRaid = oldRaid
+    assert(#ns.MarkerOptions() == 8)
+    ns.db.markSelf, ns.db.markIcon = false, 1
+    IsInGroup, SetRaidTarget, GetRaidTargetIndex = oldGroup, oldSet, oldGet
+    wipe(ns.requests); wipe(ns.invited)
+    ns.db.autoInvite = false; ns.db.expire, ns.db.scope = oldExpire, oldScope
+    GetTime, PARTY_UNITS = oldTime, oldUnits; fire("GROUP_ROSTER_UPDATE")
+end
+
 -- "What's new" list on the settings page
 for _, r in ipairs(REGIONS) do
     local t = rawget(r, "_text")

@@ -38,7 +38,8 @@ Made for **World of Warcraft: Forever**. Works on any class, built for mages.
 - **Optional automatic reply** for people who whisper you directly. Never for Trade or General posts, at most once per player every few minutes, and a separate polite reply when you can't help (a portal you don't have, or they're somewhere else).
 - **Invite everyone going to the same city** with one click: rows that share a destination get an "All 3" button, so one portal serves the whole group.
 - **Optional group tidy-up:** after your portal, customers who went through are removed from the group so there's room for the next lot. Only people you invited from Mage Services or who asked you in chat, and only while you lead.
-- Optional auto-invite, with a limit on how many customers it brings in at once (say 1): it waits until they leave the group before inviting the next.
+- Optional auto-invite, with a limit on how many customers it brings in at once (say 1): it waits until they leave the group before inviting the next. It can whisper your reply to the people it invites, so someone who asked in Trade knows who the invite is from.
+- Optional marker over your head: once a customer you invited joins, your chosen raid marker goes on you so they can spot you in a crowded city.
 
 ### Advertise
 - One click on **Advertise** posts your own line in Trade (or General, say, yell): "Mage in Orgrimmar selling portals to UC and TB, plus food and water. Whisper me!", listing the portals this character has.
