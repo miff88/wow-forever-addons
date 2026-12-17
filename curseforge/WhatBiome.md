@@ -21,7 +21,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 ![Inside Orgrimmar's auction house the line still reads Wasteland, Desert, City](https://media.forgecdn.net/attachments/2398/880/whatbiome_city-jpg.jpg)
 
 ## Every biome
-Forest and Grassland, Marsh and Swamp, Wasteland, Desert, Snowy, Mountainous, Haunted, Cavernous or Underground, Stronghold or City, and Volcanic. Every zone, town, dungeon and battleground is covered, and every raid except most of Hyjal Summit and The Barrow Deeps. No Volcanic place is known yet.
+Forest and Grassland, Marsh and Swamp, Wasteland, Desert, Snowy, Mountainous, Haunted, Cavernous or Underground, Stronghold or City, and Volcanic. Every zone, town, dungeon and battleground is covered, and every raid; Hyjal Summit and The Barrow Deeps are reported so far (see below). No Volcanic place is known yet.
 
 ## Commands
 | Command | What it does |
@@ -35,8 +35,8 @@ Forest and Grassland, Marsh and Swamp, Wasteland, Desert, Snowy, Mountainous, Ha
 
 ## Good to know
 - The game doesn't tell addons which biome you're in, so What Biome uses the game's own biome data for every place, taken from the game files.
-- Most of Hyjal Summit, The Barrow Deeps and any Volcanic places aren't in that data yet. There the text says so and names the area you're in (Verdant Labyrinth, Hyjal Caverns...), and they'll come in updates as soon as they're known.
-- Two Hyjal Summit areas are reported by one guide so far: The Rootspire (Forest) and Southern Peaks (Snowy). They show with "(reported)", and your items there as likely boosted, until the game's data confirms them.
+- Hyjal Summit, The Barrow Deeps and the areas inside them (Verdant Labyrinth, The Undergrove, Lucent Grotto...) come from the test server's game data so far. They show with "(reported)", and your items there as likely boosted, until the live game confirms them.
+- No Volcanic place is in the game's data yet. Where a biome isn't known, the text says so and names the area you're in, and it'll come in an update as soon as it's known.
 - Using **[Buff Notice](https://www.curseforge.com/wow/addons/battle-shout-notice)** too? Buff Notice has priority: it shows the biome line, glow and tooltip line, and What Biome switches itself off and says so. Disable Buff Notice to use What Biome instead.
 
 ## More WoW Forever addons

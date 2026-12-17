@@ -982,8 +982,8 @@ function ns.BuildOptions()
         end
         return "|cff999999Some Forever gear gets a bonus in the right biome (forest, desert, haunted and so on). "
             .. "The game doesn't tell addons which biome you're in, so this goes by its own biome data, by zone and town. "
-            .. "Most of Hyjal Summit and The Barrow Deeps isn't known yet; there it names the area you're in. "
-            .. "Two Hyjal areas reported by one guide show with \"(reported)\"." .. whatBiome .. "|r" end })
+            .. "Hyjal Summit and The Barrow Deeps come from the test server's data and show with \"(reported)\" until the live game confirms them. "
+            .. "Where a biome isn't known yet, it names the area you're in." .. whatBiome .. "|r" end })
 
     -- 6. Biome gear: your items boosted where you are
     if ns.biomeGlow then
@@ -1057,6 +1057,7 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.7.1", "Biome: Hyjal Summit and The Barrow Deeps now show their biomes, and so do 12 areas inside them. They come from the test server's game data, so they're marked \"(reported)\" until the live game confirms them" },
             { "2.7.0", "Buff Notice now has priority over What Biome: with both installed, Buff Notice keeps the biome line, the glow and the tooltip line, and What Biome (1.2.0 or newer) switches itself off",
                        "Settings: the glow and tooltip options have their own Biome gear section, under Biome" },
             { "2.6.1", "Biome: Rusthowl's Worn Collar counts in Mount Hyjal, and The Undergrove in Hyjal Summit is back to \"not known yet\" (the one guide that gave it Marsh and Swamp no longer does)" },

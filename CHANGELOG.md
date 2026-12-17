@@ -2,6 +2,13 @@
 
 ## 2026-12-17
 
+What Biome 1.2.1
+- Hyjal Summit (Forest and Grassland, Mountainous) and The Barrow Deeps (Haunted, Cavernous) now show their biomes, and so do 12 areas inside them: Southern Peaks (Snowy), Verdant Labyrinth (Haunted), The Undergrove (Marsh, Haunted, Cavernous), Blackmaw Den, Fungi Forest and Lair of the Seer (Forest, Marsh), Silken Hollow (Marsh), Lucent Grotto, Seat of the Raven and Shimmering Cavern (Snowy, Cavernous), Vault of Chains and Vor'danaar Prison (Wasteland, Cavernous). Other areas, The Rootspire included, go by their raid's.
+- They come from the test server's game data (client 1.60.2), not the live game's yet, so they show with "(reported)" and your items there as likely boosted until the live game confirms them.
+
+Buff Notice 2.7.1
+- The same biome data: Hyjal Summit, The Barrow Deeps and 12 areas inside them now show their biomes, marked "(reported)" until the live game confirms them.
+
 Mage Services 2.6.0 (two suggestions on CurseForge)
 - Whisper on auto-invite: tick "Whisper them your reply when they're invited automatically", under When someone asks on the settings page. When auto-invite brings someone in, they get your reply (the same one the Whisper button uses, "Hi Lil, I can port you to Undercity. Sending you an invite now."), so people who asked in Trade or General know who the invite is from. It works for the invite when a place opens up under the customer limit too. Someone who whispered you and just got an automatic reply isn't sent it twice. Off by default.
 - Marker over your head, on by default: once someone you invited from Mage Services joins your group, a raid marker (Star to start with) goes on you so they can spot you in a crowd. Pick another marker, or turn it off, with "Put a marker over your head once a customer joins your group" under Runes and your group. Once per group: take it off and it stays off until the group breaks up. A marker you're already wearing is left alone. In a raid you need to be leader or assistant.

@@ -13,23 +13,23 @@
 -- names). A town listed on its own (Everlook, Gadgetzan...) has its own set in the game's
 -- data, used instead of its zone's.
 --
--- Not known yet (as of 13 Dec 2026): Hyjal Summit and The Barrow Deeps (raids from 9 Dec),
--- any Volcanic area, and raids whose wings differ. Their areas, for when they are (names from
--- the game files, via wago.tools, and raid quests; subzone text is readable inside raids):
---   Hyjal Summit: The Rootspire (first boss), Verdant Labyrinth, The Undergrove, Southern Peaks,
---     Hyjal Caverns, The Sunken Monolith, Burial Chamber, Emerald Antechamber, Dreambound Pinnacle.
---     Reported by one guide (Warcraft Tavern, boss pages' "Biome:" line), not confirmed: The
---     Rootspire Forest and Grassland, Southern Peaks Snowy. In the table since 11 Dec, marked
---     reported (shown with "(reported)") until the game's data or a second source confirms them.
---     The Undergrove (Marsh and Swamp) was taken out on 13 Dec: Warcraft Tavern's pages for its
---     bosses no longer give a biome, so nothing backs it. ConquestCapped calls it "the undead
---     wing", a hint only. Verdant Labyrinth (Forest and Grassland, 11 Dec) is gone from there too.
---   The Barrow Deeps: The Barrow Deeps (entrance halls), Blackmaw Den, Shimmering Cavern, Lucent
---     Grotto, Fungi Forest, Silken Hollow, Lair of the Seer, Seat of the Raven, The Shadow Expanse,
---     Vault of Chains, Vor'danaar Prison (with the Prison of Desire and Enfeeblement Chamber).
+-- Hyjal Summit and The Barrow Deeps (raids from 9 Dec) and their areas: from Forever Codex's data
+-- of the 1.60.2.71347 client build (published by 16 Dec). That's a 1.60.2 build, which looks like
+-- the test server's (the live client is 1.60.1.71427, 14 Dec), so they're all marked reported
+-- (shown with "(reported)", items there "likely boosted") until the live game confirms them.
+-- In game, with the item on: Royal Seal of Eldre'Thalas (Haunted, 18472) in Verdant Labyrinth,
+-- Frozen Heart of the Mountain in Southern Peaks, Royal Seal (Cavernous, 18469) in The Barrow Deeps.
+-- Areas the 1.60.2 data gives no set of their own use the raid's: The Rootspire (Warcraft Tavern's
+-- Bandalar page says Forest or Grassland, which fits), Hyjal Caverns, The Sunken Monolith, Burial
+-- Chamber, Emerald Antechamber, Dreambound Pinnacle; The Shadow Expanse, Prison of Desire,
+-- Enfeeblement Chamber. Archimonde's Fall (Forest, Mountainous) isn't placed in a zone there; it has
+-- the same set as Mount Hyjal and Hyjal Summit, so it needs no line.
+-- Left out for now: the 1.60.2 data has no Stronghold or City biome at all (Everlook, Gadgetzan,
+-- Dalaran and Blackfathom Deeps would have none). Every guide still has it, and so does this table,
+-- until the live game drops it.
+-- Not known yet: any Volcanic area.
 --
--- Last checked: 2026-12-13 (newest client build then: 1.60.1.71346, 9 Dec; no guide has
--- published data from it yet)
+-- Last checked: 2026-12-17 (newest live client build: 1.60.1.71427, 14 Dec)
 
 local _, ns = ...
 ns = ns or {}
@@ -143,8 +143,9 @@ ns.BIOMES = {
     ["Ruins of Ahn'Qiraj"] = { D, SC },
     ["Temple of Ahn'Qiraj"] = { D, SC },
     ["Zul'Gurub"] = { F, H, SC },
-    -- ["Hyjal Summit"] = not known yet
-    -- ["The Barrow Deeps"] = not known yet
+    -- from the 1.60.2 (test server) data, marked reported until the live game confirms them
+    ["Hyjal Summit"] = { F, MT, reported = true },
+    ["The Barrow Deeps"] = { H, C, reported = true },
 
     -- battlegrounds
     ["Alterac Valley"] = { F, S, MT },
@@ -162,10 +163,22 @@ ns.BIOME_SUBZONES = {
     ["Gates of Ahn'Qiraj"] = { D, SC },  -- Silithus
     ["Manor Mistmantle"] = { H },        -- Duskwood
     ["Dalaran"] = { SC },                -- City of Dalaran
-    -- Hyjal Summit areas reported by one guide (Warcraft Tavern), not in the game's published
-    -- data yet: only inside that raid, and marked reported so the addons say so
-    ["The Rootspire"] = { F, zone = "Hyjal Summit", reported = true },
-    ["Southern Peaks"] = { S, zone = "Hyjal Summit", reported = true },
+    -- raid areas with their own set in the 1.60.2 (test server) data: only inside that raid, and
+    -- marked reported until the live game confirms them. Others use the raid's set.
+    ["Southern Peaks"] = { S, zone = "Hyjal Summit", reported = true },        -- Warcraft Tavern agrees
+    ["Verdant Labyrinth"] = { H, zone = "Hyjal Summit", reported = true },
+    ["The Undergrove"] = { M, H, C, zone = "Hyjal Summit", reported = true },
+    ["Blackmaw Den"] = { F, M, zone = "The Barrow Deeps", reported = true },
+    ["Fungi Forest"] = { F, M, zone = "The Barrow Deeps", reported = true },
+    ["Lair of the Seer"] = { F, M, zone = "The Barrow Deeps", reported = true },
+    ["Silken Hollow"] = { M, zone = "The Barrow Deeps", reported = true },
+    ["Lucent Grotto"] = { S, C, zone = "The Barrow Deeps", reported = true },
+    ["Seat of the Raven"] = { S, C, zone = "The Barrow Deeps", reported = true },
+    ["Shimmering Cavern"] = { S, C, zone = "The Barrow Deeps", reported = true },
+    ["Vault of Chains"] = { W, C, zone = "The Barrow Deeps", reported = true },
+    -- the 1.60.1 game files spell it Vor'danaar, the 1.60.2 data Vor'danar: both, until it's seen in game
+    ["Vor'danaar Prison"] = { W, C, zone = "The Barrow Deeps", reported = true },
+    ["Vor'danar Prison"] = { W, C, zone = "The Barrow Deeps", reported = true },
 }
 
 -- items that name their own places instead of a biome
@@ -232,8 +245,8 @@ ns.BIOME_ITEM_NAMES = {
 -- the biomes where you are now: a place with its own set (a town, or an area inside a raid),
 -- else the zone or instance. Returns biomes (nil if not known), and the place's name: where
 -- they're not known, the most exact name there is (the subzone), so it can be reported.
--- A set with reported = true comes from one guide only; a set with zone = "..." only counts
--- inside that zone. Subzones are readable inside raids (Hyjal Summit: "Verdant Labyrinth",
+-- A set with reported = true isn't confirmed by the live game's data yet; a set with zone = "..."
+-- only counts inside that zone. Subzones are readable inside raids (Hyjal Summit: "Verdant Labyrinth",
 -- checked 10 Dec).
 function ns.BiomesHere()
     local sub = GetSubZoneText and GetSubZoneText() or ""

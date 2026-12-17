@@ -59,7 +59,7 @@ local function ItemLines(biomes)
             if item.equipped then on[#on + 1] = item.name else bags[#bags + 1] = item.name end
         end
     end
-    -- a place reported by one guide only: "likely", until the game's data confirms it
+    -- a reported place (not confirmed by the live game's data yet): "likely", until it is
     local likely = type(biomes) == "table" and biomes.reported
     local lines = {}
     for _, n in ipairs(on) do lines[#lines + 1] = GREEN .. (likely and "Likely boosted: " or "Boosted: ") .. n .. "|r" end
@@ -84,7 +84,7 @@ local function Nudge()
         if not item.equipped and Boosted(item, biomes, zone, sub) and not told[place .. item.id] then
             told[place .. item.id] = true
             if type(biomes) == "table" and biomes.reported then
-                Print(("%s is likely boosted here (%s, reported by one guide), and it's in your bags."):format(item.name, sub ~= "" and sub or zone))
+                Print(("%s is likely boosted here (%s, reported, not confirmed yet), and it's in your bags."):format(item.name, sub ~= "" and sub or zone))
             else
                 Print(("%s is boosted here (%s), and it's in your bags."):format(item.name, sub ~= "" and sub or zone))
             end
@@ -99,7 +99,7 @@ local function Tooltip(tt, biomes, place)
         for _, b in ipairs(biomes) do names[#names + 1] = ns.BIOME_NAMES[b] or b end
         tt:AddLine((place ~= "" and place or "Here") .. ": " .. table.concat(names, ", "), 1, 1, 1, true)
         if biomes.reported then
-            tt:AddLine("Reported by one guide (Warcraft Tavern), not in the game's data yet.", 0.6, 0.6, 0.6, true)
+            tt:AddLine("Reported: from the test server's game data, not confirmed in the live game yet.", 0.6, 0.6, 0.6, true)
         end
     else
         tt:AddLine((place ~= "" and place or "Here") .. ": not known yet", 0.6, 0.6, 0.6, true)
@@ -120,7 +120,7 @@ local function Tooltip(tt, biomes, place)
         end
     end
     tt:AddLine(" ")
-    tt:AddLine("From the game's biome data. Most of Hyjal Summit and The Barrow Deeps isn't known yet.", 0.6, 0.6, 0.6, true)
+    tt:AddLine("From the game's biome data. Hyjal Summit and The Barrow Deeps are reported, not confirmed yet.", 0.6, 0.6, 0.6, true)
 end
 
 ---------------------------------------------------------------------------
@@ -162,14 +162,16 @@ local function BuildOptions()
     note(70, "Some Forever gear gets a bonus in the right biome. The game doesn't tell addons which biome you're in, "
         .. "so What Biome uses the game's own biome data for every zone, town, dungeon, raid and battleground. "
         .. "A town with its own biome (Everlook, Gadgetzan, Booty Bay) counts instead of its zone. "
-        .. "Most of Hyjal Summit, The Barrow Deeps and any Volcanic places aren't known yet; there the text names the area "
-        .. "you're in (Verdant Labyrinth, Hyjal Caverns...), and they come in updates. Two Hyjal areas reported by one "
-        .. "guide (The Rootspire, Southern Peaks) show with \"(reported)\", and items there as likely boosted.")
+        .. "Hyjal Summit and The Barrow Deeps come from the test server's game data, so they show with \"(reported)\", "
+        .. "and items there as likely boosted, until the live game confirms them. Volcanic places aren't known yet; "
+        .. "where a biome isn't known, the text names the area you're in, and they come in updates.")
 
     ns.CreateOptions({
         title = "What Biome",
         updateNotice = true,
         changes = {
+            { "1.2.1", "Hyjal Summit and The Barrow Deeps now show their biomes, and so do 12 areas inside them (Verdant Labyrinth Haunted, The Undergrove Marsh, Haunted and Cavernous, Lucent Grotto Snowy and Cavernous...)",
+                       "They come from the test server's game data, so they're marked \"(reported)\" and items there show as likely boosted until the live game confirms them. The Rootspire now goes by Hyjal Summit's Forest and Mountainous" },
             { "1.2.0", "With Buff Notice installed too, What Biome switches itself off and says so in chat and on its settings page: Buff Notice has priority for the biome line, the glow and the tooltip line",
                        "/whatbiome where and /whatbiome items still work while it's off" },
             { "1.1.1", "Rusthowl's Worn Collar counts in Mount Hyjal, like the other zone items",
@@ -227,7 +229,7 @@ SlashCmdList.WHATBIOME = function(msg)
         local names = {}
         for _, b in ipairs(biomes or {}) do names[#names + 1] = ns.BIOME_NAMES[b] or b end
         Print((place ~= "" and place or "here") .. ": " .. (biomes and table.concat(names, ", ") or "not known yet")
-            .. (biomes and biomes.reported and " (reported by one guide, not in the game's data yet)" or ""))
+            .. (biomes and biomes.reported and " (reported, not confirmed in the live game yet)" or ""))
     elseif cmd == "items" then
         local items = ns.YourItems()
         if #items == 0 then Print("you're not carrying any biome items.") end

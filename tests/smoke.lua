@@ -2494,22 +2494,41 @@ if addonName == "BattleShoutReminder" then
     t:Update()
     print("  Everlook, Winterspring:", plain())
     assert(plain() == "Biome: City")
-    -- a raid nobody has mapped yet: "not known yet", with the area inside the raid
+    -- a place nobody has mapped yet: "not known yet", with the most exact name there is
+    ZONE_NOW, SUB_NOW = "Deeprun Tram", ""
+    t:Update()
+    print("  Deeprun Tram:", plain())
+    assert(plain() == "Biome: not known yet (Deeprun Tram)")
+    -- 2.7.1: Hyjal Summit, The Barrow Deeps and their areas, from the test server's data: reported
     ZONE_NOW, SUB_NOW = "Hyjal Summit", ""
     t:Update()
     print("  Hyjal Summit:", plain())
-    assert(plain() == "Biome: not known yet (Hyjal Summit)")
+    assert(plain() == "Biome: Forest, Mountain (reported)")
     SUB_NOW = "Verdant Labyrinth"; t:Update()
     print("  Verdant Labyrinth, Hyjal Summit:", plain())
-    assert(plain() == "Biome: not known yet (Verdant Labyrinth)")
-    -- 2.5.3: three Hyjal areas reported by one guide, marked so
+    assert(plain() == "Biome: Haunted (reported)")
+    -- The Rootspire has no set of its own any more: it goes by Hyjal Summit's
     SUB_NOW = "The Rootspire"; t:Update()
     print("  The Rootspire, Hyjal Summit:", plain())
-    assert(plain() == "Biome: Forest (reported)")
-    -- 2.6.1: The Undergrove taken out again (its one source no longer gives a biome)
+    assert(plain() == "Biome: Forest, Mountain (reported)")
     SUB_NOW = "The Undergrove"; t:Update()
     print("  The Undergrove, Hyjal Summit:", plain())
-    assert(plain() == "Biome: not known yet (The Undergrove)")
+    assert(plain() == "Biome: Marsh, Haunted, Cavern (reported)")
+    ZONE_NOW, SUB_NOW = "The Barrow Deeps", ""; t:Update()
+    print("  The Barrow Deeps:", plain())
+    assert(plain() == "Biome: Haunted, Cavern (reported)")
+    SUB_NOW = "Lucent Grotto"; t:Update()
+    assert(plain() == "Biome: Snow, Cavern (reported)", plain())
+    SUB_NOW = "Vor'danaar Prison"; t:Update()
+    assert(plain() == "Biome: Wasteland, Cavern (reported)", plain())
+    SUB_NOW = "Vor'danar Prison"; t:Update()
+    assert(plain() == "Biome: Wasteland, Cavern (reported)", plain())
+    SUB_NOW = "The Shadow Expanse"; t:Update()
+    print("  The Shadow Expanse, The Barrow Deeps:", plain())
+    assert(plain() == "Biome: Haunted, Cavern (reported)", plain())
+    -- a raid area only counts inside its raid
+    ZONE_NOW, SUB_NOW = "Hyjal Summit", "Lucent Grotto"; t:Update()
+    assert(plain() == "Biome: Forest, Mountain (reported)", plain())
     SUB_NOW = "Southern Peaks"; t:Update()
     print("  Southern Peaks, Hyjal Summit:", plain())
     assert(plain() == "Biome: Snow (reported)")
@@ -2517,7 +2536,7 @@ if addonName == "BattleShoutReminder" then
     ZONE_NOW = "Winterspring"; t:Update()
     print("  a \"Southern Peaks\" in Winterspring:", plain())
     assert(plain() == "Biome: Forest, Snow, Mountain" or not plain():find("reported"), plain())
-    ZONE_NOW, SUB_NOW = "Hyjal Summit", "Verdant Labyrinth"
+    ZONE_NOW, SUB_NOW = "Deeprun Tram", ""
     db.biomeUnknown = false; t:Update()
     print("  ... with \"not known yet\" off:", line())
     assert(line() == "(hidden)")
@@ -2565,7 +2584,7 @@ if addonName == "BattleShoutReminder" then
     assert(dragged and db.biomePoint[1] == "CENTER")
     t:SetMoving(false); t:Reset()
     assert(db.biomePoint == nil)
-    ZONE_NOW = "Hyjal Summit"; db.biomeUnknown = false
+    ZONE_NOW = "Deeprun Tram"; db.biomeUnknown = false
     ns.SetTest(true)
     print("  off, unknown place, Test (Buff Notice's test):", plain())
     assert(plain() == "Biome: Forest, Mountain", "Test shows a sample line")
@@ -3270,37 +3289,48 @@ if addonName == "WhatBiome" then
     scripts[bf].OnEnter(bf)
     print("  tooltip:", table.concat(lines, " | "))
     assert(table.concat(lines, "|"):find("Second Wind %(bags%) = Mountainous"))
-    -- 1.0.1: a place reported by one guide: "(reported)", and items there are "likely" boosted
+    -- 1.0.1: a reported place: "(reported)", and items there are "likely" boosted
+    -- 1.2.1: The Rootspire goes by Hyjal Summit's set (test server data, reported)
     lines = {}
     ZONE_NOW, SUB_NOW = "Hyjal Summit", "The Rootspire"
     s = show("Hyjal Summit", "The Rootspire")
     print("  The Rootspire:", (s:gsub("\n", " / ")))
-    assert(s == "Biome: Forest (reported)\nLikely boosted: Rune of the Guard Captain")
+    assert(s:find("^Biome: Forest, Mountain %(reported%)\nLikely boosted: Rune of the Guard Captain"), s)
     scripts[bf].OnEnter(bf)
     print("  tooltip there:", table.concat(lines, " | "):sub(1, 200))
-    assert(table.concat(lines, "|"):find("Reported by one guide"))
+    assert(table.concat(lines, "|"):find("Reported: from the test server's game data"))
     BAG[#BAG + 1] = 249469; NAMES[249469] = "Frozen Heart of the Mountain"  -- snowy
     chat = {}
     ZONE_NOW, SUB_NOW = "Hyjal Summit", "Southern Peaks"
     scripts[ev].OnEvent(ev, "ZONE_CHANGED")
     print("  nudge at Southern Peaks:", table.concat(chat, " | "))
-    assert(#chat == 1 and chat[1]:find("Frozen Heart of the Mountain is likely boosted here %(Southern Peaks, reported by one guide%)"))
+    assert(#chat == 1 and chat[1]:find("Frozen Heart of the Mountain is likely boosted here %(Southern Peaks, reported, not confirmed yet%)"))
     s = show("Hyjal Summit", "Southern Peaks")
     assert(s == "Biome: Snow (reported)\nIn your bags: Frozen Heart of the Mountain (likely boosted here)", s)
     SlashCmdList.WHATBIOME("where")
-    assert(chat[#chat]:find("Southern Peaks: Snowy %(reported by one guide"))
+    assert(chat[#chat]:find("Southern Peaks: Snowy %(reported, not confirmed"))
     BAG[#BAG] = nil
-    -- 1.1.1: The Undergrove is unknown again (its one source no longer gives a biome)
+    -- 1.2.1: The Undergrove is Marsh, Haunted and Cavernous (test server data, reported)
     BAG[#BAG + 1] = 12930  -- Briarwood Reed, marsh
     chat = {}
     ZONE_NOW, SUB_NOW = "Hyjal Summit", "The Undergrove"
     scripts[ev].OnEvent(ev, "ZONE_CHANGED")
-    assert(#chat == 0, "no nudge where the biome isn't known")
+    print("  nudge at The Undergrove:", table.concat(chat, " | "))
+    assert(#chat == 1 and chat[1]:find("Briarwood Reed is likely boosted here %(The Undergrove, reported"))
     s = show("Hyjal Summit", "The Undergrove")
-    print("  The Undergrove:", s)
-    assert(s == "Biome: not known yet (The Undergrove)", s)
+    print("  The Undergrove:", (s:gsub("\n", " / ")))
+    assert(s:find("^Biome: Marsh, Haunted, Cavern %(reported%)") and s:find("In your bags: Briarwood Reed %(likely boosted here%)"), s)
     SlashCmdList.WHATBIOME("where")
-    assert(chat[#chat]:find("The Undergrove: not known yet"))
+    assert(chat[#chat]:find("The Undergrove: Marsh and Swamp, Haunted, Cavernous or Underground %(reported"))
+    BAG[#BAG] = nil
+    -- 1.2.1: no nudge where the biome isn't known
+    BAG[#BAG + 1] = 12930
+    chat = {}
+    ZONE_NOW, SUB_NOW = "Deeprun Tram", ""
+    scripts[ev].OnEvent(ev, "ZONE_CHANGED")
+    assert(#chat == 0, "no nudge where the biome isn't known")
+    SlashCmdList.WHATBIOME("where")
+    assert(chat[#chat]:find("Deeprun Tram: not known yet"))
     BAG[#BAG] = nil
     -- 1.1.1: Rusthowl's Worn Collar counts in Mount Hyjal (a zone item), not elsewhere
     BAG[#BAG + 1] = 281598; NAMES[281598] = "Rusthowl's Worn Collar"
@@ -3315,13 +3345,12 @@ if addonName == "WhatBiome" then
     print("  a \"Southern Peaks\" in Winterspring:", s)
     assert(not s:find("reported"))
     -- somewhere unknown: says so, with the area; test still shows a sample
-    ZONE_NOW, SUB_NOW = "Hyjal Summit", "Hyjal Caverns"
+    ZONE_NOW, SUB_NOW = "Deeprun Tram", ""
     t:Update()
-    print("  Hyjal Caverns:", plain())
-    assert(plain() == "Biome: not known yet (Hyjal Caverns)")
-    SUB_NOW = ""
+    print("  Deeprun Tram:", plain())
+    assert(plain() == "Biome: not known yet (Deeprun Tram)")
     SlashCmdList.WHATBIOME("test")
-    print("  test at Hyjal Summit:", (plain():gsub("\n", " / ")))
+    print("  test at Deeprun Tram:", (plain():gsub("\n", " / ")))
     assert(plain():find("Biome: Forest, Mountain") and plain():find("Rune of the Guard Captain"))
     SlashCmdList.WHATBIOME("test")
     SlashCmdList.WHATBIOME("where")
