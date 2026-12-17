@@ -84,7 +84,7 @@ local defaults = {
     runeCount = true,     -- rune counts at the bottom right of the window
     runeLow = 5,          -- warn when Runes of Portals fall below this
     kickAfterPort = false,
-    markSelf = false,     -- a raid marker over your head once a customer is in your group
+    markSelf = true,      -- a raid marker over your head once a customer is in your group
     markIcon = 1,         -- which one: 1 Star .. 8 Skull
     tradeButton = true,   -- a Trade button on water requests (Trade.lua)
     tradeWater = 2,       -- stacks of conjured water to put in the trade
@@ -1692,7 +1692,7 @@ function ns.BuildOptions()
         updateNotice = true,
         changes = {
             { "2.6.0", "Whisper on auto-invite: tick \"Whisper them your reply when they're invited automatically\" under When someone asks, and people auto-invite brings in from Trade or General get your reply, so they know who the invite is from (thanks for the idea on CurseForge)",
-                       "Marker over your head: tick \"Put a marker over your head once a customer joins your group\" under Runes and your group and pick one (Star to start with), so customers can spot you in a crowd (thanks for the idea on CurseForge)" },
+                       "Marker over your head: once someone you invited joins your group, a Star goes over your head so they can spot you in a crowd. Pick another marker or turn it off under Runes and your group (thanks for the idea on CurseForge)" },
             { "2.5.0", "Auto-invite limit: \"At most this many customers at a time\" under When someone asks. Set it to 1 and auto-invite brings in one customer, then waits until they've left the group before inviting the next (thanks for the idea on CurseForge). Any = no limit, as before" },
             { "2.4.0", "Minimap icon: click to show or hide the request window, right-click for settings, drag it around the minimap. Hidden, requests still alert you and the icon shows how many are waiting (thanks for the idea on CurseForge)",
                        "Clicking Mage Services on the minimap's addon button shows or hides the window too (right-click for settings), and so do /ms show, /ms hide and a key binding",

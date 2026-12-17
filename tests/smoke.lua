@@ -4261,6 +4261,7 @@ if addonName == "MageServices" then
 
     -- 2.6.0: a marker over your head once a customer joins
     local oldGroup, oldSet, oldGet, oldRaid = IsInGroup, SetRaidTarget, GetRaidTargetIndex, IsInRaid
+    assert(ns.defaults.markSelf == true, "the marker is on by default")
     local mark, sets = nil, 0
     SetRaidTarget = function(u, i) assert(u == "player"); sets = sets + 1; if mark == i then mark = nil else mark = i end end
     GetRaidTargetIndex = function(u) return u == "player" and mark or nil end

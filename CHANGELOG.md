@@ -4,7 +4,7 @@
 
 Mage Services 2.6.0 (two suggestions on CurseForge)
 - Whisper on auto-invite: tick "Whisper them your reply when they're invited automatically", under When someone asks on the settings page. When auto-invite brings someone in, they get your reply (the same one the Whisper button uses, "Hi Lil, I can port you to Undercity. Sending you an invite now."), so people who asked in Trade or General know who the invite is from. It works for the invite when a place opens up under the customer limit too. Someone who whispered you and just got an automatic reply isn't sent it twice. Off by default.
-- Marker over your head: tick "Put a marker over your head once a customer joins your group", under Runes and your group, and pick a marker (Star to start with). When someone you invited from Mage Services joins your group, the marker goes on you so they can spot you in a crowd. Once per group: take it off and it stays off until the group breaks up. A marker you're already wearing is left alone. In a raid you need to be leader or assistant. Off by default.
+- Marker over your head, on by default: once someone you invited from Mage Services joins your group, a raid marker (Star to start with) goes on you so they can spot you in a crowd. Pick another marker, or turn it off, with "Put a marker over your head once a customer joins your group" under Runes and your group. Once per group: take it off and it stays off until the group breaks up. A marker you're already wearing is left alone. In a raid you need to be leader or assistant.
 
 ## 2026-12-14
 
