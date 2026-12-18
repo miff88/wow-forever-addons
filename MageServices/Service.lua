@@ -169,6 +169,67 @@ function ns.UpdateCastButton(visible)
 end
 
 ---------------------------------------------------------------------------
+-- Marker button: puts your chosen raid marker over your head
+---------------------------------------------------------------------------
+-- The game only lets a marker be set from a click on a secure button (an addon calling
+-- SetRaidTarget itself is blocked: ADDON_ACTION_FORBIDDEN), so once a customer joins, this
+-- small button appears under the portal button. Left-click puts the marker on, right-click
+-- hides it for this group. MarkSelfCheck (MageServices.lua) decides when it shows.
+-- Secure buttons can't be shown, hidden or changed in combat; the check runs every second,
+-- so it catches up once combat ends.
+local mark = CreateFrame("Button", "MageServicesMarkButton", UIParent, "SecureActionButtonTemplate")
+mark:SetSize(24, 24)
+mark:SetFrameStrata("MEDIUM")
+mark:SetPoint("TOP", cast, "BOTTOM", 0, -4)
+mark:RegisterForClicks("AnyUp") -- once per click: the key binding and the mouse alike
+mark:SetAttribute("type1", "raidtarget") -- left button only: right-click does nothing secure
+mark:SetAttribute("action", "set")
+mark:SetAttribute("unit", "player")
+mark:SetAttribute("raidtarget", 1)
+mark:Hide()
+
+mark.icon = mark:CreateTexture(nil, "ARTWORK")
+mark.icon:SetAllPoints()
+mark.icon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+
+mark.hl = mark:CreateTexture(nil, "HIGHLIGHT")
+mark.hl:SetAllPoints()
+mark.hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+mark.hl:SetBlendMode("ADD")
+
+mark:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Put the " .. (self.markName or "marker") .. " over your head", 0.41, 0.8, 0.94)
+    if self.customer then GameTooltip:AddLine("So " .. self.customer .. " can spot you in a crowd.", 1, 1, 1, true) end
+    GameTooltip:AddLine("Right-click to hide this until the group breaks up.", 0.7, 0.7, 0.7, true)
+    GameTooltip:Show()
+end)
+mark:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+-- after the click: the marker is on (or you said no), so it's done for this group
+mark:SetScript("PostClick", function(self)
+    if ns.MarkDone then ns.MarkDone() end
+    GameTooltip:Hide()
+    if not InCombatLockdown() then self:Hide() end
+end)
+
+-- icon: 1 Star .. 8 Skull, or nil to hide. Returns false if combat stopped the change.
+function ns.ShowMarkButton(icon, markName, customer)
+    mark.markName, mark.customer = markName, customer
+    if InCombatLockdown() then return false end
+    if not icon then
+        mark:Hide()
+        return true
+    end
+    if mark:GetAttribute("raidtarget") ~= icon then
+        mark:SetAttribute("raidtarget", icon)
+        mark.icon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_" .. icon)
+    end
+    mark:Show()
+    return true
+end
+
+---------------------------------------------------------------------------
 -- Payment receipts
 ---------------------------------------------------------------------------
 local trade      -- { key, sender, first, money, items = {}, done }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18
+
+Mage Services 2.6.2 (bug report on CurseForge)
+- Fixes the ADDON_ACTION_FORBIDDEN error from the marker over your head. The game doesn't let an addon put a raid marker on you by itself, so 2.6.0's marker never went on and showed that error instead. Now, once someone you invited joins, a small marker button (your chosen marker, Star to start with) appears under the portal button: click it to put the marker on. You can bind a key to it too ("Put your marker over your head" under Mage Services in Key Bindings). Right-click hides it until the group breaks up. Still once per group, still left alone if you already wear a marker, and "Offer a marker over your head once a customer joins your group" under Runes and your group turns it off.
+
 ## 2026-12-17
 
 Mage Services 2.6.1 (bug report on CurseForge)

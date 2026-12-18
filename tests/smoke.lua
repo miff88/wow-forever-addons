@@ -4323,51 +4323,103 @@ if addonName == "MageServices" then
         wipe(ns.requests); wipe(ns.invited); wipe(ns.served); ns.db.autoInviteMax = 0
     end
 
-    -- 2.6.0: a marker over your head once a customer joins
-    local oldGroup, oldSet, oldGet, oldRaid = IsInGroup, SetRaidTarget, GetRaidTargetIndex, IsInRaid
+    -- 2.6.2: a marker over your head once a customer joins. The game forbids addons from
+    -- calling SetRaidTarget (ADDON_ACTION_FORBIDDEN in 2.6.0), so it's a secure button
+    -- (type raidtarget) the player clicks; the addon itself must never call it.
+    local oldGroup, oldSet, oldGet, oldRaid, oldLock = IsInGroup, SetRaidTarget, GetRaidTargetIndex, IsInRaid, InCombatLockdown
     assert(ns.defaults.markSelf == true, "the marker is on by default")
-    local mark, sets = nil, 0
-    SetRaidTarget = function(u, i) assert(u == "player"); sets = sets + 1; if mark == i then mark = nil else mark = i end end
+    local mark, secure = nil, false
+    SetRaidTarget = function(u, i)
+        assert(secure, "ADDON_ACTION_FORBIDDEN: the addon called SetRaidTarget itself")
+        assert(u == "player"); mark = i
+    end
     GetRaidTargetIndex = function(u) return u == "player" and mark or nil end
+    local btn = _G.MageServicesMarkButton
+    assert(btn, "the marker button exists")
+    assert(btn:GetAttribute("type1") == "raidtarget" and btn:GetAttribute("action") == "set"
+        and btn:GetAttribute("unit") == "player", "it's a secure raidtarget button for you")
+    assert(btn:GetAttribute("type") == nil and btn:GetAttribute("type2") == nil, "right-click does nothing secure")
+    -- a click the way the game does it: the secure action (left button only), then PostClick
+    local function click(button)
+        button = button or "LeftButton"
+        assert(btn:IsShown(), "clicked a hidden marker button")
+        if button == "LeftButton" then
+            secure = true; SetRaidTarget(btn:GetAttribute("unit"), btn:GetAttribute("raidtarget")); secure = false
+        end
+        btn:GetScript("PostClick")(btn, button)
+    end
+    local fighting = false
+    InCombatLockdown = function() return fighting end
     local grouped = false
     IsInGroup = function() return grouped end
     wipe(ns.requests); wipe(ns.invited); PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
     ns.db.markSelf = false
     ns.HandleChat("LF port to UC pls", "Pia Mark", "local")
     grouped = true; PARTY_UNITS.party1 = "Pia Mark"; fire("GROUP_ROSTER_UPDATE")
-    assert(mark == nil, "no marker unless it's turned on")
+    assert(not btn:IsShown(), "no marker button unless it's turned on")
     grouped = false; PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
     ns.db.markSelf = true; ns.db.markIcon = 1
     -- a friend joining doesn't count
     grouped = true; PARTY_UNITS.party1 = "Pal Friendly"; fire("GROUP_ROSTER_UPDATE")
-    assert(mark == nil, "a friend joining shouldn't set the marker")
+    assert(not btn:IsShown(), "a friend joining shouldn't offer the marker")
     PARTY_UNITS.party2 = "Pia Mark"; fire("GROUP_ROSTER_UPDATE")
-    print("  marker when the customer joined:", mark)
-    assert(mark == 1, "the star should go on when a customer joins")
+    print("  marker button when the customer joined:", btn:IsShown(), btn:GetAttribute("raidtarget"), btn.customer)
+    assert(btn:IsShown() and btn:GetAttribute("raidtarget") == 1, "the star button should show when a customer joins")
+    assert(btn.customer == "Pia Mark", "its tooltip names the customer")
+    assert(mark == nil, "nothing goes on until you click")
+    btn:GetScript("OnEnter")(btn)
+    click()
+    assert(mark == 1 and not btn:IsShown(), "click: the star goes on and the button goes away")
     fire("GROUP_ROSTER_UPDATE"); ns.MarkSelfCheck()
-    assert(mark == 1 and sets == 1, "set once, not toggled off again")
+    assert(not btn:IsShown(), "it isn't offered again in this group")
     -- taken off by hand: stays off for this group
     mark = nil; ns.HandleChat("LF port to UC pls", "Quin Mark", "local"); PARTY_UNITS.party3 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE")
-    assert(mark == nil, "a marker you took off stays off until the group breaks up")
+    assert(mark == nil and not btn:IsShown(), "a marker you took off stays off until the group breaks up")
     -- new group, already wearing another marker: left alone
     grouped = false; PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
     mark = 5; ns.db.markIcon = 8
     grouped = true; PARTY_UNITS.party1 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE")
-    assert(mark == 5, "a marker you already wear is left alone")
+    assert(mark == 5 and not btn:IsShown(), "a marker you already wear is left alone")
     -- new group, skull picked
     grouped = false; PARTY_UNITS = {}; mark = nil; fire("GROUP_ROSTER_UPDATE")
     grouped = true; PARTY_UNITS.party1 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE")
+    assert(btn:IsShown() and btn:GetAttribute("raidtarget") == 8, "the picked marker is offered")
+    click()
     print("  next group, Skull picked:", mark)
     assert(mark == 8, "the picked marker should be used")
+    -- new group, right-click: hidden for this group, nothing goes on
+    grouped = false; PARTY_UNITS = {}; mark = nil; fire("GROUP_ROSTER_UPDATE")
+    grouped = true; PARTY_UNITS.party1 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE")
+    click("RightButton")
+    assert(mark == nil and not btn:IsShown(), "right-click hides it and puts nothing on")
+    ns.MarkSelfCheck()
+    assert(not btn:IsShown(), "right-clicked: stays hidden until the group breaks up")
+    -- the group breaks up while the button is showing: it goes away
+    grouped = false; PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
+    grouped = true; PARTY_UNITS.party1 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE")
+    assert(btn:IsShown())
+    grouped = false; PARTY_UNITS = {}; fire("GROUP_ROSTER_UPDATE")
+    assert(not btn:IsShown(), "no group, no marker button")
+    -- in combat the secure button can't change: it catches up once combat ends
+    fighting = true
+    grouped = true; PARTY_UNITS.party1 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE")
+    assert(not btn:IsShown(), "not shown in combat")
+    fighting = false; ns.MarkSelfCheck()
+    assert(btn:IsShown(), "shown once combat ends")
+    ns.db.markIcon = 3; ns.MarkSelfCheck()
+    assert(btn:GetAttribute("raidtarget") == 3, "a new pick changes the button")
+    ns.db.markSelf = false; ns.MarkSelfCheck()
+    assert(not btn:IsShown(), "turning it off hides the button")
+    ns.db.markSelf, ns.db.markIcon = true, 1
     -- in a raid without lead or assist: nothing
     grouped = false; PARTY_UNITS = {}; mark = nil; fire("GROUP_ROSTER_UPDATE")
     IsInRaid = function() return true end
-    grouped = true; fire("GROUP_ROSTER_UPDATE"); ns.MarkSelfCheck()
-    assert(mark == nil, "no marker in a raid unless you lead or assist")
+    grouped = true; PARTY_UNITS.party1 = "Quin Mark"; fire("GROUP_ROSTER_UPDATE"); ns.MarkSelfCheck()
+    assert(not btn:IsShown(), "no marker button in a raid unless you lead or assist")
     IsInRaid = oldRaid
     assert(#ns.MarkerOptions() == 8)
     ns.db.markSelf, ns.db.markIcon = false, 1
-    IsInGroup, SetRaidTarget, GetRaidTargetIndex = oldGroup, oldSet, oldGet
+    IsInGroup, SetRaidTarget, GetRaidTargetIndex, InCombatLockdown = oldGroup, oldSet, oldGet, oldLock
     wipe(ns.requests); wipe(ns.invited)
     ns.db.autoInvite = false; ns.db.expire, ns.db.scope = oldExpire, oldScope
     GetTime, PARTY_UNITS = oldTime, oldUnits; fire("GROUP_ROSTER_UPDATE")

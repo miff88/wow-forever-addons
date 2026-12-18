@@ -17,6 +17,7 @@ local ADDON_NAME, ns = ...
 -- Key Bindings > AddOns > Mage Services
 BINDING_HEADER_MAGESERVICES = "Mage Services"
 _G["BINDING_NAME_CLICK MageServicesCastButton:LeftButton"] = "Cast the requested portal"
+_G["BINDING_NAME_CLICK MageServicesMarkButton:LeftButton"] = "Put your marker over your head"
 BINDING_NAME_MAGESERVICES_TOGGLEPAUSE = "Pause or resume the service"
 BINDING_NAME_MAGESERVICES_ADVERTISE = "Post your advert"
 BINDING_NAME_MAGESERVICES_TOGGLEWINDOW = "Show or hide the request window"
@@ -84,7 +85,7 @@ local defaults = {
     runeCount = true,     -- rune counts at the bottom right of the window
     runeLow = 5,          -- warn when Runes of Portals fall below this
     kickAfterPort = false,
-    markSelf = true,      -- a raid marker over your head once a customer is in your group
+    markSelf = true,      -- a button to put a raid marker over your head once a customer is in your group
     markIcon = 1,         -- which one: 1 Star .. 8 Skull
     tradeButton = true,   -- a Trade button on water requests (Trade.lua)
     tradeWater = 2,       -- stacks of conjured water to put in the trade
@@ -1398,23 +1399,41 @@ local function CanMark()
     return false
 end
 
+-- The marker button (Service.lua) clicked or right-clicked: done until the group breaks up.
+function ns.MarkDone() markedThisGroup = true end
+
+local function WearingMarker()
+    if not GetRaidTargetIndex then return false end
+    local ok, cur = pcall(GetRaidTargetIndex, "player")
+    return ok and cur ~= nil and (IsSecret(cur) or cur ~= 0)
+end
+
+-- Once someone you invited joins your group, shows the marker button under the portal
+-- button. The game won't let an addon set a marker by itself (2.6.0 tried and got
+-- ADDON_ACTION_FORBIDDEN), so it's one click. Runs on every roster change and every second.
 function ns.MarkSelfCheck()
-    if not db then return end
-    if not InAGroup() then markedThisGroup = false; return end
-    if markedThisGroup or not db.markSelf or testMode or not SetRaidTarget then return end
-    local now, customer = GetTime(), false
-    for key, t in pairs(ns.invited) do
-        if now - t < CUSTOMER_FOR and ns.InGroupWith(key) then customer = true; break end
-    end
-    if not customer or not CanMark() then return end
-    markedThisGroup = true
-    if GetRaidTargetIndex then
-        local ok, cur = pcall(GetRaidTargetIndex, "player")
-        if ok and cur ~= nil and (IsSecret(cur) or cur ~= 0) then return end
+    if not db or not ns.ShowMarkButton then return end
+    local show, customer
+    if not InAGroup() then
+        markedThisGroup = false
+    elseif not markedThisGroup and db.markSelf and not testMode then
+        local now = GetTime()
+        for key, t in pairs(ns.invited) do
+            if now - t < CUSTOMER_FOR and ns.InGroupWith(key) then customer = key; break end
+        end
+        if customer and CanMark() then
+            if WearingMarker() then
+                markedThisGroup = true -- a marker you already wear is left alone
+            else
+                show = true
+            end
+        end
     end
     local icon = math.floor(tonumber(db.markIcon) or 1)
     if icon < 1 or icon > 8 then icon = 1 end
-    pcall(SetRaidTarget, "player", icon)
+    local c = customer and ns.customers and ns.customers[customer]
+    local who = c and Clean(c.sender)
+    ns.ShowMarkButton(show and icon or nil, RAID_MARKERS[icon], who and Ambiguate(who, "short") or nil)
 end
 
 -- source: "say" (say/yell, so they're close), "local" (your zone's General or
@@ -1712,6 +1731,7 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.6.2", "Fixes the ADDON_ACTION_FORBIDDEN error from the marker over your head (thanks for the report on CurseForge). The game doesn't let addons put a marker on you by themselves, so once someone you invited joins, a marker button now appears under the portal button: click it, or bind a key to it, to put the marker on. Right-click hides it until the group breaks up" },
             { "2.6.1", "Auto-invite no longer invites customers again after they've had their port and left the group, or were removed after your portal (thanks for the report on CurseForge). Anyone who's been in your group in the last half hour is left alone; someone who missed or declined the invite can still be invited when they ask again" },
             { "2.6.0", "Whisper on auto-invite: tick \"Whisper them your reply when they're invited automatically\" under When someone asks, and people auto-invite brings in from Trade or General get your reply, so they know who the invite is from (thanks for the idea on CurseForge)",
                        "Marker over your head: once someone you invited joins your group, a Star goes over your head so they can spot you in a crowd. Pick another marker or turn it off under Runes and your group (thanks for the idea on CurseForge)" },
@@ -1848,10 +1868,10 @@ function ns.BuildOptions()
             { type = "check", key = "kickAfterPort", label = "After a portal, remove customers from the group once they've gone through" },
             { type = "info", height = 32, lines = function()
                 return "|cff999999Only people you invited from Mage Services or who asked you in chat, and only once they've vanished from beside you after your portal. You need to be the group leader.|r" end },
-            { type = "check", key = "markSelf", label = "Put a marker over your head once a customer joins your group" },
+            { type = "check", key = "markSelf", label = "Offer a marker over your head once a customer joins your group" },
             { type = "dropdown", key = "markIcon", label = "Marker", options = function() return ns.MarkerOptions() end },
             { type = "info", height = 32, lines = function()
-                return "|cff999999Once per group, when someone you invited from Mage Services joins, so they can spot you in a crowd. Take it off and it stays off until the group breaks up. In a raid you need to be leader or assistant.|r" end },
+                return "|cff999999When someone you invited from Mage Services joins, a marker button appears under the portal button: click it (or its key binding) to put the marker on so they can spot you in a crowd. The game only lets a marker go on with a click. Right-click to hide it until the group breaks up. In a raid you need to be leader or assistant.|r" end },
             { type = "header", label = "Advertise" },
             { type = "text", key = "adMsg", label = "Your advert", default = defaults.adMsg,
               preview = function(t) return ns.FillAd(t) end },
