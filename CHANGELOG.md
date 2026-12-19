@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-19
+
+What Biome 1.2.2
+- 15 more biome items count: they glow where they're boosted and their tooltip says whether the bonus is active here. Haunted: Loop of Lingering Echoes, Phantomspeaker Mask. The others are known so far only by their bonus (the game shows their names): Forest and Grassland (Grovewalker, Foreststalker, Guidance of Ursoc, Wisdom of Ursol), Snowy (Fang of the Forlorn, Froststrider, Bitter Cold, Snowrunners), Mountainous (Living Granite, Pauldrons of Shattered Summits, Talusguard), Marsh and Swamp (Sporebloom) and Wasteland (Fallen Grove Walker).
+- They come from the same test server data (client 1.60.2) as Hyjal Summit and The Barrow Deeps, as published by Forever Codex.
+
+Buff Notice 2.7.2
+- The same biome data: 15 more biome items glow where they're boosted and say so in their tooltip, among them Loop of Lingering Echoes and Phantomspeaker Mask (Haunted).
+
 ## 2026-12-18
 
 Mage Services 2.6.2 (bug report on CurseForge)

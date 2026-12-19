@@ -3340,6 +3340,14 @@ if addonName == "WhatBiome" then
     s = show("Winterspring")
     assert(not s:find("Rusthowl"), s)
     BAG[#BAG] = nil
+    -- 1.2.2: biome items from the 1.60.2 data count by ID (Loop of Lingering Echoes, Haunted)
+    BAG[#BAG + 1] = 278433; NAMES[278433] = "Loop of Lingering Echoes"
+    s = show("Duskwood")
+    print("  Duskwood:", (s:gsub("\n", " / ")))
+    assert(s:find("In your bags: Loop of Lingering Echoes"), s)
+    s = show("Elwynn Forest")
+    assert(not s:find("Loop of Lingering Echoes"), s)
+    BAG[#BAG] = nil
     -- an area of that name outside Hyjal Summit goes by its zone
     s = show("Winterspring", "Southern Peaks")
     print("  a \"Southern Peaks\" in Winterspring:", s)

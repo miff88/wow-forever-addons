@@ -1057,6 +1057,7 @@ function ns.BuildOptions()
         title = "Buff Notice",
         updateNotice = true,
         changes = {
+            { "2.7.2", "Biome gear: 15 more biome items now glow and say so in their tooltip where they're boosted, among them Loop of Lingering Echoes and Phantomspeaker Mask (Haunted). They come from the same test server data as Hyjal Summit and The Barrow Deeps" },
             { "2.7.1", "Biome: Hyjal Summit and The Barrow Deeps now show their biomes, and so do 12 areas inside them. They come from the test server's game data, so they're marked \"(reported)\" until the live game confirms them" },
             { "2.7.0", "Buff Notice now has priority over What Biome: with both installed, Buff Notice keeps the biome line, the glow and the tooltip line, and What Biome (1.2.0 or newer) switches itself off",
                        "Settings: the glow and tooltip options have their own Biome gear section, under Biome" },

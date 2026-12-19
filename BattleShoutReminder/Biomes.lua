@@ -27,9 +27,13 @@
 -- Left out for now: the 1.60.2 data has no Stronghold or City biome at all (Everlook, Gadgetzan,
 -- Dalaran and Blackfathom Deeps would have none). Every guide still has it, and so does this table,
 -- until the live game drops it.
+-- Biome items from the same 1.60.2 data (IDs 278211 and up, in BIOME_ITEMS): Forever Codex names
+-- them only by their effect, so the comments use that; the game gives the item's own name.
+-- Item 279851 (+3% movement speed in Stranglethorn Vale and Riverglades) waits for its name,
+-- since ZONE_ITEMS goes by name.
 -- Not known yet: any Volcanic area.
 --
--- Last checked: 2026-12-17 (newest live client build: 1.60.1.71427, 14 Dec)
+-- Last checked: 2026-12-19 (newest live client build: 1.60.1.71542, 18 Dec)
 
 local _, ns = ...
 ns = ns or {}
@@ -212,24 +216,39 @@ ns.BIOME_ITEMS = {
     [270226] = { F },  -- Golden Banana
     [277910] = { F },  -- Mysticbloom Seed
     [18470] = { F },   -- Royal Seal of Eldre'Thalas
+    [278211] = { F },  -- Grovewalker (1.60.2 data)
+    [278480] = { F },  -- Foreststalker (1.60.2 data)
+    [279891] = { F },  -- Guidance of Ursoc (1.60.2 data; Forever Codex says 2 items, shows this ID)
+    [279892] = { F },  -- Wisdom of Ursol (1.60.2 data)
     -- Snowy
     [249469] = { S },  -- Frozen Heart of the Mountain
     [274760] = { S },  -- Everlook Delivery Bot
+    [278223] = { S },  -- Fang of the Forlorn (1.60.2 data)
+    [278316] = { S },  -- Froststrider (1.60.2 data)
+    [278611] = { S },  -- Bitter Cold (1.60.2 data)
+    [278656] = { S },  -- Snowrunners (1.60.2 data)
     -- Desert
     [286556] = { D },  -- Winds of Tanaris
     [277844] = { D },  -- Mirage Mirror
     [274648] = { D },  -- The Desert Rose
     -- Mountainous
     [11819] = { MT },  -- Second Wind
+    [278268] = { MT }, -- Living Granite (1.60.2 data)
+    [278915] = { MT }, -- Pauldrons of Shattered Summits (1.60.2 data)
+    [278920] = { MT }, -- Talusguard (1.60.2 data)
     -- Marsh and Swamp
     [12930] = { M },   -- Briarwood Reed
+    [278250] = { M },  -- Sporebloom (1.60.2 data)
     -- Wasteland and Haunted
     [11302] = { W, H },   -- Uther's Strength
     [271214] = { W, H }, [286978] = { W, H }, [271207] = { W, H }, [286979] = { W, H }, [286980] = { W, H },  -- Rotmender's
     [20512] = { W, H },   -- Sanctified Orb
     [277950] = { W },     -- Wastewanderer Rations
+    [278253] = { W },     -- Fallen Grove Walker (1.60.2 data)
     -- Haunted
     [18472] = { H },   -- Royal Seal of Eldre'Thalas
+    [278433] = { H },  -- Loop of Lingering Echoes (1.60.2 data)
+    [278450] = { H },  -- Phantomspeaker Mask (1.60.2 data)
     -- Volcanic
     [249470] = { V },  -- Molten Heart of the Mountain
     -- Cavernous or Underground

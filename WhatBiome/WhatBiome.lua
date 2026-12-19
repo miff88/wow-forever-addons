@@ -170,6 +170,7 @@ local function BuildOptions()
         title = "What Biome",
         updateNotice = true,
         changes = {
+            { "1.2.2", "15 more biome items now glow and say so in their tooltip where they're boosted, among them Loop of Lingering Echoes and Phantomspeaker Mask (Haunted), plus Forest, Snowy, Mountainous, Marsh and Wasteland items. They come from the same test server data as Hyjal Summit and The Barrow Deeps" },
             { "1.2.1", "Hyjal Summit and The Barrow Deeps now show their biomes, and so do 12 areas inside them (Verdant Labyrinth Haunted, The Undergrove Marsh, Haunted and Cavernous, Lucent Grotto Snowy and Cavernous...)",
                        "They come from the test server's game data, so they're marked \"(reported)\" and items there show as likely boosted until the live game confirms them. The Rootspire now goes by Hyjal Summit's Forest and Mountainous" },
             { "1.2.0", "With Buff Notice installed too, What Biome switches itself off and says so in chat and on its settings page: Buff Notice has priority for the biome line, the glow and the tooltip line",
