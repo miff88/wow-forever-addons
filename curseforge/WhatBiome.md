@@ -11,7 +11,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 - **Your boosted items** underneath: green if it's equipped, orange if it's still in your bags.
 - **A glow on boosted items** in your bags, bank and character window, a pulsing green edge that follows you from zone to zone, so you can see what to swap in.
 - **A tooltip line** on every biome item: whether its bonus is active here, or where it would be. Works with bag addons too.
-- **A nudge in chat** when you arrive somewhere that boosts an item in your bags, once per place.
+- **A nudge in chat** when you arrive somewhere that boosts an item in your bags, once per place. Quiet while you're on a flight path: it tells you where you land instead.
 - **Hover the text** for every biome item you carry and where each one counts.
 - **Zone items count too**: Staff of Westfall, Swamp Roamer's Band, Agamaggan's Clutch and the rest light up in the places they name.
 - **Towns count on their own**: Everlook, Gadgetzan and Booty Bay have their own biomes, different from the zone around them.

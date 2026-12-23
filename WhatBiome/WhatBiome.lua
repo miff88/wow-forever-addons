@@ -14,6 +14,7 @@ local defaults = {
     updateNotice = true,  -- "a newer version is out" chat notice (VersionCheck.lua)
     items = true,         -- under the biome: your biome items that are boosted here
     nudge = true,         -- say in chat when an item in your bags is boosted where you've arrived
+    quietTaxi = true,     -- ...but not while on a flight path (it says so where you land instead)
 }
 
 local db
@@ -74,9 +75,13 @@ local function ItemLines(biomes)
     return lines
 end
 
+local function OnFlightPath() return UnitOnTaxi and UnitOnTaxi("player") and true or false end
+
 -- arriving somewhere: say once if an item in your bags is boosted here
+-- (not while flying over places on a flight path, unless asked: it says so where you land)
 local function Nudge()
     if not db or not db.nudge or not Active() then return end
+    if db.quietTaxi and OnFlightPath() then return end
     local biomes = ns.BiomesHere()
     local zone, sub = Here()
     local place = zone .. "/" .. sub
@@ -144,6 +149,7 @@ local function BuildOptions()
         add({ type = "check", key = "items", label = "Under it, your biome items that are boosted here (green if equipped, orange if in your bags)" })
         for _, c in ipairs(ns.BiomeTextControls(text, "items")) do add(c) end
         add({ type = "check", key = "nudge", label = "Tell me in chat when an item in my bags is boosted where I've arrived" })
+        add({ type = "check", key = "quietTaxi", label = "Not while I'm on a flight path (it tells you where you land instead)" })
         note(58, "Hover the text for the full list of your biome items and where each one is boosted. "
             .. "Zone items (Staff of Westfall, Swamp Roamer's Band...) count in the places they name. "
             .. "The glow works on the game's own bags, bank and character window; with a bag addon, the tooltip line still shows.")
@@ -170,6 +176,7 @@ local function BuildOptions()
         title = "What Biome",
         updateNotice = true,
         changes = {
+            { "1.3.0", "No more chat notes about boosted items while you're on a flight path: it tells you where you land instead. Untick \"Not while I'm on a flight path\" under What it shows to hear about every place you fly over" },
             { "1.2.2", "15 more biome items now glow and say so in their tooltip where they're boosted, among them Loop of Lingering Echoes and Phantomspeaker Mask (Haunted), plus Forest, Snowy, Mountainous, Marsh and Wasteland items. They come from the same test server data as Hyjal Summit and The Barrow Deeps" },
             { "1.2.1", "Hyjal Summit and The Barrow Deeps now show their biomes, and so do 12 areas inside them (Verdant Labyrinth Haunted, The Undergrove Marsh, Haunted and Cavernous, Lucent Grotto Snowy and Cavernous...)",
                        "They come from the test server's game data, so they're marked \"(reported)\" and items there show as likely boosted until the live game confirms them. The Rootspire now goes by Hyjal Summit's Forest and Mountainous" },
@@ -284,7 +291,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "PLAYER_LOGIN" then
         BuildOptions()
         if not Active() then Print(OFF_MSG) end
-        for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }) do
+        -- PLAYER_CONTROL_GAINED: landing at the end of a flight path
+        for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_CONTROL_GAINED" }) do
             pcall(ev.RegisterEvent, ev, e)
         end
         text:Update()

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23
+
+What Biome 1.3.0 (suggestion on CurseForge)
+- No more chat notes about boosted items while you're on a flight path. Flying over places used to bring a note for each one with an item in your bags boosted there; now it waits and tells you about the place where you land. To hear about every place you fly over, untick "Not while I'm on a flight path" under What it shows on the settings page (`/whatbiome`).
+
 ## 2026-12-19
 
 What Biome 1.2.2

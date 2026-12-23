@@ -3279,6 +3279,31 @@ if addonName == "WhatBiome" then
     scripts[ev].OnEvent(ev, "ZONE_CHANGED_NEW_AREA")
     assert(#chat == 1, "nudge off")
     db.nudge = true
+    -- 1.3.0 (suggestion on CurseForge): no nudge while flying over places on a flight path;
+    -- it says so where you land instead (PLAYER_CONTROL_GAINED)
+    local oldTaxi, onTaxi = UnitOnTaxi, true
+    UnitOnTaxi = function(u) return u == "player" and onTaxi end
+    chat = {}
+    ZONE_NOW, SUB_NOW = "Dun Morogh", ""      -- flying over: Mountainous, Second Wind in the bags
+    scripts[ev].OnEvent(ev, "ZONE_CHANGED_NEW_AREA")
+    assert(#chat == 0, "no nudge while on a flight path")
+    ZONE_NOW = "Elwynn Forest"                -- still flying: Forest, Staff of Westfall in the bags
+    scripts[ev].OnEvent(ev, "ZONE_CHANGED_NEW_AREA")
+    assert(#chat == 0, "no nudge while on a flight path")
+    onTaxi = false                            -- landed in Elwynn Forest
+    assert(ev._events.PLAYER_CONTROL_GAINED, "listens for landing")
+    scripts[ev].OnEvent(ev, "PLAYER_CONTROL_GAINED")
+    print("  landed after a flight:", table.concat(chat, " | "))
+    assert(#chat == 1 and chat[1]:find("Staff of Westfall is boosted here %(Elwynn Forest%)"), "nudge where you land")
+    -- unticked: a nudge for each place you fly over, as before
+    db.quietTaxi = false
+    onTaxi = true
+    chat = {}
+    ZONE_NOW = "Dun Morogh"
+    scripts[ev].OnEvent(ev, "ZONE_CHANGED_NEW_AREA")
+    assert(#chat == 1 and chat[1]:find("Second Wind is boosted here %(Dun Morogh%)"), "nudge on a flight path when asked")
+    db.quietTaxi = true
+    UnitOnTaxi, onTaxi = oldTaxi, false
     -- the tooltip lists every biome item and where it counts
     local lines = {}
     local tt = setmetatable({}, { __index = function() return function() end end })
