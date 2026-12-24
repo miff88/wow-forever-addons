@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24
+
+Mage Services 2.7.0 (suggestion and bug report on CurseForge)
+- Post your advert in any channel. "Post it in" under Advertise on the settings page now lists every channel you're in by number (/5, /6, /7 and so on) as well as Trade, General, say and yell, and `/ms adchannel 6` (or a channel name) picks one too. The choice is kept by channel name, so it still works if the number changes.
+- Portals you haven't learned yet count as "can't help" again, so auto-invite leaves those people alone and the portal button doesn't offer them. A level 40 mage was getting people who wanted Thunder Bluff, because once you know one portal the game lists all of them in the Portals flyout, learned or not. Mage Services now checks the flyout's own entry for each portal.
+
 ## 2026-12-23
 
 What Biome 1.3.0 (suggestion on CurseForge)

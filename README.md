@@ -231,7 +231,7 @@ Spots people asking for portals or water in chat and lists them in a small windo
 
 **Group trips.** When two or more people want the same city, their rows get an **All** button (e.g. "All 3") that invites everyone going there at once, so one portal serves them all. Optionally (off by default), once your portal is up, customers who were standing with you are removed from the group as they go through, so there's room for the next lot. It only removes people you invited from Mage Services or who asked you in chat, and only while you lead the group. Once someone you invited from Mage Services joins, a small marker button (Star unless you pick another) appears under the portal button: one click, or its key binding, puts the marker over your head so customers can spot you in a crowd. It's offered once per group (right-click hides it) and can be turned off. The game only lets a marker go on with a click, so it can't be automatic.
 
-**Advertise.** The **Advertise** button on the window (or `/ms ad`, or a key binding) posts your own advert in Trade, General, say or yell: by default "Mage in Orgrimmar selling portals to UC and TB, plus food and water. Whisper me!", listing the portals this character actually has. It goes out at most once every 3 minutes (adjustable), and the button counts down until the next one. The game only lets addons post in channels from a click or key press, so it never posts by itself. The text is edited on the settings page, and an optional slim bar keeps the button on screen when there are no requests.
+**Advertise.** The **Advertise** button on the window (or `/ms ad`, or a key binding) posts your own advert in Trade, General, say, yell or any other channel you're in (picked by number on the settings page, or `/ms adchannel 6`): by default "Mage in Orgrimmar selling portals to UC and TB, plus food and water. Whisper me!", listing the portals this character actually has. It goes out at most once every 3 minutes (adjustable), and the button counts down until the next one. The game only lets addons post in channels from a click or key press, so it never posts by itself. The text is edited on the settings page, and an optional slim bar keeps the button on screen when there are no requests.
 
 **Runes.** The bottom right of the window shows how many Runes of Teleportation and Runes of Portals you carry, and you get a chat warning when Runes of Portals drop below 5 (adjustable). The warning starts once it has seen a portal use a rune.
 
@@ -261,6 +261,7 @@ Forever hides chat text from addons inside dungeons, raids, M+ and PvP, so it on
 - `/ms portmsg <text>`, `/ms watermsg <text>`, `/ms custommsg <text>`, `/ms cantmsg <text>` change the replies
 - `/ms autoreply` turns automatic replies to whispers on or off
 - `/ms ad` post your advert
+- `/ms adchannel <number or name>` where your advert goes, e.g. `/ms adchannel 6` or `/ms adchannel trade`
 - `/ms ignore <name>` (or with them targeted) never list or reply to that player; `/ms ignored`, `/ms unignore <name or n>`
 - `/ms show`, `/ms hide` show or hide the request window; `/ms icon` turns the minimap icon on or off
 - `/ms test` add sample requests

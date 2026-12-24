@@ -93,7 +93,7 @@ local defaults = {
     tradeTheirs = true,   -- also fill the trade when a water customer opens one with you-- remove customers from the group once they've gone through your portal
     -- your own advert (the Advertise button, /ms ad or a key binding)
     adMsg     = "Mage in {zone} selling {services}. Whisper me!",
-    adChannel = "trade",  -- trade, general, say or yell
+    adChannel = "trade",  -- trade, general, say, yell, or "channel:<name>" for any channel you're in
     adGap     = 3,        -- minutes between adverts
     idleBar   = false,    -- keep a slim bar (with Advertise) when there are no requests
 }
@@ -285,6 +285,41 @@ local knownCache = {}
 
 local function Truthy(ok, v) return ok and v ~= nil and v ~= false and not IsSecret(v) end
 
+-- The spellbook finds a portal inside the Portals flyout once you know any portal, even
+-- one you haven't learned yet (a level 40 mage "had" Portal: Thunder Bluff), so when the
+-- slot it gives is a flyout, the flyout's own entry says whether you know it.
+-- true/false, or nil when the slot isn't a flyout or the game can't say.
+local function FlyoutKnows(slot, bank, id, name)
+    if type(slot) ~= "number" or not (GetFlyoutInfo and GetFlyoutSlotInfo) then return nil end
+    local flyoutID
+    if C_SpellBook and C_SpellBook.GetSpellBookItemInfo then
+        local ok, item = pcall(C_SpellBook.GetSpellBookItemInfo, slot, bank)
+        local flyout = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Flyout
+        if ok and type(item) == "table" and flyout ~= nil and item.itemType == flyout then flyoutID = item.actionID end
+    elseif GetSpellBookItemInfo then
+        local ok, kind, actionID = pcall(GetSpellBookItemInfo, slot, BOOKTYPE_SPELL or "spell")
+        if ok and kind == "FLYOUT" then flyoutID = actionID end
+    end
+    if type(flyoutID) ~= "number" or IsSecret(flyoutID) then return nil end
+    local ok, _, _, numSlots = pcall(GetFlyoutInfo, flyoutID)
+    if not ok or type(numSlots) ~= "number" or IsSecret(numSlots) then return nil end
+    for i = 1, numSlots do
+        local ok2, spellID, overrideID, isKnown, spellName = pcall(GetFlyoutSlotInfo, flyoutID, i)
+        if ok2 and not IsSecret(spellID) and not IsSecret(spellName)
+            and ((id and (spellID == id or overrideID == id)) or spellName == name) then
+            if isKnown == nil or IsSecret(isKnown) then return nil end
+            return isKnown and true or false
+        end
+    end
+    return nil
+end
+
+local function InSpellBook(what, id, name)
+    local ok, slot, bank = pcall(C_SpellBook.FindSpellBookSlotForSpell, what, false, true, false, false)
+    if not Truthy(ok, slot) then return false end
+    return FlyoutKnows(slot, bank, id, name) ~= false
+end
+
 -- true = known, false = not known, nil = the game gave no way to tell
 local function KnowsSpell(name)
     if knownCache[name] ~= nil then return knownCache[name] end
@@ -295,10 +330,10 @@ local function KnowsSpell(name)
         if Truthy(pcall(IsPlayerSpell, id)) then known = true end
     end
     if not known and C_SpellBook and C_SpellBook.FindSpellBookSlotForSpell then
-        -- portals sit in a flyout on this client, so include flyouts
+        -- portals sit in a flyout on this client, so include flyouts (and check the flyout's entry)
         asked = true
-        if Truthy(pcall(C_SpellBook.FindSpellBookSlotForSpell, name, false, true, false, false)) then known = true end
-        if not known and id and Truthy(pcall(C_SpellBook.FindSpellBookSlotForSpell, id, false, true, false, false)) then known = true end
+        if InSpellBook(name, id, name) then known = true end
+        if not known and id and InSpellBook(id, id, name) then known = true end
     end
     if not asked then return nil end
     knownCache[name] = known
@@ -490,13 +525,99 @@ function ns.FillAd(template)
     return ((template or ""):gsub("{(%a+)}", function(k) return values[k] end))
 end
 
-local function FindChannel(prefix)
-    if not GetChannelList then return nil end
+-- the chat channels you're in: { { id = 5, name = "LookingForGroup" }, ... }
+local function JoinedChannels()
+    local out = {}
+    if not GetChannelList then return out end
     local list = { GetChannelList() }
     for i = 1, #list, 3 do
         local id, name = list[i], list[i + 1]
-        if type(name) == "string" and not IsSecret(name) and name:lower():find("^" .. prefix) then return id end
+        if type(id) == "number" and type(name) == "string" and not IsSecret(id) and not IsSecret(name) and name ~= "" then
+            out[#out + 1] = { id = id, name = name }
+        end
     end
+    return out
+end
+
+local function FindChannel(prefix)
+    for _, c in ipairs(JoinedChannels()) do
+        if c.name:lower():find("^" .. prefix) then return c.id end
+    end
+end
+
+-- a channel picked by name ("channel:LookingForGroup"): its number now, which can change
+local function FindNamedChannel(name)
+    local want = name:lower()
+    for _, c in ipairs(JoinedChannels()) do
+        if c.name:lower() == want then return c.id end
+    end
+    for _, c in ipairs(JoinedChannels()) do
+        if c.name:lower():find(want, 1, true) == 1 then return c.id end
+    end
+end
+
+-- "Trade", "/6 LookingForGroup", "Say"
+function ns.AdChannelLabel(value)
+    value = value or db.adChannel or "trade"
+    if AD_CHANNELS[value] then return AD_CHANNELS[value] end
+    local name = type(value) == "string" and value:match("^channel:(.+)$")
+    if not name then return tostring(value) end
+    local id = FindNamedChannel(name)
+    return id and ("/" .. id .. " " .. name) or (name .. " (not joined here)")
+end
+
+-- the settings page's "Post it in" list: Trade, General, Say, Yell, then every other
+-- channel you're in by number, so any of them can be picked
+function ns.AdChannelOptions()
+    local out = {
+        { value = "trade", label = "Trade" }, { value = "general", label = "General" },
+        { value = "say", label = "Say" }, { value = "yell", label = "Yell" },
+    }
+    local seen = {}
+    local trade, general = FindChannel("trade"), FindChannel("general") -- already above as Trade and General
+    for _, c in ipairs(JoinedChannels()) do
+        local value = "channel:" .. c.name
+        if not seen[value] and c.id ~= trade and c.id ~= general then
+            seen[value] = true
+            out[#out + 1] = { value = value, label = "/" .. c.id .. " " .. c.name }
+        end
+    end
+    local cur = db and db.adChannel
+    if type(cur) == "string" and cur:find("^channel:") and not seen[cur] then
+        out[#out + 1] = { value = cur, label = ns.AdChannelLabel(cur) }
+    end
+    return out
+end
+
+-- /ms adchannel 6, /ms adchannel trade, /ms adchannel LookingForGroup
+function ns.SetAdChannel(arg)
+    arg = (arg or ""):match("^%s*(.-)%s*$")
+    local lower = arg:lower()
+    if lower == "" then
+        Print("adverts go in " .. ns.AdChannelLabel() .. ". /ms adchannel <number or name> to change, e.g. /ms adchannel 6 or /ms adchannel trade.")
+        return
+    end
+    if AD_CHANNELS[lower] then
+        db.adChannel = lower
+    else
+        local num = tonumber(arg)
+        local pick
+        for _, c in ipairs(JoinedChannels()) do
+            if (num and c.id == num) or (not num and c.name:lower() == lower) then pick = c break end
+        end
+        if not pick and not num then
+            for _, c in ipairs(JoinedChannels()) do
+                if c.name:lower():find(lower, 1, true) == 1 then pick = c break end
+            end
+        end
+        if not pick then
+            Print(("you're not in a channel %s here. Type /ms adchannel to see where adverts go now."):format(num and ("/" .. num) or ("called " .. arg)))
+            return
+        end
+        db.adChannel = "channel:" .. pick.name
+    end
+    Print("adverts go in " .. ns.AdChannelLabel() .. ".")
+    if ns.Refresh then ns.Refresh() end
 end
 
 -- seconds until the next advert is allowed (0 = now)
@@ -524,9 +645,11 @@ function ns.Advertise()
     if ch == "say" or ch == "yell" then
         ok = ns.SendChat(text, ch:upper())
     else
-        local id = FindChannel(ch)
+        local named = type(ch) == "string" and ch:match("^channel:(.+)$")
+        local id
+        if named then id = FindNamedChannel(named) else id = FindChannel(ch) end
         if not id then
-            Print(("you're not in %s chat here. Try it in a city, or pick another channel on the settings page."):format(AD_CHANNELS[ch] or ch))
+            Print(("you're not in %s chat here. Try it in a city, or pick another channel on the settings page."):format(named or AD_CHANNELS[ch] or ch))
             return
         end
         ok = ns.SendChat(text, "CHANNEL", id)
@@ -754,7 +877,7 @@ win.ad:SetScript("OnClick", function() MageServices_Advertise() end)
 win.ad:HookScript("OnEnter", function(self)
     if not db then return end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:AddLine("Post your advert in " .. (({ trade = "Trade", general = "General", say = "Say", yell = "Yell" })[db.adChannel] or db.adChannel))
+    GameTooltip:AddLine("Post your advert in " .. ns.AdChannelLabel())
     GameTooltip:AddLine(ns.FillAd(db.adMsg), 1, 1, 1, true)
     local wait = ns.AdWait()
     if wait > 0 then GameTooltip:AddLine(("Again in %d:%02d"):format(math.floor(wait / 60), math.ceil(wait) % 60), 0.7, 0.7, 0.7) end
@@ -1731,6 +1854,8 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.7.0", "Post your advert in any channel: \"Post it in\" on the settings page now lists every channel you're in by number (/5, /6, /7...) as well as Trade, General, say and yell, and /ms adchannel 6 picks one too (thanks for the idea on CurseForge)",
+                       "Portals you haven't learned yet count as \"can't help\" again, so auto-invite leaves those people alone. A level 40 mage was being sent people who wanted Thunder Bluff, because the game lists every portal in the Portals flyout once you know one (thanks for the report on CurseForge)" },
             { "2.6.2", "Fixes the ADDON_ACTION_FORBIDDEN error from the marker over your head (thanks for the report on CurseForge). The game doesn't let addons put a marker on you by themselves, so once someone you invited joins, a marker button now appears under the portal button: click it, or bind a key to it, to put the marker on. Right-click hides it until the group breaks up" },
             { "2.6.1", "Auto-invite no longer invites customers again after they've had their port and left the group, or were removed after your portal (thanks for the report on CurseForge). Anyone who's been in your group in the last half hour is left alone; someone who missed or declined the invite can still be invited when they ask again" },
             { "2.6.0", "Whisper on auto-invite: tick \"Whisper them your reply when they're invited automatically\" under When someone asks, and people auto-invite brings in from Trade or General get your reply, so they know who the invite is from (thanks for the idea on CurseForge)",
@@ -1877,10 +2002,9 @@ function ns.BuildOptions()
               preview = function(t) return ns.FillAd(t) end },
             { type = "info", height = 44, lines = function()
                 return "|cff999999{services} is the portals you have and food and water, {portals} just the cities, {zone} where you are. Keep \"selling\" or \"WTS\" in it, so other mages' Mage Services don't list it as a request. Press Enter to save.|r" end },
-            { type = "dropdown", key = "adChannel", label = "Post it in", options = function() return {
-                { value = "trade", label = "Trade" }, { value = "general", label = "General" },
-                { value = "say", label = "Say" }, { value = "yell", label = "Yell" },
-              } end },
+            { type = "dropdown", key = "adChannel", label = "Post it in", options = function() return ns.AdChannelOptions() end },
+            { type = "info", height = 30, lines = function()
+                return "|cff999999Besides Trade, General, say and yell, the list has every channel you're in by number (/5, /6 and so on). /ms adchannel 6 picks one too.|r" end },
             { type = "range", key = "adGap", label = "At most once every", min = 1, max = 15, step = 1, suffix = " min" },
             { type = "check", key = "idleBar", label = "Keep a slim bar with the Advertise button when there are no requests" },
             { type = "button", label = "Advertise now", func = function() MageServices_Advertise() end },
@@ -2105,6 +2229,8 @@ SlashCmdList.MAGESERVICES = function(msg)
         MageServices_ToggleWindow()
     elseif cmd == "ad" or cmd == "advertise" then
         ns.Advertise()
+    elseif cmd == "adchannel" then
+        ns.SetAdChannel(rest)
     elseif cmd == "pause" then
         ns.SetPaused(true)
     elseif cmd == "resume" then
@@ -2171,6 +2297,7 @@ SlashCmdList.MAGESERVICES = function(msg)
         Print("v" .. ns.version .. " commands (or just /ms for the settings page):")
         Print("/ms pause, /ms resume - stop or start taking requests on this character (now " .. (ns.IsPaused() and "paused" or "on") .. ")")
         Print("/ms ad - post your advert (edit it on the settings page)")
+        Print("/ms adchannel <number or name> - where your advert goes, e.g. /ms adchannel 6 or /ms adchannel trade (now " .. ns.AdChannelLabel() .. ")")
         Print("/ms filter here|nearby|all - show requests from your city only, your city + unknown, or everywhere (now " .. db.scope .. ")")
         Print("/ms add <phrase> - also watch for your own phrase, e.g. /ms add lf summon")
         Print("/ms list, /ms remove <number> - see or remove your phrases")

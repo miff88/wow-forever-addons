@@ -4458,6 +4458,107 @@ if addonName == "MageServices" then
     GetTime, PARTY_UNITS = oldTime, oldUnits; fire("GROUP_ROSTER_UPDATE")
 end
 
+if addonName == "MageServices" then
+    -- 2.7.0: the spellbook finds every portal in the Portals flyout once you know one, learned
+    -- or not, so a level 40 mage (Org and UC, no Thunder Bluff) was auto-inviting people who
+    -- wanted TB. The flyout's own entry says which portals you know.
+    local oldClass, oldIPS, oldBook, oldFI, oldFSI, oldGSBII = UnitClass, IsPlayerSpell, C_SpellBook, GetFlyoutInfo, GetFlyoutSlotInfo, GetSpellBookItemInfo
+    local oldScope, oldAuto, oldMax, oldTime = ns.db.scope, ns.db.autoInvite, ns.db.autoInviteMax, GetTime
+    Enum.SpellBookItemType = Enum.SpellBookItemType or { Spell = 1, FutureSpell = 2, PetAction = 3, Flyout = 4 }
+    UnitClass = function() return "Mage", "MAGE" end
+    IsPlayerSpell = function() return false end -- this client doesn't report flyout portals here
+    local FLYOUT = { { 11417, "Portal: Orgrimmar", true }, { 11418, "Portal: Undercity", true }, { 11420, "Portal: Thunder Bluff", false } }
+    local function inFlyout(x) for _, f in ipairs(FLYOUT) do if x == f[1] or x == f[2] then return true end end end
+    C_SpellBook = {
+        FindSpellBookSlotForSpell = function(x) if inFlyout(x) then return 7, 0 end if x == "Conjure Water" then return 3, 0 end end,
+        GetSpellBookItemInfo = function(slot) if slot == 7 then return { itemType = Enum.SpellBookItemType.Flyout, actionID = 12 } end
+            return { itemType = Enum.SpellBookItemType.Spell, actionID = 5504, spellID = 5504 } end,
+    }
+    GetFlyoutInfo = function(id) if id == 12 then return "Portals", "", #FLYOUT, true end end
+    GetFlyoutSlotInfo = function(id, i) local f = FLYOUT[i]; return f[1], f[1], f[3], f[2], 0 end
+    ns.SpellsChanged()
+    assert(ns.KnowsSpell("Portal: Thunder Bluff") == false, "a portal the flyout says you don't know isn't known")
+    assert(ns.KnowsSpell("Portal: Undercity") == true and ns.KnowsSpell("Portal: Orgrimmar") == true, "learned flyout portals are known")
+    assert(ns.KnowsSpell("Conjure Water") == true, "a plain spellbook spell is still known")
+    assert(ns.CantCast({ kind = "port", dest = "Thunder Bluff" }), "TB is can't-help at level 40")
+    assert(ns.CantCast({ kind = "port", dest = "Undercity" }) == nil, "UC is fine")
+    -- auto-invite leaves the TB customer alone and still invites the UC one
+    local now = 90000
+    GetTime = function() return now end
+    wipe(ns.requests); wipe(ns.invited); wipe(ns.served)
+    ZONE_NOW = "Orgrimmar"; fire("PLAYER_ENTERING_WORLD")
+    ns.db.scope, ns.db.autoInvite, ns.db.autoInviteMax = "all", true, 0
+    ns.HandleChat("LF port to thunderbluff", "Shuck Tbwanter", "local")
+    ns.HandleChat("LF port to UC", "Uccy Wanter", "local")
+    local tb, uc
+    for _, r in ipairs(ns.requests) do
+        if r.display == "Shuck Tbwanter" then tb = r elseif r.display == "Uccy Wanter" then uc = r end
+    end
+    print("  level 40, TB request:", tb.priority, tb.reason, "| invited:", tostring(ns.invited[tb.key] ~= nil))
+    assert(tb.priority == 1 and tb.reason:find("Thunder Bluff"), "TB request ranked can't-help")
+    assert(ns.invited[tb.key] == nil, "no auto-invite for a portal you haven't learned")
+    assert(ns.invited[uc.key] ~= nil, "a portal you know is still auto-invited")
+    -- learning TB at 50: the flyout says known, the check reruns
+    FLYOUT[3][3] = true; fire("SPELLS_CHANGED")
+    assert(ns.KnowsSpell("Portal: Thunder Bluff") == true, "learned TB is known after SPELLS_CHANGED")
+    -- older clients: the global GetSpellBookItemInfo says "FLYOUT"
+    FLYOUT[3][3] = false
+    C_SpellBook.GetSpellBookItemInfo = nil
+    GetSpellBookItemInfo = function(slot) if slot == 7 then return "FLYOUT", 12 end return "SPELL", 5504 end
+    ns.SpellsChanged()
+    assert(ns.KnowsSpell("Portal: Thunder Bluff") == false and ns.KnowsSpell("Portal: Undercity") == true, "older flyout API works too")
+    -- no flyout API at all: the spellbook's answer stands, as before
+    GetFlyoutInfo, GetFlyoutSlotInfo = nil, nil; ns.SpellsChanged()
+    assert(ns.KnowsSpell("Portal: Thunder Bluff") == true, "without a flyout API the spellbook answer stands")
+    UnitClass, IsPlayerSpell, C_SpellBook, GetFlyoutInfo, GetFlyoutSlotInfo, GetSpellBookItemInfo = oldClass, oldIPS, oldBook, oldFI, oldFSI, oldGSBII
+    ns.SpellsChanged()
+    wipe(ns.requests); wipe(ns.invited); wipe(ns.served)
+    ns.db.scope, ns.db.autoInvite, ns.db.autoInviteMax = oldScope, oldAuto, oldMax
+
+    -- 2.7.0: post your advert in any channel you're in, picked by number or name
+    local function strip(x) return (tostring(x):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    UnitFactionGroup = function() return "Horde" end
+    IsPlayerSpell = function(id) return id == 11418 end
+    ns.SpellsChanged()
+    ns.db.adMsg, ns.db.adGap = ns.defaults.adMsg, 1
+    local chans = { 1, "General", false, 2, "Trade", false, 5, "LookingForGroup", false, 6, "World", false, 7, "Services", false }
+    GetChannelList = function() return unpack(chans) end
+    local labels = {}
+    for _, o in ipairs(ns.AdChannelOptions()) do labels[#labels + 1] = o.label end
+    print("  advert channels: " .. table.concat(labels, ", "))
+    assert(table.concat(labels, ","):find("Trade,General,Say,Yell,", 1, true) == 1, "the usual four come first")
+    assert(table.concat(labels, ","):find("/6 World", 1, true) and table.concat(labels, ","):find("/7 Services", 1, true), "every joined channel is listed by number")
+    SlashCmdList.MAGESERVICES("adchannel 6")
+    assert(ns.db.adChannel == "channel:World", "/ms adchannel 6 picks World, saved by name")
+    local before = #SENT_CHAT
+    now = now + 1000; SlashCmdList.MAGESERVICES("ad")
+    print("  posted: " .. tostring(SENT_CHAT[before + 1]))
+    assert(SENT_CHAT[before + 1] and SENT_CHAT[before + 1]:find("^CHANNEL:6 "), "the advert goes to /6")
+    -- channel numbers change (rejoined in another order): it follows the name
+    chans = { 1, "General", false, 2, "Trade", false, 5, "Services", false, 8, "World", false }
+    now = now + 1000; SlashCmdList.MAGESERVICES("ad")
+    assert(SENT_CHAT[before + 2] and SENT_CHAT[before + 2]:find("^CHANNEL:8 "), "follows the channel to its new number")
+    assert(ns.AdChannelLabel() == "/8 World")
+    -- left the channel: told, nothing posted, still picked
+    chans = { 1, "General", false, 2, "Trade", false }
+    now = now + 1000; SlashCmdList.MAGESERVICES("ad")
+    assert(#SENT_CHAT == before + 2 and strip(log[#log] or ""):find("not in World chat"), "not in it: told, nothing posted")
+    local found
+    for _, o in ipairs(ns.AdChannelOptions()) do if o.value == "channel:World" then found = o.label end end
+    assert(found == "World (not joined here)", "the saved pick stays in the list")
+    -- by name, and back to Trade; an unknown number changes nothing
+    chans = { 1, "General", false, 2, "Trade", false, 5, "LookingForGroup", false }
+    SlashCmdList.MAGESERVICES("adchannel lookingfor")
+    assert(ns.db.adChannel == "channel:LookingForGroup", "a name (or its start) works")
+    SlashCmdList.MAGESERVICES("adchannel 9")
+    assert(ns.db.adChannel == "channel:LookingForGroup" and strip(log[#log] or ""):find("not in a channel /9"), "unknown number: unchanged")
+    SlashCmdList.MAGESERVICES("adchannel Trade")
+    assert(ns.db.adChannel == "trade")
+    now = now + 1000; SlashCmdList.MAGESERVICES("ad")
+    assert(SENT_CHAT[before + 3] and SENT_CHAT[before + 3]:find("^CHANNEL:2 "), "Trade still works as before")
+    GetTime, IsPlayerSpell, GetChannelList = oldTime, oldIPS, nil; ns.SpellsChanged()
+end
+
 -- "What's new" list on the settings page
 for _, r in ipairs(REGIONS) do
     local t = rawget(r, "_text")
