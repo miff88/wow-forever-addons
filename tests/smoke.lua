@@ -1280,6 +1280,50 @@ if addonName == "PlateThreat" then
     IsInGroup, UnitExists, UnitName, UnitClass, UnitDetailedThreatSituation, issecretvalue, UnitCanAttack = unpack(old)
     db.list = false
 end
+
+-- Plate Threat 1.7.4: hidden numbers still get a colour from the threat status
+if addonName == "PlateThreat" and ns.UpdatePlate then
+    print("Plate Threat 1.7.4: colour when the numbers are hidden")
+    local old = { UnitDetailedThreatSituation, UnitThreatSituation, issecretvalue, UnitAffectingCombat, UnitCanAttack, GetThreatStatusColor }
+    issecretvalue = function(v) return v == "SECRET" end
+    UnitAffectingCombat = function() return true end
+    UnitCanAttack = function() return true end
+    GetThreatStatusColor = nil
+    -- like Forever for a DPS: every detailed value hidden
+    UnitDetailedThreatSituation = function() return "SECRET", "SECRET", "SECRET", "SECRET", "SECRET" end
+    local STATUS = 1
+    UnitThreatSituation = function() return STATUS end
+    local plate = C_NamePlate.GetNamePlates()[1]
+    ns.UpdatePlate(plate)
+    local c = ns.Label(plate).text._color
+    print("  above the tank, numbers hidden:", c and table.concat(c, ",") or "(none)")
+    assert(c and c[1] == 1 and c[2] == 0.9 and c[3] == 0.2, "yellow above the tank, not white")
+    STATUS = 0
+    ns.UpdatePlate(plate)
+    c = ns.Label(plate).text._color
+    assert(c[1] == 0.4 and c[2] == 1 and c[3] == 0.4, "green while safe")
+    STATUS = "SECRET"
+    ns.UpdatePlate(plate)
+    c = ns.Label(plate).text._color
+    assert(c[1] == 1 and c[2] == 1 and c[3] == 1, "white only when the status is hidden too")
+    -- the target frame box
+    local oldTesting = PlateThreatDB.portrait
+    PlateThreatDB.portrait = true
+    STATUS = 1
+    ns.UpdateTargetBox()
+    local b = ns.TargetBox()
+    if b then
+        local vc
+        rawset(b.bg, "SetVertexColor", function(_, r, g, bl) vc = { r, g, bl } end)
+        ns.UpdateTargetBox()
+        print("  target box above the tank:", vc and table.concat(vc, ",") or "(none)")
+        assert(vc and vc[1] == 1 and vc[2] == 0.9 and vc[3] == 0.2, "target box yellow above the tank")
+        rawset(b.bg, "SetVertexColor", nil)
+    end
+    PlateThreatDB.portrait = oldTesting
+    UnitDetailedThreatSituation, UnitThreatSituation, issecretvalue, UnitAffectingCombat, UnitCanAttack, GetThreatStatusColor = unpack(old, 1, 6)
+    ns.UpdatePlate(plate)
+end
 if addonName == "MageServices" then
     -- 2.0.0: invite everyone going to the same city, rune counts, tidy the group after a portal
     local strip = function(x) return (tostring(x):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end

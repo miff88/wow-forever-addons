@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25
+
+Plate Threat 1.7.4 (bug report on CurseForge)
+- The threat number on nameplates and the target frame box get a colour even when the game hides the exact value. Forever was hiding every threat number for DPS players, so the percentage stayed white as it climbed. It now falls back to your threat status, which the game still shares: green while you're safe, yellow once you're above the tank, orange and red when tanking.
+
 ## 2026-12-24
 
 Mage Services 2.7.0 (suggestion and bug report on CurseForge)

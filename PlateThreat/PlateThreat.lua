@@ -5,7 +5,8 @@
 --
 -- Forever hands addons threat as "secret" values: they can be shown on screen but the
 -- addon can't do maths on them. So the number is passed straight to the text, and the
--- colour only changes when the game lets the addon read the value. No combat log is used.
+-- colour comes from whatever the game lets the addon read: the percentage, or failing that
+-- the threat status (low / above the tank / tanking). No combat log is used.
 --
 -- It also puts a retail-style threat box on top of the target frame, and in a group it
 -- warns you about aggro: as a tank when you lose a mob or someone is about to take it, and
@@ -111,6 +112,17 @@ local function GetLabel(plate)
     return f
 end
 
+-- Forever can hide all three values UnitDetailedThreatSituation returns, but it still hands
+-- out the plain threat status from UnitThreatSituation (the aggro warning runs on it), so the
+-- colour falls back to that status instead of staying white.
+local function ReadableStatus(status, unit)
+    if not IsSecret(status) and type(status) == "number" then return status end
+    if not UnitThreatSituation or not unit then return nil end
+    local ok, s = pcall(UnitThreatSituation, "player", unit)
+    if ok and not IsSecret(s) and type(s) == "number" then return s end
+    return nil
+end
+
 local function SetThreatText(fs, pct)
     -- SetFormattedText accepts secret values; fall back to plain SetText if it won't.
     if not pcall(fs.SetFormattedText, fs, "%.0f%%", pct) then
@@ -154,10 +166,13 @@ local function UpdatePlate(plate, unit)
         f.text:SetTextColor(1, 0.15, 0.15)
     elseif not IsSecret(pct) and type(pct) == "number" then
         f.text:SetTextColor(PctColour(pct))
-    elseif not IsSecret(status) and STATUS_COLOURS[status] then
-        f.text:SetTextColor(unpack(STATUS_COLOURS[status]))
     else
-        f.text:SetTextColor(1, 1, 1)
+        local s = ReadableStatus(status, unit)
+        if s and STATUS_COLOURS[s] then
+            f.text:SetTextColor(unpack(STATUS_COLOURS[s]))
+        else
+            f.text:SetTextColor(1, 1, 1)
+        end
     end
 
     f:Show()
@@ -218,13 +233,19 @@ local function GetBox()
     return box
 end
 
-local function BoxColour(isTanking, status, pct)
+local function BoxColour(isTanking, status, pct, unit)
     if not IsSecret(status) and type(status) == "number" and GetThreatStatusColor then
         local ok, r, g, b = pcall(GetThreatStatusColor, status)
         if ok and r then return r, g, b end
     end
     if not IsSecret(isTanking) and isTanking then return 1, 0, 0 end
     if not IsSecret(pct) and type(pct) == "number" then return PctColour(pct) end
+    local s = ReadableStatus(status, unit)
+    if s and GetThreatStatusColor then
+        local ok, r, g, b = pcall(GetThreatStatusColor, s)
+        if ok and r then return r, g, b end
+    end
+    if s and STATUS_COLOURS[s] then return unpack(STATUS_COLOURS[s]) end
     return 0.69, 0.69, 0.69
 end
 
@@ -257,7 +278,7 @@ local function UpdateTargetBox()
     end
 
     SetThreatText(b.text, pct)
-    b.bg:SetVertexColor(BoxColour(isTanking, status, pct))
+    b.bg:SetVertexColor(BoxColour(isTanking, status, pct, "target"))
     b:Show()
 end
 
@@ -268,6 +289,9 @@ local function HideAll()
 end
 
 UpdateTargetBoxRef = UpdateTargetBox
+ns.UpdatePlate, ns.UpdateTargetBox = UpdatePlate, UpdateTargetBox
+ns.Label = function(plate) return labels[plate] end
+ns.TargetBox = function() return box end
 
 ---------------------------------------------------------------------------
 -- Aggro warning (in a group)
@@ -710,6 +734,7 @@ function ns.BuildOptions()
         title = "Plate Threat",
         updateNotice = true,
         changes = {
+            { "1.7.4", "The threat number on nameplates and the target frame now gets a colour even when the game hides the exact value: green while you're safe, yellow once you're above the tank, instead of staying white" },
             { "1.7.3", "Updating from before 1.7.0 while the game is running no longer breaks the threat list buttons: it asks you to restart the game to finish" },
             { "1.7.2", "Settings page tidied: the Test button has its own section at the bottom, with a note on what it shows" },
             { "1.7.1", "Move the list shows it to drag even while the list is turned off" },

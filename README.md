@@ -83,7 +83,7 @@ How it works on Forever: the game hides most aura details from addons in combat.
 ### Plate Threat (`/pth`)
 <img src="logos/PlateThreat.png" alt="PlateThreat logo" width="96">
 
-Shows your threat percentage on the left of each enemy nameplate in combat (100% = you have aggro), clear of the level box. Forever returns threat as secret values, so the number is displayed directly and is only coloured when the game allows the value to be read. May not show in instances.
+Shows your threat percentage on the left of each enemy nameplate in combat (100% = you have aggro), clear of the level box. Forever returns threat as secret values, so the number is displayed directly. It's coloured by the value when the game lets it be read, otherwise by your threat status (green while safe, yellow once you're above the tank), and white only if both are hidden. It can sit on the right of the health bar instead (Side of the health bar, on the settings page). May not show in instances.
 
 Also adds a retail-style threat box on top of the target frame, coloured by your threat level. It can be moved or turned off on the settings page.
 

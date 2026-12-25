@@ -8,8 +8,8 @@ Made for **World of Warcraft: Forever**. Works on every class: damage dealers wa
 
 ### Threat on every nameplate
 - Your threat percentage next to each enemy's health bar while you're in combat. 100% means you have aggro.
-- Sits on the left of the health bar, clear of the level box and of other nameplate icons above the bar.
-- Coloured by threat level (green, yellow, orange, red) when the game lets addons read it.
+- Sits on the left of the health bar, clear of the level box and of other nameplate icons above the bar, or on the right if you prefer (Side of the health bar, on the settings page).
+- Coloured by threat level (green, yellow, orange, red). When the game hides the exact number, the colour comes from your threat status instead: green while you're safe, yellow once you're above the tank.
 - Only shows on mobs you're actually on the threat table for.
 
 ### Threat on your target frame
@@ -52,7 +52,7 @@ Made for **World of Warcraft: Forever**. Works on every class: damage dealers wa
 
 ## Good to know
 - WoW Forever hides exact threat values from addons. Plate Threat displays the percentage the game provides, so it can't show how far ahead of the next player you are, and once you have aggro it reads 100%.
-- Colours depend on the game allowing the threat level to be read; if it doesn't, the number shows in white.
+- Colours depend on the game sharing either the threat value or your threat status; if it hides both, the number shows in white.
 - Inside dungeons and raids, Forever may hide threat on nameplates, so the numbers can drop out there. The aggro warning uses the game's threat status, which it usually still shares.
 - The nameplate numbers need enemy nameplates switched on (V by default). The target frame box needs the default target frame.
 
