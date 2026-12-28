@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28
+
+Loot the Real 1.3.2 (bug report on CurseForge)
+- The banner goes away more reliably once you've looted a boss with no Real. It only knew a boss's corpse by the name of the fight, so a fight named differently, or a corpse you weren't targeting or pointing at, left the banner up. Now it uses the boss's ID and where the loot came from, and falls back to the name.
+- The banner also goes away by itself after a minute. You're still reminded when you pull the next boss and when you leave. "Seconds before it goes away by itself" on the settings page changes the time, and 0 keeps it up as before.
+- With a delay set, the reminder no longer comes back after every later fight.
+
 ## 2026-12-25
 
 Plate Threat 1.7.4 (bug report on CurseForge)

@@ -7,7 +7,7 @@ Made for **World of Warcraft: Forever**. Works on every class.
 ![The Loot the Real reminder: a glowing coin and "Loot the Undermine Real from Baron Rivendare!"](https://media.forgecdn.net/attachments/2322/760/lootthereal-banner-jpg.jpg)
 
 ## Features
-- **The moment a boss dies**, a banner and a sound: "Loot the Undermine Real from Baron Rivendare!" It goes away as soon as you loot it.
+- **The moment a boss dies**, a banner and a sound: "Loot the Undermine Real from Baron Rivendare!" It goes away as soon as you loot it, or by itself after a minute (adjustable).
 - **Pull the next boss** with one still waiting and it reminds you again.
 - **Leave the dungeon** without one and it lists the bosses you missed in chat.
 - **Close the loot window** with the Real still in it and it tells you.

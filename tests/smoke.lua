@@ -3654,6 +3654,82 @@ if addonName == "LootTheReal" then
     SlashCmdList.LOOTTHEREAL("lock")
     print("  locked:", banner())
     db.enabled = true
+    -- 1.3.2: knows the boss's corpse by ID, and goes away by itself
+    do
+        local oldGUID, oldSrc, oldSecret = UnitGUID, GetLootSourceInfo, issecretvalue
+        local guids, src = {}, nil
+        local function G(id) return "Creature-0-5-329-1-" .. id .. "-0000ABCDEF" end
+        UnitGUID = function(u) return guids[u] end
+        GetLootSourceInfo = function() if src then return unpack(src) end end
+        GetLootSlotInfo = function(i) local l = LOOT[i]; return 1, l.name, 1, l.currencyID end
+        where, kind = "Stratholme", "party"; fire("PLAYER_ENTERING_WORLD")
+        local function kill(name, units) db.looted, db.bosses = {}, {}; b:GetScript("OnClick")(b)
+            fire("ENCOUNTER_END", 1, name, 1, 5, 1, units); assert(b._shown, name .. ": reminder up") end
+        local function loot(items) LOOT = items; fire("LOOT_OPENED"); fire("LOOT_CLOSED") end
+        local cloth = { { name = "Linen Cloth" } }
+        local function unit(id, name) return { creatureID = id, creatureName = name, remainingHealthPercent = 0 } end
+        target, mouse = nil, nil
+        -- fight named differently from its boss; nothing targeted, the loot says where it's from
+        kill("The Unforgiven Fight", { unit(10516, "The Unforgiven") })
+        src = { G(10516), 1 }; loot(cloth)
+        assert(not b._shown and db.bosses["The Unforgiven Fight"] == 1, "cleared by loot source")
+        -- an empty corpse has no loot to ask about: your target's ID, its name hidden
+        kill("The Unforgiven Fight", { unit(10516, "The Unforgiven") })
+        src = nil; target = "SECRET"; guids.target = G(10516); issecretvalue = function(v) return v == "SECRET" end
+        loot({}); assert(not b._shown, "cleared by target's ID")
+        -- or its name, with the ID hidden
+        kill("The Unforgiven Fight", { unit(10516, "The Unforgiven") })
+        target = "The Unforgiven"; guids.target = "SECRET"
+        loot({}); assert(not b._shown, "cleared by the unit's name")
+        -- trash looted while the dead boss is still targeted: the reminder stays, no strike
+        kill("Baron Rivendare", { unit(10440, "Baron Rivendare"), unit(11030, "Mindless Undead") })
+        target = "Baron Rivendare"; guids.target = G(10440); src = { G(10405), 1 }
+        loot(cloth); assert(b._shown and db.bosses["Baron Rivendare"] == nil, "trash isn't the boss")
+        src = { G(11030), 1 }; loot(cloth); assert(b._shown, "nor is his add")
+        -- several corpses in one loot window, the boss among them
+        src = { G(10405), 1, G(10440), 1 }; loot(cloth); assert(not b._shown, "area loot with the boss in it")
+        -- a fight with several bosses: gone once the last of them is looted
+        target, guids.target = nil, nil
+        kill("The Council", { unit(1, "One"), unit(2, "Two") })
+        src = { G(1), 1 }; loot(cloth); assert(b._shown and db.bosses["The Council"] == nil, "one left")
+        src = { G(2), 1 }; loot(cloth); assert(not b._shown and db.bosses["The Council"] == 1, "both looted")
+        -- secret or missing unit list: the old way, by name
+        kill("Baron Rivendare", { unit("SECRET", "SECRET") })
+        src = nil; target = "Baron Rivendare"; loot(cloth); assert(not b._shown, "by name as before")
+        target = nil
+        -- goes away by itself after a minute, comes back on the next pull and is listed when you leave
+        local onUpdate = b:GetScript("OnUpdate")
+        local function wait(s) for _ = 1, s * 10 do if b._shown then onUpdate(b, 0.1) end end end
+        assert(db.hideAfter == 60)
+        kill("Baron Rivendare", { unit(10440, "Baron Rivendare") })
+        wait(55); assert(b._shown, "still up at 55 seconds")
+        wait(10); assert(not b._shown, "gone after a minute")
+        fire("ENCOUNTER_START", 9, "Malor the Zealous", 1, 5); assert(b._shown, "back on the next pull")
+        wait(65); assert(not b._shown)
+        db.hideAfter = 0
+        fire("ENCOUNTER_START", 9, "Malor the Zealous", 1, 5); wait(400); assert(b._shown, "0 = stays")
+        db.hideAfter = 60
+        SlashCmdList.LOOTTHEREAL("move"); wait(70); assert(b._shown, "stays while you're moving it")
+        SlashCmdList.LOOTTHEREAL("lock")
+        where, kind = "Stormwind City", "none"; fire("PLAYER_ENTERING_WORLD")
+        assert(lastChat():find("Baron Rivendare"), "listed when you leave")
+        where, kind = "Stratholme", "party"; fire("PLAYER_ENTERING_WORLD")
+        -- with a delay: one reminder once the fight's over, not after every later fight
+        local realNow, now = GetTime, 5000
+        GetTime = function() return now end
+        db.delay = 5
+        db.looted, db.bosses = {}, {}
+        fire("PLAYER_REGEN_DISABLED"); b._shown = false
+        fire("ENCOUNTER_END", 1, "Baron Rivendare", 1, 5, 1, { unit(10440, "Baron Rivendare") })
+        assert(not b._shown, "waits while fighting")
+        now = now + 20; fire("PLAYER_REGEN_ENABLED"); assert(b._shown, "reminds after the fight")
+        wait(65); now = now + 100
+        fire("PLAYER_REGEN_DISABLED"); fire("PLAYER_REGEN_ENABLED"); assert(not b._shown, "not after every fight")
+        db.delay = 0; GetTime = realNow
+        b:GetScript("OnClick")(b)
+        UnitGUID, GetLootSourceInfo, issecretvalue = oldGUID, oldSrc, oldSecret
+        print("  1.3.2: corpse by ID, several bosses, trash, the minute and the delay: OK")
+    end
 end
 
 if addonName == "PartyCC" then

@@ -29,6 +29,7 @@ local defaults = {
     effects = "all",       -- "all" (pop in, glow, shine), "glow", or "none" (a simple pulse)
     scale = 1,             -- banner size
     delay = 0,             -- seconds after a kill before the reminder (0 = the moment it dies)
+    hideAfter = 60,        -- seconds before the banner goes away by itself (0 = it stays)
     onPull = true,         -- remind again when you pull the next boss
     onLeave = true,        -- list missed Reals in chat when you leave
     everyDungeon = false,  -- remind in every dungeon at level 55+, not just the known ones
@@ -41,7 +42,7 @@ local defaults = {
 }
 
 local db
-local pending = {}   -- [boss] = { since = GetTime(), at = dungeon }
+local pending = {}   -- [boss] = { since = GetTime(), at = dungeon, units = { [creature ID] = name }, reminded = true }
 local order = {}     -- bosses in kill order
 local lootHadReal, lootBoss = false, nil
 local inCombat = false
@@ -311,7 +312,16 @@ local function PlaceIcon(y)
     banner.icon:SetPoint("LEFT", banner, "LEFT", 12, y or 0)
 end
 
+local hideLeft  -- seconds until the banner goes away by itself (nil = it stays)
 banner:SetScript("OnUpdate", function(self, elapsed)
+    if hideLeft then
+        hideLeft = hideLeft - (elapsed or 0)
+        if hideLeft <= 0 then
+            hideLeft = nil
+            ns.HideBanner() -- still waiting to be looted: the next pull and leaving bring it up again
+            return
+        end
+    end
     if not (bobbing or sweeping) then return end
     fxTime = fxTime + (elapsed or 0)
     if bobbing then
@@ -427,6 +437,7 @@ local function Show(text, noisy, force)
     Fit()
     banner:Show()
     banner:SetAlpha(1)
+    hideLeft = (db.hideAfter or 0) > 0 and db.hideAfter or nil
     StartEffects(fresh)
     if noisy then PlayReminderSound() end
 end
@@ -437,12 +448,16 @@ local function HideBanner()
     StopEffects()
     banner:Hide()
 end
+ns.HideBanner = HideBanner
 
 -- the reminder for whatever's still waiting
 local function Remind(noisy)
     local names = {}
     for _, boss in ipairs(order) do
-        if pending[boss] then names[#names + 1] = boss end
+        if pending[boss] then
+            names[#names + 1] = boss
+            pending[boss].reminded = true
+        end
     end
     if #names == 0 then HideBanner() return end
     if #names == 1 then
@@ -470,7 +485,24 @@ local function NoReal(boss)
     return type(v) == "number" and v >= 2
 end
 
-local function BossDown(boss)
+-- the creatures to look for in the loot: the fight's own boss if one has its name, otherwise
+-- every boss in it (a fight can be named differently from the bosses in it)
+local function BossUnits(boss, status)
+    if type(status) ~= "table" or IsSecret(status) then return nil end
+    local all, same = {}, {}
+    for _, u in ipairs(status) do
+        local id, name = u.creatureID, u.creatureName
+        if IsSecret(name) then name = nil end
+        if type(id) == "number" and not IsSecret(id) and id > 0 then
+            all[id] = name or true
+            if name and Lower(name) == Lower(boss) then same[id] = name end
+        end
+    end
+    if next(same) then return same end
+    return next(all) and all or nil
+end
+
+local function BossDown(boss, status)
     if not db.enabled or type(boss) ~= "string" or IsSecret(boss) then return end
     local at = Dungeon()
     if not RealDungeon(at) then return end
@@ -489,7 +521,7 @@ local function BossDown(boss)
             table.remove(order, i)
         end
     end
-    pending[boss] = { since = GetTime(), at = at }
+    pending[boss] = { since = GetTime(), at = at, units = BossUnits(boss, status) }
     order[#order + 1] = boss
     if (db.delay or 0) <= 0 then
         Remind(true) -- the moment it dies; it goes away again when you loot the Real
@@ -540,15 +572,71 @@ local function ScanLoot()
     end
 end
 
--- the corpse you're looting, if it's one of the bosses waiting
--- (your target, or the corpse under your mouse when you right-click it without targeting)
-local function LootingBoss()
-    for _, unit in ipairs({ "target", "mouseover" }) do
-        if UnitExists(unit) and UnitIsDead(unit) then
-            local name = UnitName(unit)
-            if name and not IsSecret(name) and pending[name] then return name end
+-- "Creature-0-5-329-1-10440-0000ABCDEF" -> 10440
+local function CreatureID(guid)
+    if type(guid) ~= "string" or IsSecret(guid) then return nil end
+    local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
+    if kind == "Creature" or kind == "Vehicle" then return tonumber(id) end
+end
+
+-- the creatures the open loot came from (nil if the game doesn't say)
+local function LootSources()
+    if not (GetLootSourceInfo and GetNumLootItems) then return nil end
+    local ids
+    for i = 1, GetNumLootItems() do
+        local got = { pcall(GetLootSourceInfo, i) } -- ok, guid, amount, guid, amount...
+        if got[1] then
+            for k = 2, #got, 2 do
+                local id = CreatureID(got[k])
+                if id then ids = ids or {}; ids[id] = true end
+            end
         end
     end
+    return ids
+end
+
+-- the corpse you're looting, if it's one of the bosses waiting, and its creature ID if known:
+-- by where the loot came from, then by your target or the corpse under your mouse
+local function LootingBoss()
+    local sources = LootSources()
+    if sources then
+        for i = #order, 1, -1 do
+            local p = pending[order[i]]
+            for id in pairs(p and p.units or {}) do
+                if sources[id] then return order[i], id end
+            end
+        end
+    end
+    for _, unit in ipairs({ "target", "mouseover", "softinteract" }) do
+        if UnitExists(unit) and UnitIsDead(unit) then
+            local name = UnitName(unit)
+            if IsSecret(name) then name = nil end
+            local okID, guid = pcall(UnitGUID, unit)
+            local unitID = okID and CreatureID(guid)
+            for i = #order, 1, -1 do
+                local boss = order[i]
+                local units = pending[boss] and pending[boss].units
+                -- the loot says it came from something else: not this boss's corpse
+                if pending[boss] and not (sources and units) then
+                    if units and unitID and units[unitID] then return boss, unitID end
+                    if name then
+                        if name == boss then return boss end
+                        for id, n in pairs(units or {}) do if n == name then return boss, id end end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- that corpse had no Real. In a fight with several bosses, any of the others might still have it
+local function NothingIn(boss, id)
+    local units = pending[boss] and pending[boss].units
+    if units and id then
+        units[id] = nil
+        if next(units) then return false end
+    end
+    return true
 end
 
 local function LeftDungeon()
@@ -606,8 +694,8 @@ ev:SetScript("OnEvent", function(_, event, ...)
     if event == "PLAYER_LOGIN" then
         RealID()
     elseif event == "ENCOUNTER_END" then
-        local _, name, _, _, success = ...
-        if success == 1 or success == true then BossDown(name) end
+        local _, name, _, _, success, status = ...
+        if success == 1 or success == true then BossDown(name, status) end
     elseif event == "ENCOUNTER_START" then
         inCombat = true
         if db.onPull and #order > 0 then Remind(true) end
@@ -620,12 +708,13 @@ ev:SetScript("OnEvent", function(_, event, ...)
         end
         if id == db.realID and (change == nil or IsSecret(change) or change > 0) then GotReal() end
     elseif event == "LOOT_OPENED" then
-        lootBoss = LootingBoss()
+        local lootID
+        lootBoss, lootID = LootingBoss()
         ScanLoot()
         if lootBoss then
             if lootHadReal then
                 db.bosses[lootBoss] = "real"
-            else
+            elseif NothingIn(lootBoss, lootID) then
                 -- a boss's corpse with no Real in it: probably a mini boss. Twice (on different
                 -- runs, in case a drop was just missing) and it's skipped from then on
                 local v = db.bosses[lootBoss]
@@ -648,7 +737,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
         -- with a delay: a kill that happened in a longer fight gets its reminder once it's quiet
         if (db.delay or 0) > 0 then
             for _, p in pairs(pending) do
-                if GetTime() - p.since >= db.delay then Remind(true) break end
+                if not p.reminded and GetTime() - p.since >= db.delay then Remind(true) break end
             end
         end
     elseif event == "PLAYER_ENTERING_WORLD" then
@@ -667,6 +756,9 @@ function ns.BuildOptions()
         title = "Loot the Real",
         updateNotice = true,
         changes = {
+            { "1.3.2", "The banner goes away more reliably once you've looted a boss with no Real: it knows the boss's corpse by its ID now, not only by the name of the fight",
+                       "It also goes away by itself after a minute. You're still reminded on the next pull and when you leave. Set the time, or turn it off, in settings",
+                       "With a delay set, the reminder no longer comes back after every fight" },
             { "1.3.1", "Test and Move work even with reminders turned off",
                        "Move turns into Lock while you're placing the banner, and there's a Reset position button" },
             { "1.3.0", "Mini bosses with no Real stop nagging: clicking the reminder away means it's not brought up again, and the next boss's kill replaces the last one's reminder instead of adding to it (a boss you've seen drop a Real stays on it)",
@@ -711,6 +803,7 @@ function ns.BuildOptions()
                 db.sound = was
               end },
             { type = "range", key = "delay", label = "Seconds after the kill before reminding (0 = as it dies)", min = 0, max = 30, step = 1 },
+            { type = "range", key = "hideAfter", label = "Seconds before it goes away by itself (0 = it stays until you loot or click it)", min = 0, max = 300, step = 15 },
             { type = "check", key = "onPull", label = "Remind me again when I pull the next boss" },
             { type = "check", key = "onLeave", label = "List missed Reals in chat when I leave the dungeon" },
             { type = "check", key = "everyDungeon", label = "Remind in every dungeon at level 55+ (not just the ones known to drop Reals)" },
