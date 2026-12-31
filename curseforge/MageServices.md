@@ -57,6 +57,7 @@ Made for **World of Warcraft: Forever**. Works on any class, built for mages.
 ### Payments and earnings
 - After a trade with a customer, posts the result in party chat, or whispers them if they've left: payment received, no payment, cancelled or failed with the reason. The gold amount is left out by default so your prices stay private. Send automatically, have it typed for you, or turn it off.
 - Earnings saved through logouts and split into **portals** and **food & water**: all characters all time, this character, this session, and portals by city. Plus a total of all gold from every trade while the addon is on.
+- Export to CSV: copy your trades (date, character, customer, service, city, gold) and totals into a spreadsheet. The newest 2,000 trades are kept.
 
 ### Looks the part
 - Dark and light themes.
@@ -76,6 +77,7 @@ Made for **World of Warcraft: Forever**. Works on any class, built for mages.
 | `/ms ignore <name>` / `/ms unignore <name>` | Ignore a player, or stop ignoring them (`/ms ignored` lists them) |
 | `/ms filter here, nearby or all` | Which requests to show |
 | `/ms earnings` | Show your earnings |
+| `/ms export` | Your trades and totals as CSV, to copy into a spreadsheet |
 | `/ms add <phrase>` / `/ms exclude <phrase>` | Watch for or ignore your own phrases |
 | `/ms portmsg`, `/ms watermsg`, `/ms cantmsg` `<text>` | Change the replies (`{name}`, `{dest}` and `{zone}` are filled in) |
 | `/ms autoreply` | Turn automatic replies to whispers on or off |

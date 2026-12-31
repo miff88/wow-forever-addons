@@ -243,13 +243,14 @@ Spots people asking for portals or water in chat and lists them in a small windo
 
 **Payment messages.** After a trade with someone who asked (or is in your group), it posts the result: payment received (gold and any items), completed with no payment, cancelled, or failed with the reason. It uses party chat if they're still in your group, otherwise it whispers them. Choose whether it sends automatically, only types it into your chat box for you to send, or stays off.
 
-**Earnings.** Gold received is totalled per character, split into portals (with a per-city breakdown), water/food and other, plus a total for the current session. It's shown at the bottom of the window, on the settings page and with `/ms earnings`.
+**Earnings.** Gold received is totalled per character, split into portals (with a per-city breakdown), water/food and other, plus a total for the current session. It's shown at the bottom of the window, on the settings page and with `/ms earnings`. **Export to CSV** (under Earnings on the settings page, or `/ms export`) opens each paid trade, recorded from 2.8.0 on, and your totals in a box to copy into a spreadsheet.
 
 Forever hides chat text from addons inside dungeons, raids, M+ and PvP, so it only works out in the world.
 
 - `/ms theme [dark|light]` window theme (also on the settings page)
 - `/ms sounds`, `/ms sound <number>` list and pick the alert sound (also a dropdown on the settings page); `/ms soundfile <name>` uses your own .ogg/.mp3 from `MageServices\Sounds`
 - `/ms earnings` totals (all characters, this character, this session, split into portals and food & water); `/ms earnings reset` for clearing options
+- `/ms export` your trades and totals as CSV, to copy into a spreadsheet
 - `/ms receipts [auto|prefill|off]` how payment messages are posted
 - `/ms paidmsg`, `/ms nopaymsg`, `/ms cancelmsg`, `/ms failmsg <text>` change them (`{name}`, `{amount}`, `{reason}` are filled in)
 - `/ms testtrade [complete|cancelled|failed]` preview a payment message (typed only, never sent)

@@ -1854,6 +1854,8 @@ function ns.BuildOptions()
         title = "Mage Services",
         updateNotice = true,
         changes = {
+            { "2.8.0", "Export to CSV: a button under Earnings on the settings page, or /ms export, opens your trades and totals in a box to copy into a spreadsheet (thanks for the suggestion on CurseForge)",
+                       "Each paid trade is now recorded for it: date, character, customer, service, city, gold and items, the newest 2,000. Trades before this version were only kept as totals, and those are in the export too" },
             { "2.7.0", "Post your advert in any channel: \"Post it in\" on the settings page now lists every channel you're in by number (/5, /6, /7...) as well as Trade, General, say and yell, and /ms adchannel 6 picks one too (thanks for the idea on CurseForge)",
                        "Portals you haven't learned yet count as \"can't help\" again, so auto-invite leaves those people alone. A level 40 mage was being sent people who wanted Thunder Bluff, because the game lists every portal in the Portals flyout once you know one (thanks for the report on CurseForge)" },
             { "2.6.2", "Fixes the ADDON_ACTION_FORBIDDEN error from the marker over your head (thanks for the report on CurseForge). The game doesn't let addons put a marker on you by themselves, so once someone you invited joins, a marker button now appears under the portal button: click it, or bind a key to it, to put the marker on. Right-click hides it until the group breaks up" },
@@ -2012,6 +2014,9 @@ function ns.BuildOptions()
                 return "|cff999999The game only lets an addon post in a channel from a click or key press: the Advertise button, /ms ad, or a key binding (Key Bindings > AddOns).|r" end },
             { type = "header", label = "Earnings (saved, kept through logouts)" },
             { type = "info", lines = function() return ns.EarningsLines() end, height = 190 },
+            { type = "button", label = "Export to CSV", func = function() if ns.ShowExport then ns.ShowExport() end end },
+            { type = "info", height = 30, lines = function()
+                return "|cff999999Opens a box to copy into a spreadsheet: each paid trade (recorded from version 2.8.0 on) and your totals. The game doesn't let addons save files. /ms export does the same.|r" end },
             { type = "header", label = "Window and test" },
             { type = "button", label = "Hide the window",
               dynamicLabel = function() return db.windowHidden and "Show the window" or "Hide the window" end,
@@ -2218,6 +2223,8 @@ SlashCmdList.MAGESERVICES = function(msg)
             for _, line in ipairs(ns.EarningsLines()) do Print(line) end
         end
         Refresh()
+    elseif cmd == "export" or cmd == "csv" then
+        ns.ShowExport()
     elseif cmd == "testtrade" then
         ns.TestTrade(rest ~= "" and rest:lower() or "complete")
     elseif cmd == "show" then
@@ -2313,6 +2320,7 @@ SlashCmdList.MAGESERVICES = function(msg)
         Print("/ms theme [dark|light] - window theme")
         Print("/ms sounds, /ms sound <number> - list the alert sounds and pick one")
         Print("/ms earnings - gold earned, all characters and this one; /ms earnings reset for options")
+        Print("/ms export - your trades and totals as CSV, to copy into a spreadsheet")
         Print("/ms receipts [auto|prefill|off] - payment messages: send them, type them for you, or off")
         Print("/ms amount - include or leave out the gold amount in payment messages (now " .. (db.hideAmount and "left out" or "included") .. ")")
         Print("/ms paidmsg, /ms privatemsg, /ms nopaymsg, /ms cancelmsg, /ms failmsg <text> - {name}, {amount}, {reason} get filled in")

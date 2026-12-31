@@ -377,6 +377,38 @@ if addonName == "MageServices" and not GENERIC_ONLY then
     for _, m in ipairs(SENT_CHAT) do print("  sent:", m) end
     doTrade("Lil Waters", 20000, nil, "complete")
     for _, l in ipairs(ns.EarningsLines()) do print("  earnings:", l) end
+    -- 2.8.0: the CSV export
+    date = date or os.date
+    do
+        local log = ns.db.tradeLog
+        assert(#log == 2, "two paid customer trades logged, got " .. #log)
+        assert(log[1].who:find("Gruntor") and log[1].copper == 15000 and log[1].items:find("Silk Cloth"))
+        assert(log[2].who == "Lil Waters" and log[2].copper == 20000 and log[2].kind == "water" and log[2].dest == nil)
+        local sum = 0
+        for _, r in ipairs(log) do sum = sum + r.copper end
+        assert(sum == ns.session.total, "the log adds up to the session's earnings")
+        log[1].items = 'Bolt, "fine"' -- commas and quotes
+        local csv = ns.ExportText()
+        for l in csv:gmatch("[^\n]+") do print("  csv:", l) end
+        assert(csv:find("^Date,Time,Character,Customer,Service,City,Gold,Items\n%d%d%d%d%-%d%d%-%d%d,%d%d:%d%d,"))
+        assert(csv:find(',1.5000,"Bolt, ""fine"""\n', 1, true), "quoted")
+        assert(csv:find(",Lil Waters,Food & water,,2.0000,\n", 1, true))
+        assert(csv:find("\n\nTotals for,Since,Service,City,Gold,Trades\nAll characters,", 1, true))
+        ns.TestTrade("complete"); assert(#log == 2, "a test trade isn't logged")
+        SlashCmdList.MAGESERVICES("export")
+        local f = MageServicesExport
+        assert(f._shown and f.csv == ns.ExportText())
+        for i = 1, 2100 do log[#log + 1] = { time = i, char = "A", who = "B", kind = "port", dest = "Undercity", copper = i } end
+        doTrade("Lil Waters", 100, nil, "complete")
+        assert(#log == 2000 and log[2000].copper == 100 and log[1].copper > 1, "keeps the newest 2000")
+        assert(#ns.ExportText() > 50000)
+        local e, l, a, s = MageServicesCharDB.earnings, ns.db.lifetime, ns.db.allTrades, ns.session
+        ns.ResetEarnings("character"); assert(#ns.db.tradeLog == 2000, "kept with the all-characters total")
+        ns.ResetEarnings("all"); assert(#ns.db.tradeLog == 0, "cleared with everything")
+        assert(ns.ExportText():find("All services,,0.0000,0", 1, true), "an empty export works")
+        MageServicesCharDB.earnings, ns.earnings, ns.db.lifetime, ns.lifetime, ns.db.allTrades, ns.allTrades, ns.session = e, e, l, l, a, a, s
+        f:Hide()
+    end
     print("  footer:", MageServicesFrame.footer._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
     local g = rowFor("Gruntor")
     print("  Gruntor row:", g.label._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))

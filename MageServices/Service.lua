@@ -385,6 +385,137 @@ function ns.InitEarnings()
     db.lifetimeSince = db.lifetimeSince or (date and date("%d %b %Y")) or "install"
     db.allTrades = db.allTrades or { total = 0, count = 0 }
     ns.allTrades = db.allTrades
+    -- 2.8.0: every paid customer trade, oldest first, for the CSV export
+    if type(db.tradeLog) ~= "table" then db.tradeLog = {} end
+    db.tradeLogSince = db.tradeLogSince or (date and date("%d %b %Y")) or "install"
+end
+
+local LOG_MAX = 2000 -- keep the newest this many, so the saved file stays small
+
+local function CharacterName()
+    local name = UnitName("player")
+    if type(name) ~= "string" or IsSecret(name) then name = "?" end
+    local realm = GetRealmName and GetRealmName()
+    if type(realm) == "string" and not IsSecret(realm) and realm ~= "" then name = name .. " - " .. realm end
+    return name
+end
+
+local function LogTrade(t, itemsText)
+    local log = ns.db.tradeLog
+    if not log then return end
+    local c = ns.customers[t.key]
+    log[#log + 1] = {
+        time = time(), char = CharacterName(), who = ns.DisplayName(t.sender),
+        kind = c and c.kind or "other", dest = c and c.kind == "port" and c.dest or nil,
+        copper = t.money or 0, items = itemsText ~= "" and itemsText or nil,
+    }
+    while #log > LOG_MAX do table.remove(log, 1) end
+end
+
+---------------------------------------------------------------------------
+-- Export: the trades and totals as CSV, in a box to copy from (addons can't write files)
+---------------------------------------------------------------------------
+local function CSVRow(...)
+    local out = {}
+    for i = 1, select("#", ...) do
+        local v = tostring((select(i, ...)) or "")
+        if v:find('[,"\r\n]') then v = '"' .. v:gsub('"', '""') .. '"' end
+        out[i] = v
+    end
+    return table.concat(out, ",")
+end
+
+local function Gold(copper) return ("%.4f"):format((copper or 0) / 10000) end
+local KIND_LABEL = { port = "Portal", water = "Food & water", other = "Other" }
+
+local function TotalRows(lines, who, since, t)
+    for _, kind in ipairs({ "port", "water", "other" }) do
+        lines[#lines + 1] = CSVRow(who, since, KIND_LABEL[kind], "", Gold(t[kind]), t.count[kind] or 0)
+    end
+    lines[#lines + 1] = CSVRow(who, since, "All services", "", Gold(t.total),
+        (t.count.port or 0) + (t.count.water or 0) + (t.count.other or 0))
+    local cities = {}
+    for name in pairs(t.dest) do cities[#cities + 1] = name end
+    table.sort(cities)
+    for _, name in ipairs(cities) do
+        lines[#lines + 1] = CSVRow(who, since, "Portal", name, Gold(t.dest[name]), "")
+    end
+end
+
+function ns.ExportText()
+    local db = ns.db
+    local lines = { CSVRow("Date", "Time", "Character", "Customer", "Service", "City", "Gold", "Items") }
+    for _, r in ipairs(db.tradeLog or {}) do
+        lines[#lines + 1] = CSVRow(date("%Y-%m-%d", r.time), date("%H:%M", r.time), r.char, r.who,
+            KIND_LABEL[r.kind] or KIND_LABEL.other, r.dest, Gold(r.copper), r.items)
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = CSVRow("Totals for", "Since", "Service", "City", "Gold", "Trades")
+    TotalRows(lines, "All characters", db.lifetimeSince, ns.lifetime)
+    TotalRows(lines, CharacterName(), "", ns.earnings)
+    lines[#lines + 1] = CSVRow("Every trade, customer or not", "", "", "", Gold(ns.allTrades.total), ns.allTrades.count)
+    return table.concat(lines, "\n")
+end
+
+local exportWin
+local function BuildExport()
+    local f = CreateFrame("Frame", "MageServicesExport", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(620, 400)
+    f:SetPoint("CENTER")
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    if f.SetBackdrop then
+        f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        f:SetBackdropColor(0.05, 0.06, 0.08, 0.97)
+        f:SetBackdropBorderColor(0.41, 0.8, 0.94, 1)
+    end
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    f.title:SetPoint("TOPLEFT", 14, -12)
+    f.title:SetText("Mage Services: export to CSV")
+    f.note = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.note:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -6)
+    f.note:SetWidth(590)
+    f.note:SetJustifyH("LEFT")
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -2, -2)
+    close:SetScript("OnClick", function() f:Hide() end)
+
+    local scroll = CreateFrame("ScrollFrame", "MageServicesExportScroll", f, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 14, -72)
+    scroll:SetPoint("BOTTOMRIGHT", -34, 14)
+    local box = CreateFrame("EditBox", nil, scroll)
+    box:SetMultiLine(true)
+    box:SetAutoFocus(false)
+    if box.SetMaxLetters then box:SetMaxLetters(0) end
+    box:SetFontObject("ChatFontNormal")
+    box:SetWidth(560)
+    box:SetScript("OnEscapePressed", function() f:Hide() end)
+    -- for copying only: put the text back if a key changes it
+    box:SetScript("OnTextChanged", function(self, byUser)
+        if byUser then self:SetText(f.csv or ""); self:HighlightText() end
+    end)
+    scroll:SetScrollChild(box)
+    f.box = box
+    f:Hide()
+    return f
+end
+
+function ns.ShowExport()
+    exportWin = exportWin or BuildExport()
+    local f, n = exportWin, #(ns.db.tradeLog or {})
+    f.csv = ns.ExportText()
+    f.note:SetText(("Press Ctrl+C (Cmd+C on a Mac) to copy, then paste it into a spreadsheet or a text file saved as .csv. "
+        .. "%d trade%s since %s, plus your totals. It keeps the newest %d trades."):format(
+        n, n == 1 and "" or "s", tostring(ns.db.tradeLogSince), LOG_MAX))
+    f:Show()
+    f.box:SetText(f.csv)
+    f.box:SetFocus()
+    f.box:HighlightText()
 end
 
 local function AddTo(t, kind, dest, copper)
@@ -469,6 +600,8 @@ function ns.ResetEarnings(what)
         ns.db.lifetimeSince = (date and date("%d %b %Y")) or "reset"
         ns.db.allTrades = { total = 0, count = 0 }
         ns.allTrades = ns.db.allTrades
+        ns.db.tradeLog = {}
+        ns.db.tradeLogSince = ns.db.lifetimeSince
     end
 end
 
@@ -501,7 +634,10 @@ local function Finish(result, reason)
             else
                 Post(t, Fill(db.paidMsg, name, { amount = paid }))
             end
-            if not t.test then RecordEarning(t.key, t.money or 0) end
+            if not t.test then
+                RecordEarning(t.key, t.money or 0)
+                LogTrade(t, itemsText)
+            end
             MarkPaid(t.key, t.money or 0)
             ns.Print("payment from " .. ns.DisplayName(t.sender) .. ": " .. paid)
         else

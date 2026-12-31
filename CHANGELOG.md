@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-01
+
+Mage Services 2.8.0 (suggestion on CurseForge)
+- Export to CSV: the button under Earnings on the settings page, or `/ms export`, opens your trades and totals in a box to copy into a spreadsheet. The game doesn't let addons save files, so it's copy and paste.
+- Each paid customer trade is now recorded for it: date, time, character, customer, service, city, gold and items. It keeps the newest 2,000. Trades before this version were only kept as totals, and those are in the export too. `/ms earnings reset all yes` clears the recorded trades as well.
+
 ## 2026-12-28
 
 Loot the Real 1.3.2 (bug report on CurseForge)
